@@ -205,7 +205,7 @@ function frame(now){
   world.render(game,clock,delta,bank);hud()
   requestAnimationFrame(frame)
 }
-resize();menu('ready');requestAnimationFrame(frame)
+resize();menu('ready');$('#start').disabled=false;requestAnimationFrame(frame)
 
 
 
