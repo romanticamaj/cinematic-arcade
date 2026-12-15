@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 
 const eras = [
-  { landmark: 'Space Invaders', title: 'Starfall Meridian', description: '¬ï¹L¤p¦æ¬P±a¡Aªï¾Ô¥|±Æ³v¨B¹GªñªºÄ¥¶¤¡C¥Î±»Åé¾×¦í¬¶¤õ¡A¤Á´«¾r¾p¿µ»P°l§Àµø¨¤¡C', href: 'starfall.html' },
-  { landmark: 'Pac-Man', title: '°g®c»P°l³v', description: '¦b°g®c¸Ì§ä¥X¸ô¡B¦Y¤U¹D¨ã¡A§ì·Ç¤ÏÀ»®É¾÷¡C' },
-  { landmark: 'Street Fighter II', title: '®æ°«»P¹ï¾Ô', description: 'Åª¹ï¤âªº°Ê§@¡A¦b§ğÀ»¡B¨¾¦u»P¨«¦ì¤§¶¡°µ¿ï¾Ü¡C' },
-  { landmark: 'Dance Dance Revolution EXTREME', title: '­µ¼Ö»P¸`«µ', description: '¸òµÛ­µ¼Ö½ò·Ç¸`©ç¡A§â±Û«ßÅÜ¦¨³sÄòªº°Ê§@¡C' }
+  { landmark: 'Space Invaders', title: 'Starfall Meridian', description: 'ç©¿éå°è¡Œæ˜Ÿå¸¶ï¼Œè¿æˆ°å››æ’é€æ­¥é€¼è¿‘çš„è‰¦éšŠã€‚ç”¨æ©é«”æ“‹ä½ç‚®ç«ï¼Œåˆ‡æ›é§•é§›è‰™èˆ‡è¿½å°¾è¦–è§’ã€‚', href: 'starfall.html' },
+  { landmark: 'Pac-Man', title: 'è¿·å®®èˆ‡è¿½é€', description: 'åœ¨è¿·å®®è£¡æ‰¾å‡ºè·¯ã€åƒä¸‹é“å…·ï¼ŒæŠ“æº–åæ“Šæ™‚æ©Ÿã€‚' },
+  { landmark: 'Street Fighter II', title: 'æ ¼é¬¥èˆ‡å°æˆ°', description: 'è®€å°æ‰‹çš„å‹•ä½œï¼Œåœ¨æ”»æ“Šã€é˜²å®ˆèˆ‡èµ°ä½ä¹‹é–“åšé¸æ“‡ã€‚' },
+  { landmark: 'Dance Dance Revolution EXTREME', title: 'éŸ³æ¨‚èˆ‡ç¯€å¥', description: 'è·Ÿè‘—éŸ³æ¨‚è¸©æº–ç¯€æ‹ï¼ŒæŠŠæ—‹å¾‹è®Šæˆé€£çºŒçš„å‹•ä½œã€‚' }
 ]
 
 const tabs = [...document.querySelectorAll('[role="tab"]')]
@@ -22,7 +22,7 @@ function select(index) {
     tab.setAttribute('aria-selected', String(position === index))
   })
   panel.setAttribute('aria-labelledby', tabs[index].id)
-  document.querySelector('#era-note').textContent = (1970 + index * 10) + ' ¦~¥N ¡P ¥Nªí§@ ' + era.landmark
+  document.querySelector('#era-note').textContent = (1970 + index * 10) + ' å¹´ä»£ Â· ä»£è¡¨ä½œ ' + era.landmark
   document.querySelector('#game-title').textContent = era.title
   document.querySelector('#game-description').textContent = era.description
   gameLink.hidden = !era.href
@@ -95,4 +95,4 @@ function renderTimeline() {
   resize()
   updateMotion()
 }
-try { renderTimeline() } catch { document.querySelector('#orbit').hidden = true }
+try { renderTimeline() } catch { document.querySelector('#orbit').hidden = true }

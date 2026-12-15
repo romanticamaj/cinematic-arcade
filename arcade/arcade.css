@@ -9,3 +9,6 @@ header,footer{display:flex;justify-content:space-between;align-items:center;gap:
 .selection{margin-top:12px;padding:21px 25px;background:#0b1525;border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:24px}.selection h3{font:700 26px Space,sans-serif;margin:0}.selection p:not(.label){margin-bottom:0}.selection a,.selection>span{white-space:nowrap;font-size:14px}.selection a{color:var(--ice);border:1px solid var(--ice);padding:10px}.selection>span{color:var(--muted)}footer{border-top:1px solid var(--line)}
 @media(max-width:650px){header{flex-wrap:wrap;padding:15px 0}.hero-art{background-position:64% center}.caption{display:none}.timeline-heading,.selection{display:block}.timeline-heading>p{margin-top:8px}.selection a:not([hidden]),.selection>span:not([hidden]){display:inline-block;margin-top:15px}.tabs span{display:block;margin:3px 0 0}.intro h1{font-size:clamp(36px,10vw,62px)}footer .brand{font-size:11px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media(max-width:650px){.selection>div{min-width:0}.selection .label{overflow-wrap:anywhere}}
+.timeline-heading>div,.intro{min-width:0}
+#orbit{display:block;left:0;top:0}

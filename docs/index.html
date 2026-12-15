@@ -3,43 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="ªuµÛ¹CÀ¸¥vªº®É¶¡¶b¡A±´¯Á¥H 3D ­«·sºtÃ¶ªºµó¾÷¹CÀ¸¡C²Ä¤@´Ú§@«~ Starfall Meridian¡A²{¦b¥iª±¡C">
+<meta name="description" content="æ²¿è‘—éŠæˆ²å²çš„æ™‚é–“è»¸ï¼ŒæŽ¢ç´¢ä»¥ 3D é‡æ–°æ¼”ç¹¹çš„è¡—æ©ŸéŠæˆ²ã€‚ç¬¬ä¸€æ¬¾ä½œå“ Starfall Meridianï¼Œç¾åœ¨å¯çŽ©ã€‚">
 <meta name="theme-color" content="#060b15">
 <title>Cinematic Arcade</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="arcade.css">
 </head>
 <body>
-<header class="shell"><a class="brand" href="./"><i aria-hidden="true"></i>CINEMATIC <b>ARCADE</b></a><nav><a href="#timeline">¦~¥N®É¶¡¶b</a><a href="https://github.com/romanticamaj/cinematic-arcade">GitHub ¡ù</a></nav></header>
+<header class="shell"><a class="brand" href="./"><i aria-hidden="true"></i>CINEMATIC <b>ARCADE</b></a><nav><a href="#timeline">å¹´ä»£æ™‚é–“è»¸</a><a href="https://github.com/romanticamaj/cinematic-arcade">GitHub â†—</a></nav></header>
 <main class="shell">
 <section class="hero" aria-labelledby="title">
 <div class="hero-art" aria-hidden="true"></div>
 <div class="intro">
-<p class="label">? &nbsp; NOW PLAYABLE</p>
+<p class="label">&#9672; &nbsp; NOW PLAYABLE</p>
 <h1 id="title">CINEMATIC<br><em>ARCADE</em></h1>
-<p class="lead">­«ªðµó¾÷¦~¥N</p>
-<p class="summary">ªuµÛ¹CÀ¸¥vªº®É¶¡¶b¡A±´¯Á¥H 3D ­«·sºtÃ¶ªºµó¾÷¹CÀ¸¡C²Ä¤@¯¸¡A±q­y¹D¨¾¿m¾Ô¥Xµo¡C</p>
-<a class="play" href="starfall.html">? &nbsp; ª± Starfall Meridian <span>¡ù</span></a>
+<p class="lead">é‡è¿”è¡—æ©Ÿå¹´ä»£</p>
+<p class="summary">æ²¿è‘—éŠæˆ²å²çš„æ™‚é–“è»¸ï¼ŒæŽ¢ç´¢ä»¥ 3D é‡æ–°æ¼”ç¹¹çš„è¡—æ©ŸéŠæˆ²ã€‚ç¬¬ä¸€ç«™ï¼Œå¾žè»Œé“é˜²ç¦¦æˆ°å‡ºç™¼ã€‚</p>
+<a class="play" href="starfall.html">? &nbsp; çŽ© Starfall Meridian <span>â†—</span></a>
 </div>
 <div class="caption"><span>01 / PLAYABLE</span><strong>STARFALL MERIDIAN</strong></div>
 </section>
 <section id="timeline" aria-labelledby="timeline-title">
-<div class="timeline-heading"><div><p class="label">THE ARCADE TIMELINE</p><h2 id="timeline-title">ªuµÛ¦~¥N¿ï¾Ü¹CÀ¸</h2></div><p>¿ï¤@­Ó¦~¥N¡A¬Ý¬Ý·í®Éªºµó¾÷¥Nªí§@¡C</p></div>
+<div class="timeline-heading"><div><p class="label">THE ARCADE TIMELINE</p><h2 id="timeline-title">æ²¿è‘—å¹´ä»£é¸æ“‡éŠæˆ²</h2></div><p>é¸ä¸€å€‹å¹´ä»£ï¼Œçœ‹çœ‹ç•¶æ™‚çš„è¡—æ©Ÿä»£è¡¨ä½œã€‚</p></div>
 <div class="rail">
 <canvas id="orbit" aria-hidden="true"></canvas>
-<div class="tabs" role="tablist" aria-label="µó¾÷¦~¥N">
-<button id="era-1970" role="tab" aria-selected="true" aria-controls="era-info">1970<span>¦~¥N</span></button>
-<button id="era-1980" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1980<span>¦~¥N</span></button>
-<button id="era-1990" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1990<span>¦~¥N</span></button>
-<button id="era-2000" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">2000<span>¦~¥N</span></button>
+<div class="tabs" role="tablist" aria-label="è¡—æ©Ÿå¹´ä»£">
+<button id="era-1970" role="tab" aria-selected="true" aria-controls="era-info">1970<span>å¹´ä»£</span></button>
+<button id="era-1980" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1980<span>å¹´ä»£</span></button>
+<button id="era-1990" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1990<span>å¹´ä»£</span></button>
+<button id="era-2000" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">2000<span>å¹´ä»£</span></button>
 </div></div>
 <div id="era-info" class="selection" role="tabpanel" aria-labelledby="era-1970" tabindex="0">
-<div><p id="era-note" class="label">1970 ¦~¥N ¡P ¥Nªí§@ Space Invaders</p><h3 id="game-title">Starfall Meridian</h3><p id="game-description">¬ï¹L¤p¦æ¬P±a¡Aªï¾Ô¥|±Æ³v¨B¹GªñªºÄ¥¶¤¡C¥Î±»Åé¾×¦í¬¶¤õ¡A¤Á´«¾r¾p¿µ»P°l§Àµø¨¤¡C</p></div>
-<a id="era-play" href="starfall.html">¶}©l¹CÀ¸ ¡ù</a><span id="future" hidden>©|¥¼¦³¹CÀ¸¤W¬[</span>
+<div><p id="era-note" class="label">1970 å¹´ä»£ Â· ä»£è¡¨ä½œ Space Invaders</p><h3 id="game-title">Starfall Meridian</h3><p id="game-description">ç©¿éŽå°è¡Œæ˜Ÿå¸¶ï¼Œè¿Žæˆ°å››æŽ’é€æ­¥é€¼è¿‘çš„è‰¦éšŠã€‚ç”¨æŽ©é«”æ“‹ä½ç‚®ç«ï¼Œåˆ‡æ›é§•é§›è‰™èˆ‡è¿½å°¾è¦–è§’ã€‚</p></div>
+<a id="era-play" href="starfall.html">é–‹å§‹éŠæˆ² â†—</a><span id="future" hidden>å°šæœªæœ‰éŠæˆ²ä¸Šæž¶</span>
 </div>
 </section>
 </main>
-<footer class="shell"><a class="brand" href="./">CINEMATIC <b>ARCADE</b></a><a href="https://github.com/romanticamaj/cinematic-arcade">¦b GitHub °lÂÜ±M®× ¡ù</a></footer>
+<footer class="shell"><a class="brand" href="./">CINEMATIC <b>ARCADE</b></a><a href="https://github.com/romanticamaj/cinematic-arcade">åœ¨ GitHub è¿½è¹¤å°ˆæ¡ˆ â†—</a></footer>
 <script type="module" src="arcade.js"></script>
 </body>
 </html>
+

@@ -3,36 +3,36 @@
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
 
-ªuµÛ¹CÀ¸¥vªº®É¶¡¶b¡Aª±¥H§Y®É 3D ­«·sºtÃ¶ªºµó¾÷¹CÀ¸¡C
+æ²¿è‘—éŠæˆ²å²çš„æ™‚é–“è»¸ï¼Œç©ä»¥å³æ™‚ 3D é‡æ–°æ¼”ç¹¹çš„è¡—æ©ŸéŠæˆ²ã€‚
 
-![Starfall Meridian ¾r¾p¿µ»P­y¹D¾Ô³õ](docs/starfall-preview.webp)
+![Starfall Meridian é§•é§›è‰™èˆ‡è»Œé“æˆ°å ´](docs/starfall-preview.webp)
 
-## ²Ä¤@´Ú¹CÀ¸ ¡P Starfall Meridian
+## ç¬¬ä¸€æ¬¾éŠæˆ² Â· Starfall Meridian
 
-ÆF·P¨Ó¦Û 1970 ¦~¥Nªºµó¾÷½s¶¤®gÀ»¡C¥|±Æ¼ÄÄ¥³v¨B¹Gªñ¡AÂù¤è¤õ¤O³£·|¥´¬ïÅ@¬Ş¡C²M±¼¤@ªi´N¯à«ì´_±»Åé¡B¦^¥R±À¶i¯à¶q¡A¦Aªï¾Ô¤U¤@ªi¡C
+éˆæ„Ÿä¾†è‡ª 1970 å¹´ä»£çš„è¡—æ©Ÿç·¨éšŠå°„æ“Šã€‚å››æ’æ•µè‰¦é€æ­¥é€¼è¿‘ï¼Œé›™æ–¹ç«åŠ›éƒ½æœƒæ‰“ç©¿è­·ç›¾ã€‚æ¸…æ‰ä¸€æ³¢å°±èƒ½æ¢å¾©æ©é«”ã€å›å……æ¨é€²èƒ½é‡ï¼Œå†è¿æˆ°ä¸‹ä¸€æ³¢ã€‚
 
-| ¾Ş§@ | «öÁä |
+| æ“ä½œ | æŒ‰éµ |
 |---|---|
-| ±À¶i»P¥­²¾ | W / A / S / D |
-| Âà¦V | ©ì¦²©Î¤è¦VÁä |
-| ®gÀ»¡BÂê©w¼Ä¾÷ | Space¡B«ö¦í T |
-| ¥[³t¡B°¼ºu°{Á× | Shift¡BB |
-| ¤Á´«µø¨¤¡BÅã¥Ü§¹¾ã¾Ş§@ | V¡BH |
+| æ¨é€²èˆ‡å¹³ç§» | W / A / S / D |
+| è½‰å‘ | æ‹–æ›³æˆ–æ–¹å‘éµ |
+| å°„æ“Šã€é–å®šæ•µæ©Ÿ | Spaceã€æŒ‰ä½ T |
+| åŠ é€Ÿã€å´æ»¾é–ƒé¿ | Shiftã€B |
+| åˆ‡æ›è¦–è§’ã€é¡¯ç¤ºå®Œæ•´æ“ä½œ | Vã€H |
 
-Ä²±±ª©´£¨Ñ©ì¦²Âà¦V©M±À¶i¡B¥[³t¡BÂê©w¡B®gÀ»«ö¶s¡C¹CÀ¸»İ­n¤ä´© WebGL 2 ªºÂsÄı¾¹¡C
+è§¸æ§ç‰ˆæä¾›æ‹–æ›³è½‰å‘å’Œæ¨é€²ã€åŠ é€Ÿã€é–å®šã€å°„æ“ŠæŒ‰éˆ•ã€‚éŠæˆ²éœ€è¦æ”¯æ´ WebGL 2 çš„ç€è¦½å™¨ã€‚
 
-## ¦~¥N®É¶¡¶b
+## å¹´ä»£æ™‚é–“è»¸
 
-| ¦~¥N | ¥Nªí§@ | ¤W¬[ª¬ºA |
+| å¹´ä»£ | ä»£è¡¨ä½œ | ä¸Šæ¶ç‹€æ…‹ |
 |---|---|---|
 | 1970 | Space Invaders | [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/starfall.html) |
-| 1980 | Pac-Man | ©|¥¼¤W¬[ |
-| 1990 | Street Fighter II | ©|¥¼¤W¬[ |
-| 2000 | Dance Dance Revolution EXTREME | ©|¥¼¤W¬[ |
+| 1980 | Pac-Man | å°šæœªä¸Šæ¶ |
+| 1990 | Street Fighter II | å°šæœªä¸Šæ¶ |
+| 2000 | Dance Dance Revolution EXTREME | å°šæœªä¸Šæ¶ |
 
-¥Î·Æ¹«¡BÄ²±±©ÎÁä½L¿ï¾Ü¦~¥N¡CThree.js Ã¸»s®É¶¡¶b¡A¦~¥N»P¹CÀ¸¤J¤f¤]¥i¦b¯Ê¤Ö WebGL ªºÀô¹Ò¤UÂsÄı¡C
+ç”¨æ»‘é¼ ã€è§¸æ§æˆ–éµç›¤é¸æ“‡å¹´ä»£ã€‚Three.js ç¹ªè£½æ™‚é–“è»¸ï¼Œå¹´ä»£èˆ‡éŠæˆ²å…¥å£ä¹Ÿå¯åœ¨ç¼ºå°‘ WebGL çš„ç’°å¢ƒä¸‹ç€è¦½ã€‚
 
-## ¥»¾÷¶}µo
+## æœ¬æ©Ÿé–‹ç™¼
 
 ```sh
 npm ci
@@ -41,8 +41,8 @@ npm run build:pages
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-¶}±Ò [¥»¾÷¤J¤f](http://127.0.0.1:8000/)¡C¤J¤f­ì©l½X¦b [arcade/](arcade/)¡A¹CÀ¸­ì©l½X¦b [public/](public/)¡C·s¼W§@«~«á§ó·s®É¶¡¶b¥Ø¿ı¡A°õ¦æ `npm run build:pages`¡A»P `docs/` ¤@°_´£¥æ¡CGitHub Pages ªºµo¥¬¨Ó·½¬O `main` ¤À¤äªº `/docs`¡C
+é–‹å•Ÿ [æœ¬æ©Ÿå…¥å£](http://127.0.0.1:8000/)ã€‚å…¥å£åŸå§‹ç¢¼åœ¨ [arcade/](arcade/)ï¼ŒéŠæˆ²åŸå§‹ç¢¼åœ¨ [public/](public/)ã€‚æ–°å¢ä½œå“å¾Œæ›´æ–°æ™‚é–“è»¸ç›®éŒ„ï¼ŒåŸ·è¡Œ `npm run build:pages`ï¼Œèˆ‡ `docs/` ä¸€èµ·æäº¤ã€‚GitHub Pages çš„ç™¼å¸ƒä¾†æºæ˜¯ `main` åˆ†æ”¯çš„ `/docs`ã€‚
 
-¹CÀ¸ªº­y¹D¯¸»P¤p¦æ¬P§Y®É´è¬V¡A»»»·¦æ¬P»P¬P¶³¨Ï¥Î­ì³Ğ¥Í¦¨¹Ï¡CµøÄ±°Ñ¦Ò¨Ó¦Û [NASA ­y¹D´Ş¥Á¦a·§©À](https://www.nasa.gov/image-article/retrofuturistic-nasa-space-art/)¡B[Cassini ªº¤g¬P¼v¹³](https://science.nasa.gov/missions/cassini/cassinis-final-images/)©M [Hubble »P Webb ªº³Ğ¥Í¤§¬W¼v¹³](https://www.esa.int/ESA_Multimedia/Images/2022/10/Hubble_and_Webb_showcase_the_Pillars_of_Creation_Slider)¡C²Ä¤T¤è±ÂÅvÁn©ú¦¬¿ı©ó [public/](public/)¡C
+éŠæˆ²çš„è»Œé“ç«™èˆ‡å°è¡Œæ˜Ÿå³æ™‚æ¸²æŸ“ï¼Œé™é è¡Œæ˜Ÿèˆ‡æ˜Ÿé›²ä½¿ç”¨åŸå‰µç”Ÿæˆåœ–ã€‚è¦–è¦ºåƒè€ƒä¾†è‡ª [NASA è»Œé“æ®–æ°‘åœ°æ¦‚å¿µ](https://www.nasa.gov/image-article/retrofuturistic-nasa-space-art/)ã€[Cassini çš„åœŸæ˜Ÿå½±åƒ](https://science.nasa.gov/missions/cassini/cassinis-final-images/)å’Œ [Hubble èˆ‡ Webb çš„å‰µç”Ÿä¹‹æŸ±å½±åƒ](https://www.esa.int/ESA_Multimedia/Images/2022/10/Hubble_and_Webb_showcase_the_Pillars_of_Creation_Slider)ã€‚ç¬¬ä¸‰æ–¹æˆæ¬Šè²æ˜æ”¶éŒ„æ–¼ [public/](public/)ã€‚
 
-¦pªG§A·Q°lÂÜ¤U¤@´Ú¹CÀ¸¡AÅwªï [¦b GitHub «ö Star](https://github.com/romanticamaj/cinematic-arcade)¡C
+å¦‚æœä½ æƒ³è¿½è¹¤ä¸‹ä¸€æ¬¾éŠæˆ²ï¼Œæ­¡è¿ [åœ¨ GitHub æŒ‰ Star](https://github.com/romanticamaj/cinematic-arcade)ã€‚
