@@ -1,3 +1,4 @@
+import {handheld} from './handheld.js'
 import '../arcade/glass.js'
 import {gallery} from './gallery.js'
 import {T} from './stage.js'
@@ -61,7 +62,7 @@ function cabinet({game,keys}) {
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
-  const keyboard=new Map(), pointers=new Map(), buttons=new Map()
+  const keyboard=new Map(), pointers=new Map()
   let state='ready',audio,bus,muted=false,elapsed=0,previous=performance.now()
 
   function changed(id,value) {
@@ -145,8 +146,7 @@ function cabinet({game,keys}) {
 
   function show(next){
     state=next
-    keyboard.clear();pointers.clear();touches.clear()
-    for(const button of buttons.values())delete button.dataset.held
+    keyboard.clear();pad.reset();touches.clear()
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
     $('keys').hidden=next!=='play'
@@ -186,73 +186,7 @@ function cabinet({game,keys}) {
     event.currentTarget.textContent=muted?'開聲音':'靜音'
   }
 
-  const primary=document.createElement('div'), actions=document.createElement('div')
-  primary.className=game.art==='courier'||game.art==='tideway'?'pad':game.art==='rhythm'?'cluster rhythm':'cluster'
-  actions.className='cluster'
-  controls.append(primary)
-  if(game.art!=='rhythm') controls.append(actions)
-  for(const [action,label,accessible] of game.buttons){
-    const button=document.createElement('button')
-    button.textContent=label
-    button.setAttribute('aria-label',accessible||label)
-    buttons.set(action,button)
-    const movement=(game.art==='tideway'?['up','left','down','right']:['left','right']).includes(action)
-    const group=movement||game.art==='rhythm'?primary:actions
-    group.append(button)
-    button.addEventListener('pointerdown',event=>{
-      if(state!=='play'||event.button!==0)return
-      event.preventDefault()
-      button.setPointerCapture(event.pointerId)
-      pointers.set(event.pointerId,action)
-      button.dataset.held=''
-      session.press(action)
-    })
-    for(const type of ['pointerup','pointercancel','lostpointercapture']){
-      button.addEventListener(type,event=>{
-        pointers.delete(event.pointerId)
-        if(![...pointers.values()].includes(action))delete button.dataset.held
-      })
-    }
-    button.addEventListener('click',event=>{
-      if(event.detail===0&&state==='play')session.press(action)
-    })
-  }
-
-  if(game.art!=='rhythm'&&!game.step){
-    const stick=document.createElement('div')
-    stick.className='stick'
-    stick.innerHTML='<span></span>'
-    primary.replaceChildren(stick)
-    const knob=stick.firstChild
-    let owner=null
-    function steer(event){
-      if(owner!==event.pointerId)return
-      const rect=stick.getBoundingClientRect()
-      const x=event.clientX-rect.left-rect.width/2
-      const y=game.art!=='courier'?0:event.clientY-rect.top-rect.height/2
-      const length=Math.hypot(x,y),scale=Math.min(1,34/length)
-      knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
-      if(length<9){session.throttle=1;pointers.delete(owner);return}
-      session.throttle=.32+.68*Math.min(1,(length-9)/25)
-      const direction=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up')
-      if(pointers.get(owner)!==direction)session.press(direction)
-      pointers.set(owner,direction)
-    }
-    stick.onpointerdown=event=>{
-      if(owner!==null)return
-      owner=event.pointerId
-      stick.setPointerCapture(owner)
-      steer(event)
-    }
-    stick.onpointermove=steer
-    stick.onlostpointercapture=event=>{
-      if(owner!==event.pointerId)return
-      pointers.delete(owner)
-      session.throttle=1
-      owner=null
-      knob.style.transform=''
-    }
-  }
+  const pad=handheld(controls,game,session,pointers,()=>state==='play')
   addEventListener('keydown',event=>{
     if(cast.visible){
       if(event.code==='Escape')$('closeCast').click()
@@ -278,11 +212,16 @@ function cabinet({game,keys}) {
   addEventListener('blur',()=>{if(state==='play')show('pause')})
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')show('pause')})
   function resize(){
-    renderer.setSize(innerWidth,innerHeight,false)
-    camera.aspect=innerWidth/innerHeight
+    const w=surface.clientWidth,h=surface.clientHeight
+    if(!w||!h)return
+    renderer.setSize(w,h,false)
+    camera.aspect=w/h
     camera.updateProjectionMatrix()
   }
-  addEventListener('resize',resize)
+  new ResizeObserver(resize).observe(surface)
+  matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+    pad.reset();touches.clear()
+  })
   resize()
   show('ready')
   renderer.setAnimationLoop(now=>{
@@ -291,6 +230,7 @@ function cabinet({game,keys}) {
     if(cast.visible){cast.render(now/1000);return}
     if(state!=='play')return
     elapsed+=realDelta
+    pad.tick(Math.min(.08,realDelta))
     session.yaw=view.yaw
     session.update(Math.min(.08,realDelta),true,new Set([...keyboard.values(),...pointers.values()]),elapsed)
     music.tick(audio,bus,elapsed-(game.art==='rhythm'?3:0),session.intensity)

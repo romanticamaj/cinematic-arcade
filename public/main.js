@@ -112,13 +112,19 @@ function controls(){
     brake:key('KeyX'),track:key('KeyT')||(touch.locked&&!touch.steering),center:key('KeyG'),drift:key('KeyZ'),flip}
 }
 function resize(){
-  w=innerWidth;h=innerHeight
+  w=glass.clientWidth;h=glass.clientHeight
+  if(!w||!h)return
   const d=Math.min(devicePixelRatio,2)
   glass.width=w*d;glass.height=h*d
   g.setTransform(d,0,0,d,0,0)
-  world.resize()
+  world.resize(w,h)
 }
-onresize=resize
+new ResizeObserver(resize).observe(glass)
+matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+  const lock=touch.locked
+  touch.reset();touch.locked=lock;touch.updateLock()
+  drag=null;flip=false
+})
 function hud(){
   if(game.score>best){best=game.score;try{localStorage.meridianBest=best}catch{}}
   for(const [sel,n,size] of [['#points',game.score,6],['#best',best,6],['#wave',game.wave,2]]){

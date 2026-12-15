@@ -32,6 +32,14 @@
 |---|---|---|
 | ![波形球場](arcade/echo.jpg) | ![日落公路](arcade/sunward.jpg) | ![赤環擂台](arcade/redline-orbit.jpg) |
 
+## 手機掌機模式
+
+直向時，遊戲畫面上方顯示狀態，下方留給雙手。橫向時，控制器貼近左右兩側。中途旋轉可繼續同一局，轉向時會放開按住的鍵，避免持續移動。
+
+- 左手滑過十字鍵換方向。潮汐渡口長按連跳，礦石溫室按上旋轉、按下加速，長按左右連移。
+- 球拍、駕駛與格鬥使用類比搖桿。失重鑄場可以左手斜推加速轉向，右手持續採礦。
+- 右手的 A、B 鍵下方標明各遊戲的動作。雲海終章保留三個獨立音軌鍵，支援同時按壓。
+
 ## 從一聲短音到整首歌
 
 序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。首頁可試聽每站的原創音色，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲的實機錄製與繁中字幕，每章十秒。
@@ -96,7 +104,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 ### 測試與影片製作
 
-安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。Node 測試也會模擬六款新遊戲的通關路徑。
+安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。Node 測試也會模擬六款新遊戲的通關路徑。
 
 `python capture.py` 會更新機台螢幕截圖，之後重新執行網頁建置。重製短片需要 FFmpeg、繁中文字型和正在執行的本機網站。執行 `python film/render.py` 將畫面與離線合成的音軌輸出至 docs/history.mp4。一般網頁建置直接保留已提交的影片。
 

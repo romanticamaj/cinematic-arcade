@@ -1,0 +1,116 @@
+// Direction and action pointers are independent, so one thumb can steer while the other fires.
+export function handheld(root,game,session,pointers,playing){
+ const cross=game.step||game.art==='courier'
+ const rhythm=game.art==='rhythm'
+ const thrust=game.art==='drift'
+ const primary=document.createElement('div'),actions=document.createElement('div')
+ primary.className=rhythm?'cluster rhythm':cross?'cross':'stick'
+ actions.className='cluster actions'
+ root.replaceChildren(primary)
+ if(!rhythm)root.append(actions)
+ const buttons=new Map()
+ const directions=['left','right','up','down']
+ const keys=game.buttons.filter(([key])=>cross?!directions.includes(key):key!=='left'&&key!=='right')
+ const letters=['A','B','X','Y']
+ const main={courier:'pulse',orbit:'hit',bloom:'action'}[game.art]||'action'
+ keys.sort(([a],[b])=>Number(b===main)-Number(a===main))
+ function keycap(parent,key,text,label){
+   const button=document.createElement('button')
+   button.textContent=text
+   button.dataset.key=key
+   button.setAttribute('aria-label',label||text)
+   buttons.set(key,button)
+   parent.append(button)
+   button.onclick=e=>{if(!e.detail&&playing())session.press(key)}
+   return button
+ }
+ function highlight(key){
+   if(!buttons.has(key))return
+   buttons.get(key).toggleAttribute('data-held',[...pointers.values()].includes(key))
+ }
+ function set(id,key){
+   const old=pointers.get(id)
+   if(old===key)return
+   if(key)pointers.set(id,key)
+   else pointers.delete(id)
+   highlight(old);highlight(key)
+   if(key)session.press(key)
+ }
+ const releases=['pointerup','pointercancel','lostpointercapture']
+ keys.forEach(([key,label,accessible],i)=>{
+   const button=keycap(rhythm?primary:actions,key,label,accessible)
+   if(!rhythm)button.dataset.letter=letters[i]
+   button.onpointerdown=e=>{
+     if(!playing()||e.button!==0)return
+     e.preventDefault()
+     button.setPointerCapture(e.pointerId)
+     set(e.pointerId,key)
+   }
+   for(const type of releases)button.addEventListener(type,e=>set(e.pointerId))
+ })
+ let owner=null,repeat=0,knob
+ if(!rhythm){
+   primary.setAttribute('role','group')
+   primary.setAttribute('aria-label',cross?'十字方向鍵':thrust?'左右轉向，上推加速，下拉煞車':'左右類比搖桿')
+   if(cross){
+     directions.forEach((key,i)=>{
+       const label=game.buttons.find(([k])=>k===key)
+       keycap(primary,key,['◀','▶','▲','▼'][i],label?.[2]||label?.[1])
+     })
+   }else{
+     knob=document.createElement('span')
+     primary.append(knob)
+   }
+   function move(e){
+     if(owner!==e.pointerId)return
+     const rect=primary.getBoundingClientRect()
+     const x=(e.clientX-rect.left)/rect.width*2-1
+     const y=(e.clientY-rect.top)/rect.height*2-1
+     const horizontal=!cross||Math.abs(x)>Math.abs(y)
+     const strength=horizontal?Math.abs(x):Math.abs(y)
+     if(knob){
+       const vertical=thrust?y:0
+       const scale=rect.width*.29/Math.max(.65,Math.hypot(x,vertical))
+       knob.style.transform='translate('+x*scale+'px,'+vertical*scale+'px)'
+       // A second axis lets the other thumb hold mining during a powered turn.
+       if(thrust)set('thrust',y<-.33?'up':y>.33?'down':undefined)
+     }
+     const key=strength<.15?undefined:horizontal?(x>0?'right':'left'):(y>0?'down':'up')
+     if(key!==pointers.get(owner))repeat=.29
+     session.throttle=cross||!key?1:.26+.74*Math.min(1,(strength-.15)/.55)
+     set(owner,key)
+   }
+   primary.onpointerdown=e=>{
+     if(!playing()||owner!==null||e.button!==0)return
+     e.preventDefault()
+     owner=e.pointerId
+     primary.setPointerCapture(owner)
+     move(e)
+   }
+   primary.onpointermove=move
+   for(const type of releases)primary.addEventListener(type,e=>{
+     if(owner!==e.pointerId)return
+     set(owner)
+     release()
+   })
+ }
+ function release(){
+   if(thrust)set('thrust')
+   session.throttle=1
+   owner=null
+   if(knob)knob.style.transform=''
+ }
+ return {
+   reset(){release();pointers.clear();for(const key of buttons.keys())highlight(key)},
+   tick(dt){
+     const key=pointers.get(owner)
+     if(!key||!game.step)return
+     if(game.art==='bloom'&&key!=='left'&&key!=='right')return
+     repeat-=dt
+     if(repeat<=0){
+       session.press(key)
+       repeat=game.art==='bloom'?.105:.22
+     }
+   }
+ }
+}

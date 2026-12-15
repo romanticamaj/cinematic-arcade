@@ -121,7 +121,7 @@ export function gallery(renderer,gameScene,theme){
         subject.children[3].rotation.y=t*.94
       }
       if(name==='Mica'||name==='Vex')subject.position.y=.025*Math.sin(t*3)
-      camera.aspect=innerWidth/innerHeight
+      camera.aspect=surface.clientWidth/surface.clientHeight
       backdrop.material.uniforms.aspect.value=camera.aspect
       const portrait=camera.aspect<1
       const radius=[.71,.74,1.25,1.22,1.94,1.25,.96,.86,1.45,.81][current]

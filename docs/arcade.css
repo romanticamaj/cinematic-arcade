@@ -211,3 +211,106 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
 @media(prefers-reduced-motion:reduce){
  body :is(button,#era-play,#sheet,#watch,#stamps a,.terminal nav a,.card nav a){transition:none}
 }
+
+/* Thumb zones stay anchored to the viewport, independent of the WebGL drawing buffer. */
+@media(any-pointer:coarse),(max-width:740px){
+ body{overscroll-behavior:none;-webkit-touch-callout:none}
+ #controls:not([hidden]){
+   position:fixed;z-index:2;inset:auto 0 0;display:flex;justify-content:space-between;align-items:center;
+   padding:10px max(4vw,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
+   pointer-events:none;
+   --pad:min(40vw,clamp(116px,34dvh,150px));
+   --key:clamp(46px,min(15vw,15dvh),66px);
+ }
+ #controls :is(.stick,.cross,button){touch-action:none;pointer-events:auto;user-select:none}
+ #controls :is(.stick,.cross){
+   width:var(--pad);aspect-ratio:1;display:grid;position:relative;place-items:center;
+   border-radius:50%;flex:none
+ }
+ #controls .stick span{width:43%;aspect-ratio:1;border-radius:50%;border:1px solid #e7fdffb0}
+ #controls .stick:before,#controls .stick:after{position:absolute;top:50%;transform:translateY(-50%);font-size:16px;color:var(--accent);text-shadow:0 1px 3px #001019}
+ #controls .stick:before{content:'◀';left:7%}
+ #controls .stick:after{content:'▶';right:7%}
+ #controls .stick span{z-index:1}
+ body[data-art=drift] #controls .stick{
+   background:linear-gradient(transparent 49%,#93fffc55 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#93fffc55 50%,transparent 51%),#15283dcc
+ }
+ #controls .cross{
+   grid-template:repeat(3,1fr)/repeat(3,1fr);
+   background:radial-gradient(circle,#132c3dcc,#09162c50 65%,transparent 70%);
+ }
+ #controls .cross:before{
+   content:'';grid-area:2/2;width:70%;aspect-ratio:1;border-radius:50%;
+   box-shadow:inset 0 2px 7px #0009,0 1px 1px #defbff87;background:#15233594
+ }
+ #controls .cross button{width:100%;height:100%;padding:0;border-radius:11px;font-size:17px}
+ #controls [data-key=left]{grid-area:2/1}
+ #controls [data-key=right]{grid-area:2/3}
+ #controls .cross [data-key=up]{grid-area:1/2}
+ #controls .cross [data-key=down]{grid-area:3/2}
+ #controls .actions{display:grid;grid-template-columns:repeat(2,var(--key));gap:9px;align-items:center}
+ #controls .actions button{
+   display:grid;place-content:center;gap:1px;width:var(--key);height:var(--key);padding:0;
+   border-radius:50%;font:700 clamp(10px,2.8vw,12px)/1.2 system-ui
+ }
+ #controls .actions button:before{content:attr(data-letter);font:700 18px/1 Space;color:var(--accent)}
+ #controls .actions button[data-letter=A]{
+   grid-area:2/2;border-color:var(--accent);
+   background:var(--shine),linear-gradient(145deg,color-mix(in srgb,var(--accent) 40%,#102539aa),#10233dd9);
+ }
+ #controls [data-letter=B]{grid-area:2/1}
+ #controls [data-letter=X]{grid-area:1/2}
+ #controls [data-letter=Y]{grid-area:1/1}
+ #controls .actions:has(:only-child){display:flex;padding-right:4vw}
+ #controls .actions button:only-child{width:calc(var(--key)*1.2);height:calc(var(--key)*1.2)}
+ #controls .actions:not(:has(:nth-child(3))) [data-letter=B]{translate:0 12px}
+ #controls .actions:not(:has(:nth-child(3))) [data-letter=A]{translate:0 -6px}
+ #controls .rhythm{width:100%;display:flex;gap:9px;justify-content:center}
+ #controls .rhythm button{width:min(29vw,138px);padding:0;height:clamp(52px,10dvh,84px);font-weight:700}
+ #controls button[data-held]{background:var(--shine),#205164ed}
+ #menu{align-items:safe center}
+}
+@media(any-pointer:coarse) and (orientation:portrait),(max-width:740px) and (orientation:portrait){
+ body{--deck:calc(clamp(158px,22dvh,205px) + env(safe-area-inset-bottom))}
+ body[data-art=rhythm]{--deck:calc(clamp(100px,15dvh,138px) + env(safe-area-inset-bottom))}
+ body:has(#controls:not([hidden])) #field,body:has(#touch-controls:not([hidden])) :is(#game,#seat,#glass){
+   height:calc(100dvh - var(--deck));bottom:auto
+ }
+ body:has(#controls:not([hidden])) #field{
+   top:calc(55px + env(safe-area-inset-top));
+   height:calc(100dvh - var(--deck) - 55px - env(safe-area-inset-top))
+ }
+ body :is(#controls,#touch-controls):not([hidden]){
+   height:var(--deck);align-items:center;
+   padding:6px 4vw calc(6px + env(safe-area-inset-bottom));
+   background:radial-gradient(ellipse at 14% 0%,#66c4fb23,transparent 58%),linear-gradient(150deg,#19293c,#070e1a 65%,#142a40);
+   box-shadow:inset 0 1px #d7f5ff55,inset 0 4px 9px #0004,0 -4px 18px #0003;
+ }
+ body #controls{--pad:min(40vw,calc(var(--deck) - env(safe-area-inset-bottom) - 14px),156px)}
+ #controls .rhythm button{height:min(10dvh,88px)}
+ #controls .cross button[data-key=up],#controls .cross button[data-key=down]{font-size:16px}
+ body[data-art=bloom] #controls .cross button:is([data-key=up],[data-key=down]){font-size:0}
+ body[data-art=bloom] #controls .cross button[data-key=up]:after{content:'↻';font-size:22px}
+ body[data-art=bloom] #controls .cross button[data-key=down]:after{content:'▼';font-size:17px}
+ #stats{top:calc(58px + env(safe-area-inset-top))}
+ #radar{top:calc(102px + env(safe-area-inset-top))}
+ .chapter{max-width:96vw;white-space:normal}
+}
+@media(any-pointer:coarse) and (orientation:landscape),(max-width:740px) and (orientation:landscape){
+ body :is(#controls,#touch-controls):not([hidden]){
+   align-items:center;
+   padding:4px max(3vw,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left))
+ }
+ #controls{--key:clamp(44px,14dvh,60px)}
+ body #stats{z-index:4;top:max(7px,env(safe-area-inset-top));max-width:45vw;font-size:11px;padding:6px 8px}
+ body[data-art] header{padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+ body[data-art] header a{font-size:12px;max-width:22vw}
+ body[data-art] header button{padding:8px;font-size:12px}
+ #controls .rhythm button{height:clamp(44px,12dvh,66px)}
+ #radar{top:60px}
+ #menu .card{padding:14px 20px}
+ #menu .card p{font-size:13px;line-height:1.4;margin:6px 0}
+ #menu .card nav{margin-top:8px}
+ body[data-art] #menu{align-items:safe center;padding-block:56px 10px}
+ body:not([data-art]) main{top:16%}
+}

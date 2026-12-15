@@ -1,6 +1,6 @@
 import {T,mesh,ring,glow,neon,alloy,clamp,mod,artifact,axis,game,stage,overhead} from './terminal.js'
 
-export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。按住空白鍵採礦，X 開磁場牽引礦芯。集齊 8 枚即可返航。','← → 轉向　↑ 推進　↓ 煞車　Space 採礦　X 磁場',[['action','採礦'],['up','推進'],['down','煞車'],['alt','磁場']],({scene,camera,api})=>{
+export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿可斜推，同時加速轉向。按住空白鍵採礦，X 開磁場牽引礦芯。集齊 8 枚即可返航。','← → 轉向　↑ 推進　↓ 煞車　Space 採礦　X 磁場',[['action','採礦'],['up','推進'],['down','煞車'],['alt','磁場']],({scene,camera,api})=>{
  const field=stage(scene,'drift',14,14),pivot=new T.Vector3()
  const ship=artifact(scene,'Mantis')
  const engine=glow(ship,0x37edff,1.63,0,.27,.71)

@@ -47,7 +47,7 @@ with sync_playwright() as playwright:
    page.wait_for_function("document.body.dataset.meshes === 'ready'")
    page.screenshot(path=f'{slug}-{"touch" if mobile else "desktop"}.png')
    if mobile and slug!='cloudline':
-    stick=page.locator('.stick')
+    stick=page.locator('.stick, .cross')
     box=stick.bounding_box()
     stick.tap(position={'x':box['width']-8,'y':box['height']/2})
    page.mouse.move(170,310)

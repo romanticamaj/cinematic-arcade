@@ -131,11 +131,12 @@ export class World{
     this.jet=interceptor();scene.add(this.jet)
     this.chase=false
   }
-  resize(){
-    this.cam.aspect=innerWidth/innerHeight
+  resize(w,h){
+    this.cam.aspect=w/h
     this.cam.fov=Math.max(67,Math.min(105,T.MathUtils.radToDeg(2*Math.atan(.59/this.cam.aspect))))
     this.r.setPixelRatio(Math.min(1.5,devicePixelRatio))
-    this.r.setSize(innerWidth,innerHeight,false)
+    this.r.setSize(w,h,false)
+    this.cam.updateProjectionMatrix()
   }
   burst(p,n){
     for(let i=0;i<n;i++)this.debris.push({p:p.clone(),v:new T.Vector3().randomDirection().multiplyScalar(18+Math.random()*55),life:.3+Math.random()*.7})

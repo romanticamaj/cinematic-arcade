@@ -4,7 +4,7 @@
 body{margin:0;overflow:hidden;background:#091529;color:#fff;font:16px Space,sans-serif;user-select:none;touch-action:none}
 #game,#glass,#seat{position:absolute;inset:0;width:100%;height:100%}
 #glass,#seat{pointer-events:none}
-#seat{background:url(cockpit.png) center/100% 100%}
+#seat{background:url(cockpit.png) center bottom/cover no-repeat}
 header,footer{position:absolute;width:100%;display:flex;align-items:center;padding:0 4vw;height:11%;gap:1vw;color:#9effff;font-size:clamp(10px,1.48vh,18px);letter-spacing:.16em;background:linear-gradient(#031524eb,transparent);text-shadow:0 1px 6px #01101d}
 header div{min-width:11vw}
 .best{color:#ffdf8b}
@@ -32,7 +32,6 @@ dt,h2{color:#82ffff}dd{margin:0}h2{margin:0}
  header{padding:0 2vw;font-size:2.3vw;letter-spacing:.04em;height:9%}header div{min-width:20vw}
  #full,.best svg{display:none}
  main{top:13%}h1{font-size:11vw}main p{font-size:2.6vw}
- #seat{background-size:100% 75%;background-repeat:no-repeat;background-position:bottom}
 }
 
 #touch-controls,.touch-help{display:none}
