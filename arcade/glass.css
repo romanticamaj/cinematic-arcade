@@ -200,8 +200,8 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
  #controls .rhythm button{height:min(10dvh,88px)}
  #controls .cross button[data-key=up],#controls .cross button[data-key=down]{font-size:16px}
  body[data-art=bloom] #controls .cross button:is([data-key=up],[data-key=down]){font-size:0}
- body[data-art=bloom] #controls .cross button[data-key=up]:after{content:'↻';font-size:22px}
- body[data-art=bloom] #controls .cross button[data-key=down]:after{content:'▼';font-size:17px}
+ body[data-art=bloom] #controls .cross button[data-key=up]:after{content:'內';font-size:22px}
+ body[data-art=bloom] #controls .cross button[data-key=down]:after{content:'外';font-size:17px}
  #stats{top:calc(58px + env(safe-area-inset-top))}
  #radar{top:calc(102px + env(safe-area-inset-top))}
  .chapter{max-width:96vw;white-space:normal}

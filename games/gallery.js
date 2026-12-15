@@ -10,9 +10,9 @@ const cast=[
   ['Kiln','赤角','靠重擊壓制','tide',0xf44529,1.03,.12],
   ['Lyra','星羽','循節拍飛行','lyra',0xde54ff,.41,.75],
   ['Baton','音叉','球場共振器','echo',0x42ffcf,.22,.48],
-  ['Mantis','螳螂','慣性採礦艇','drift',0x6797ff,.26,.68],
+  ['Winch','螳螂','慣性採礦艇','drift',0x6797ff,.26,.68],
   ['Pip','小潮','送燈水獺','tideway',0x3ff9a9,.66,.24],
-  ['Comet','彗星','母帶運輸車','sunward',0xff5815,.34,.44],
+  ['Vector','彗星','母帶運輸車','sunward',0xff5815,.34,.44],
   ['Sage','苔芽','晶簇園丁','bloom',0xdf9bff,.59,.24]
 ]
 
@@ -125,7 +125,7 @@ export function gallery(renderer,gameScene,theme){
       backdrop.material.uniforms.aspect.value=camera.aspect
       const portrait=camera.aspect<1
       const radius=[.71,.74,1.25,1.22,1.94,1.25,.96,.86,1.45,.81][current]
-      const width=[.59,.72,.79,.79,1.65,1.26,.84,.64,1.49,.59][current]
+      const width=[.59,.72,.79,.79,1.65,1.26,1.7,.64,2.1,.59][current]
       const distance=Math.max(radius*(portrait?5.1:4.2),width*3.5/camera.aspect)*zoom
       camera.position.setFromSphericalCoords(distance,Math.PI/2-tilt,yaw)
       camera.position.y+=height

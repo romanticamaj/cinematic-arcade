@@ -100,7 +100,7 @@ function radar(){
 export const courier = {
   title:'Night Shift', era:'1980 · 迷宮追逐', theme:'#8effd4', art:'courier',
   description:'鈴狐 MICA 是封鎖區最後的信差。帶著七枚核心越過高牆，甩開紅眼蜂 VEX，飛向琥珀色出口。',
-  guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點，縮短 1.5 秒冷卻。',
+  guide:'在雙環升降台按越牆可升空 2.4 秒，落地後才能拾取。方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點，縮短 1.5 秒冷卻。',
   keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝　Shift 越牆',
   buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
   create({scene,camera,api}) {
@@ -185,12 +185,21 @@ export const courier = {
     const hunters=[index(11,3),index(3,11)].map(cell=>({spawn:cell,cell,object:drone(red,0xff1836)}))
     let player, wanted, facing, angle, overview, zoom, elapsed, playerWait, hunterWait, cooldown, stunned, lives, invincible, collected, last
     const takeoff=new T.Vector3()
+    const skyrails=new T.Group()
+    scene.add(skyrails)
+    const pads=[...floor].filter((_,i)=>i%11===4)
+    for(const cell of pads){
+      const p=world(cell)
+      ring(skyrails,cyan,.41,.033,p.x,.09,p.z).rotation.x=Math.PI/2
+      ring(skyrails,amber,.31,.019,p.x,1.72,p.z).rotation.x=Math.PI/2
+    }
+    let flight=0
     let heading,launch,air,vaultDelay,chain,deadline,points,notice,noticeEnd
     const compass=[[0,-1],[1,0],[0,1],[-1,0]]
     function signal(text){notice=text;noticeEnd=elapsed+.85}
     function place(object,cell){const pos=world(cell);object.position.x=pos.x;object.position.z=pos.z}
     function reset(){
-      heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
+      flight=0;heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
       player=start;wanted=null;facing=0;angle=0;overview=false;zoom=0
       elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=3;last=''
       for(const parcel of parcels) parcel.object.visible=true
@@ -226,7 +235,7 @@ export const courier = {
       if(!active) return
       elapsed+=dt;playerWait-=dt;hunterWait-=dt;cooldown-=dt;stunned-=dt;invincible-=dt
       const dir=['up','right','down','left']
-      air-=dt;vaultDelay-=dt
+      flight-=dt;air-=dt;vaultDelay-=dt
       if(elapsed>deadline)chain=0
       const input=dir.find(key=>held.has(key))||wanted
       if(input)heading=(dir.indexOf(input)-(facing+Math.round((this.yaw||0)*2/Math.PI))%4+4)%4
@@ -234,7 +243,9 @@ export const courier = {
         launch=false
         const wallCell=neighbor(player,compass[heading])
         const landing=wallCell<0?-1:neighbor(wallCell,compass[heading])
-        if(!floor.has(wallCell)&&floor.has(landing)){
+        if(pads.includes(player)){
+          flight=2.4;vaultDelay=3;signal('升空 · 可越過牆面');api.tone(888,.17)
+        }else if(!floor.has(wallCell)&&floor.has(landing)){
           takeoff.copy(courierBody.position)
           player=landing;air=.34;vaultDelay=3;playerWait=.34;wanted=null
           api.tone(650,.18);signal('越牆')
@@ -244,6 +255,10 @@ export const courier = {
         const step=neighbor(player,compass[heading])
         wanted=null
         playerWait=.13/(this.throttle||1)
+        if(flight>0&&!floor.has(step)&&step>=0){
+          const far=neighbor(step,compass[heading])
+          if(floor.has(far))player=far
+        }
         if(floor.has(step)){player=step;api.tone((stunned>0?810:405)*(1+player%2*.42),.074,'square',0,.02)}
       }
       if(hunterWait<=0&&stunned<=0&&!hunters.some(hunter=>hunter.cell===player)){
@@ -261,12 +276,12 @@ export const courier = {
         hunterWait=Math.max(.28,.92-elapsed*.006)
       }
       if(stunned>0&&cooldown>0)for(const hunter of hunters){
-        if(hunter.cell!==player||hunter.cell===hunter.spawn)continue
+        if(flight>0||hunter.cell!==player||hunter.cell===hunter.spawn)continue
         hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
         cooldown=Math.max(0,cooldown-1.5)
         points+=250;signal('反制 +250');api.tone(740,.18)
       }
-      if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&air<=0&&stunned<=0){
+      if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&flight<=0&&air<=0&&stunned<=0){
         chain=0
         lives--
         api.tone(88,.25,'sawtooth')
@@ -275,7 +290,7 @@ export const courier = {
         hunters.forEach(hunter=>hunter.cell=hunter.spawn)
       }
       for(const parcel of parcels){
-        if(parcel.object.visible&&parcel.cell===player){
+        if(flight<=0&&parcel.object.visible&&parcel.cell===player){
           parcel.object.visible=false;collected++;api.learn?.();chain=Math.min(chain+1,5);deadline=elapsed+6
           points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
         }
@@ -288,6 +303,7 @@ export const courier = {
       }
       shower.position.y=-(elapsed*4%2)
       courierBody.position.lerp(world(player).setY(.62+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
+      if(flight>0)courierBody.position.y=2.12+.12*Math.sin(elapsed*5)
       if(air>0){
         courierBody.position.lerpVectors(takeoff,world(player),1-air/.34)
         courierBody.position.y=.62+Math.sin(air/.34*Math.PI)*.97

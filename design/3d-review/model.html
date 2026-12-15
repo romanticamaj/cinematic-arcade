@@ -1,0 +1,13 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sunward / 潮汐發電站 · 3D 路線研究</title>
+<style>
+*{box-sizing:border-box}body{background:#061220;color:#eff7f7;font:15px/1.5 system-ui;margin:0;min-height:100dvh;display:flex;flex-direction:column}header,footer{padding:20px 5%;display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #ffffff19}small,b{color:#88ecd9;letter-spacing:.15em;font-size:11px}h1{font-size:clamp(20px,2.6vw,34px);margin:0;letter-spacing:-.03em}header div{margin-right:auto}
+section{position:relative;flex:auto;min-height:46dvh;overflow:hidden;background:#0b2031}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}section label,aside{position:absolute;pointer-events:none;left:5%;color:#c1d7e4;font-size:12px;text-shadow:0 1px 5px #000}section label{bottom:12px}aside{top:14px}strong{font:700 22px monospace;color:white}footer{padding-block:15px 22px;border-top:1px solid #ffffff22}button{border:1px solid #aacbee45;border-radius:24px;padding:11px 17px;background:#ffffff0b;color:inherit;font:bold 14px system-ui;cursor:pointer}button[aria-pressed=true]{color:#061220;background:#87eed9}input{accent-color:#87eed9;flex:1;min-width:100px;cursor:pointer}p{width:100%;margin:0;color:#c7d7e1;font-size:14px}nav{display:flex;gap:6px}#percent{font:14px monospace}#fallback{position:absolute;inset:30% 10%;text-align:center}
+@media(max-width:750px){header,footer{padding:12px 4%;gap:9px}nav{width:100%}nav button{flex:1}button{font-size:12px;padding:10px 9px}section{min-height:42dvh}p{font-size:13px}}
+</style>
+<header><div><small>CINEMATIC ARCADE　 /　 1986</small><h1>Sunward　潮汐發電站</h1></div>
+<nav aria-label="路線"><button>橋下低線</button><button aria-pressed="true">立環高線</button><button>失速回落</button></nav></header>
+<section><canvas></canvas><aside><b>3D 路線研究　 /　預設軌跡</b><br>離地　<strong id="height"></strong> m　　傾角　<strong id="bank"></strong>°</aside>
+<label>拖曳旋轉模型　·　雙指縮放　·　點車尾視角跟車</label><p id="fallback">正在載入立體路線，需使用支援 WebGL 2 的瀏覽器。</p></section>
+<footer><button id="run">▶ 播放</button><button id="view">車尾視角</button><input type="range" aria-label="路段進度" min="0" max="1000" value="510"><span id="percent"></span><p id="note"></p></footer>
+<script>/*BUNDLE*/</script></html>

@@ -3,13 +3,25 @@
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
 
-**聲軌車站**　1972 – 2002　/　Ten original browser games, one playable history of arcade sound.
+**軌道月台**　1972 – 2002　/　Ten original browser games, one playable history of arcade sound.
 
-![聲軌車站首頁，旋轉機台與時間軸](art/Station.jpg)
+![軌道月台首頁，可拖曳的磁輪跑車與時間軸](art/Station.jpg)
 
-**[進入車站](https://romanticamaj.github.io/cinematic-arcade/)　·　[看 1 分 50 秒街機史](https://romanticamaj.github.io/cinematic-arcade/#film)　·　[閱讀設計筆記](https://romanticamaj.github.io/cinematic-arcade/#history)**
+**[進入 3D 機庫](https://romanticamaj.github.io/cinematic-arcade/)　·　[看 1 分 50 秒街機史](https://romanticamaj.github.io/cinematic-arcade/#film)　·　[閱讀設計筆記](https://romanticamaj.github.io/cinematic-arcade/#history)**
 
-末班車開走了，十台機台同時失聲。你是今晚的修復師。從一次拍緣回球開始，試著用慣性追上礦芯、在夕陽下切換電台，最後跟著音樂飛過雲海。每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
+拖曳展台上的跑車，從 1986 年出發。右轉駛上磁軌，車身會跟著彎道立起來。按下煞車滑回橋下，再換到 1979 年，試著用磁索把採礦艇甩過貨櫃。
+
+每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
+
+## 這次的五款重製
+
+波形球場要沿圓周移動、前壓截球。稜鏡金庫要繞塔切換高度。失重鑄場要在三維空間借力滑行。日落公路讓車速決定爬牆高度。礦石溫室則把方格改成內外雙環。這五站都可從遊戲選單回到初版。
+
+![日落公路磁軌實機](art/Wall.jpg)
+
+[設計提案與原型](design/3d-review/README.md) · [Blender 機庫原檔](art/Terminal.blend) · [環境圖與概念圖提示詞](design/3d-review/prompts.md)
+
+執行 `python art/terminal.py` 會連同 [forge.py](art/forge.py) 重建 Terminal.blend 與 arcade/terminal.glb。若有手動修改請先另存。
 
 ## 十站，十種玩法
 
@@ -20,7 +32,7 @@
 | 1972 | [Pong](https://en.wikipedia.org/wiki/Pong) | [Echo Rally · 波形球場](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=echo) | 用拍緣接一次球 |
 | 1976 | [Breakout](https://en.wikipedia.org/wiki/Breakout_(video_game)) | [Prism Vault · 稜鏡金庫](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=prism) | 打碎三片稜鏡 |
 | 1978 | [Space Invaders](https://en.wikipedia.org/wiki/Space_Invaders) | [Starfall Meridian · 子午線防衛](https://romanticamaj.github.io/cinematic-arcade/starfall.html) | 擊退兩艘敵艦 |
-| 1979 | [Asteroids](https://en.wikipedia.org/wiki/Asteroids_(video_game)) | [Drift Foundry · 失重鑄場](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=drift) | 擊裂一顆隕石 |
+| 1979 | [Asteroids](https://en.wikipedia.org/wiki/Asteroids_(video_game)) | [Drift Foundry · 失重鑄場](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=drift) | 收回一枚礦芯 |
 | 1980 | [Pac-Man](https://en.wikipedia.org/wiki/Pac-Man) | [Night Shift · 夜班信差](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift) | 收下一枚資料核心 |
 | 1981 | [Frogger](https://en.wikipedia.org/wiki/Frogger) | [Tideway · 潮汐渡口](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=tideway) | 登上第一艘浮台 |
 | 1986 | [Out Run](https://en.wikipedia.org/wiki/Out_Run) | [Sunward · 日落公路](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward) | 通過首個分岔 |
@@ -28,7 +40,7 @@
 | 1991 | [Street Fighter II](https://en.wikipedia.org/wiki/Street_Fighter_II) | [Redline Orbit · 赤環擂台](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=redline-orbit) | 成功格擋一次直拳 |
 | 2002 | [Dance Dance Revolution Extreme](https://en.wikipedia.org/wiki/Dance_Dance_Revolution_Extreme) | [Cloudline · 雲海終章](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=cloudline) | 連續命中三個音符 |
 
-| 旋球穿環 | 切換電台 | 完美格擋 |
+| 前壓截球 | 磁軌競速 | 完美格擋 |
 |---|---|---|
 | ![波形球場](arcade/echo.jpg) | ![日落公路](arcade/sunward.jpg) | ![赤環擂台](arcade/redline-orbit.jpg) |
 
@@ -36,13 +48,13 @@
 
 直向時，遊戲畫面上方顯示狀態，下方留給雙手。橫向時，控制器貼近左右兩側。中途旋轉可繼續同一局，轉向時會放開按住的鍵，避免持續移動。
 
-- 左手滑過十字鍵換方向。潮汐渡口長按連跳，礦石溫室按上旋轉、按下加速，長按左右連移。
-- 球拍、駕駛與格鬥使用類比搖桿。失重鑄場可以左手斜推加速轉向，右手持續採礦。
+- 左手滑過十字鍵換方向。潮汐渡口長按連跳，礦石溫室要對齊內外兩環的晶體。
+- 球拍、駕駛與格鬥使用類比搖桿。失重鑄場可以左手控制飛行方向，右手勾住吊環或煞車。
 - 右手的 A、B 鍵下方標明各遊戲的動作。雲海終章保留三個獨立音軌鍵，支援同時按壓。
 
 ## 從一聲短音到整首歌
 
-序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。首頁可試聽每站的原創音色，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲的實機錄製與繁中字幕，每章十秒。
+序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。首頁可試聽每站的原創音色，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲初版的實機錄製與繁中字幕，每章十秒。
 
 在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個調頻合成電台之間切換。到了雲海終章，音樂本身成為判定時鐘。音樂由 Web Audio 即時合成，重現年代手法，未使用原作錄音、旋律或 ROM。
 
@@ -71,7 +83,7 @@
 
 ### Blender 模型
 
-[聲軌車站 Blender 原檔](art/Terminal.blend) · [網頁版 GLB](arcade/terminal.glb) · [建模腳本](art/terminal.py)
+[軌道月台 Blender 原檔](art/Terminal.blend) · [網頁版 GLB](arcade/terminal.glb) · [建模腳本](art/terminal.py)
 
 這組模型包含車站機台、場景道具與五個新主角。圖鑑裡可以近看音叉、螳螂採礦艇、送燈水獺小潮、彗星跑車和晶簇園丁苔芽。用相同 bpy 環境執行 `python art/terminal.py` 可重建這組模型。
 
@@ -104,7 +116,7 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 
 ### 測試與影片製作
 
-安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。Node 測試也會模擬六款新遊戲的通關路徑。
+安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。執行 `python check-hangar.py` 檢查十個展台、五款初版與磁軌進出。Node 測試另涵蓋重製版的通關路徑。
 
 `python capture.py` 會更新機台螢幕截圖，之後重新執行網頁建置。重製短片需要 FFmpeg、繁中文字型和正在執行的本機網站。執行 `python film/render.py` 將畫面與離線合成的音軌輸出至 docs/history.mp4。一般網頁建置直接保留已提交的影片。
 

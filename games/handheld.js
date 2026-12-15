@@ -51,7 +51,7 @@ export function handheld(root,game,session,pointers,playing){
  let owner=null,repeat=0,knob
  if(!rhythm){
    primary.setAttribute('role','group')
-   primary.setAttribute('aria-label',cross?'十字方向鍵':thrust?'左右轉向，上推加速，下拉煞車':'左右類比搖桿')
+   primary.setAttribute('aria-label',cross?'十字方向鍵':thrust?'左右轉向，上推升高，下拉俯衝':'左右類比搖桿')
    if(cross){
      directions.forEach((key,i)=>{
        const label=game.buttons.find(([k])=>k===key)
@@ -73,7 +73,7 @@ export function handheld(root,game,session,pointers,playing){
        const scale=rect.width*.29/Math.max(.65,Math.hypot(x,vertical))
        knob.style.transform='translate('+x*scale+'px,'+vertical*scale+'px)'
        // A second axis lets the other thumb hold mining during a powered turn.
-       if(thrust)set('thrust',y<-.33?'up':y>.33?'down':undefined)
+       if(thrust)set('thrust',y<-.2?'up':y>.2?'down':undefined)
      }
      const key=strength<.15?undefined:horizontal?(x>0?'right':'left'):(y>0?'down':'up')
      if(key!==pointers.get(owner))repeat=.29

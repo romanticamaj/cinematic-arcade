@@ -129,6 +129,15 @@ export class World{
     this.fx=instances(scene,new T.BoxGeometry(),new T.MeshBasicMaterial(),900)
     this.debris=[]
     this.jet=interceptor();scene.add(this.jet)
+    this.gates=[0,1,2].map(()=>{
+      const hoop=new T.Group()
+      scene.add(hoop)
+      for(const r of [40,43,45]){
+        const arc=new T.Mesh(new T.TorusGeometry(r,r===43?1.3:.27,8,80),new T.MeshBasicMaterial({color:r===43?0x24384a:0x68efd7}))
+        hoop.add(arc)
+      }
+      return hoop
+    })
     this.chase=false
   }
   resize(w,h){
@@ -144,6 +153,7 @@ export class World{
   render(game,t,dt,bank){
     const {cam,fx}=this
     this.animate(t)
+    game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p);this.gates[i].visible=!g.done})
     const bob=Math.sin(t*1.3)*.45
     cam.position.copy(game.pos)
     cam.quaternion.copy(game.q)

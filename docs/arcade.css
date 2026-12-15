@@ -88,6 +88,57 @@ dialog::backdrop{background:#000a;backdrop-filter:blur(9px)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 #watch{font-size:13px;color:var(--muted);white-space:nowrap}#film{width:100%;aspect-ratio:16/9;display:block;background:#050b11;border-radius:12px;margin:28px 0 44px;scroll-margin:10vh}
 
+/* Orbital departure hall */
+:root{--gutter:max(5vw,calc((100vw - 1540px)/2))}
+.terminal:before{background:linear-gradient(0deg,#030a11 0%,#03101ae0 11%,transparent 42%),linear-gradient(90deg,#020810f7 0%,#031020cf 30%,transparent 68%),url(terminal.png) center 52%/cover}
+.terminal header{height:70px}
+.hero{grid-template-columns:43% 57%;min-height:490px}
+#machine{margin-inline:-8% -6%;min-height:460px}
+#machine span{left:50%;transform:translateX(-50%);width:max-content;font-size:11px;letter-spacing:.12em;bottom:2.8%}
+#bay-id{color:var(--accent);font:700 12px Space;letter-spacing:.16em}
+.intro{width:115%}
+.intro h1{font-size:clamp(65px,min(8.25vw,13vh),124px);letter-spacing:-.07em;text-shadow:0 10px 50px #0011225c}
+#chapter{border:1px solid currentColor;border-radius:4px;padding:6px 10px}
+#story{max-width:27em;color:#dee9f2}
+#subtitle{letter-spacing:.23em}
+.rail{padding-bottom:20px}
+.line{margin-bottom:8px}
+#timeline [role=tab] span{white-space:nowrap}
+body #timeline [role=tab]{padding:12px 6px 9px}
+#history{background:radial-gradient(ellipse at top,#16304870,transparent 55%)}
+@media(max-width:820px){
+ .terminal header{height:58px}
+ .hero{min-height:0}
+ #machine{height:clamp(226px,36svh,440px);min-height:0;margin:0 -6vw}
+ #machine span{font-size:9px;bottom:1%}
+ #bay-id{font-size:10px}
+ .intro{width:auto;padding:9px 0}
+ .intro h1{font-size:clamp(34px,10.4vw,64px)}
+ #story{max-width:100%}
+ .terminal:before{background:linear-gradient(0deg,#050c16 33%,#050c16eb 46%,transparent 72%),url(terminal.png) 69% top/auto 63% no-repeat}
+ .rail{padding:8px 0 12px}
+ #timeline{grid-template-columns:repeat(10,94px)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ .hero{display:grid;grid-template-columns:45% 55%;min-height:315px}
+ #machine{height:100%}
+ .intro{width:115%}
+ .intro h1{font-size:42px}
+ .terminal:before{background:linear-gradient(90deg,#030a11f5,transparent),url(terminal.png) center/cover}
+}
+
+#machine{isolation:isolate}
+#yearmark{position:absolute;z-index:-1;top:3%;font:700 clamp(110px,18vw,318px)/1 Space;letter-spacing:-.09em;color:#d5efff0c;-webkit-text-stroke:1px #d2edff46;pointer-events:none;transform:translateX(-.04em)}
+#orbit-intro{color:#b6bfca;font:700 11px Space,system-ui;letter-spacing:.18em;margin-bottom:18px}
+.terminal .intro h1{font-size:clamp(55px,min(7.9vw,11.3vh),118px)}
+.terminal .rail{margin-bottom:1vh}
+.terminal .intro,.terminal .rail,.terminal header{transition:opacity .26s}
+.departing .terminal :is(.intro,.rail,header){opacity:0;pointer-events:none}
+.departing .terminal{animation:fade .48s ease-in both}
+@keyframes fade{0%,55%{opacity:1}100%{opacity:.05}}
+@media(max-width:820px){#yearmark{font-size:34vw;top:6%}#orbit-intro{display:none}.terminal .intro h1{font-size:clamp(32px,10.4vw,60px)}}
+@media(max-height:750px){#orbit-intro{display:none}}
+
 /* Shared optical layers. The rim and reflections still work without backdrop blur. */
 :root{
 
@@ -290,8 +341,8 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
  #controls .rhythm button{height:min(10dvh,88px)}
  #controls .cross button[data-key=up],#controls .cross button[data-key=down]{font-size:16px}
  body[data-art=bloom] #controls .cross button:is([data-key=up],[data-key=down]){font-size:0}
- body[data-art=bloom] #controls .cross button[data-key=up]:after{content:'↻';font-size:22px}
- body[data-art=bloom] #controls .cross button[data-key=down]:after{content:'▼';font-size:17px}
+ body[data-art=bloom] #controls .cross button[data-key=up]:after{content:'內';font-size:22px}
+ body[data-art=bloom] #controls .cross button[data-key=down]:after{content:'外';font-size:17px}
  #stats{top:calc(58px + env(safe-area-inset-top))}
  #radar{top:calc(102px + env(safe-area-inset-top))}
  .chapter{max-width:96vw;white-space:normal}

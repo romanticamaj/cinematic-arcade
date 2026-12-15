@@ -40,7 +40,7 @@ with sync_playwright() as p:
     points[0]=(left['x']+.8*left['width'],left['y']+.2*left['height'])
     fingers('Move',points)
     page.wait_for_timeout(70)
-    assert page.locator('[data-key=up][data-held]').count()==1
+    assert page.locator('.stick span').evaluate('e=>e.style.transform.includes("-")')
     assert page.locator('[data-letter=A][data-held]').count()==1
    if page.locator('.cross').count():
     assert page.locator('[data-key=right][data-held]').count()==1

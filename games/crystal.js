@@ -1,0 +1,109 @@
+import {T,mesh,box,ring,artifact,game,neon,alloy,glow,weld} from './terminal.js'
+import {atmosphere} from './cinema.js'
+const {sin,cos,PI}=Math
+const slot=n=>(n+8)%8
+export function clearCrystal(stacks){
+ const remove=new Set()
+ for(let i=0;i<8;i++)for(let y=0;y<stacks[i].length;y++){
+   for(const [dx,dy] of [[1,0],[0,1],[1,1],[1,-1]]){
+     const line=[0,1,2].map(k=>stacks[slot(i+k*dx)][y+dy*k])
+     if(line.every(x=>x&&x.color===line[0].color))line.forEach(x=>remove.add(x))
+   }
+ }
+ return remove
+}
+export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，集滿 24 顆。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
+ atmosphere(scene,'courier')
+ const pivot=new T.Group();scene.add(pivot)
+ const dark=alloy(0x33223d),brass=alloy(0xb67d45),white=neon(0x98fefe)
+ const colors=[0xff4368,0x5cf6ff,0xffcf44,0x8df26c]
+ const forms=[new T.OctahedronGeometry(.49),new T.BoxGeometry(.69,.69,.69),new T.IcosahedronGeometry(.45),new T.ConeGeometry(.47,.92,6)]
+ const surfaces=colors.map(c=>new T.MeshStandardMaterial({color:c,metalness:.47,roughness:.14,emissive:c,emissiveIntensity:.26}))
+ const pools=[new T.Group(),new T.Group()]
+ const flower=artifact(scene,'Sage',0,1.1,0,.92)
+ const aura=glow(scene,0xff61cb,5,0,1.7,0)
+ for(const [i,group] of pools.entries()){
+   pivot.add(group)
+   const r=2+i*1.48
+   for(const k of [-1,1])ring(group,brass,r+k*.47,.07,0,-.1,0).rotation.x=PI/2
+   for(let j=0;j<8;j++){
+     const a=j*PI/4
+     box(group,dark,r*sin(a),-.26,r*cos(a),1.17,.34,1.12).rotation.y=a
+     box(group,white,r*sin(a),-.04,r*cos(a),.64,.03,.08).rotation.y=a
+   }
+   weld(group)
+ }
+ const column=mesh(scene,new T.CylinderGeometry(.57,.57,5.6,12,1,true),new T.MeshBasicMaterial({color:0x9affec,opacity:.1,transparent:true,depthWrite:false}),0,2.8,0)
+ const cursor=ring(scene,white,.55,.04,0,0,0);cursor.rotation.x=PI/2
+ const halo=artifact(scene,'Dock',0,-.6,0,1.1)
+ halo.rotation.x=PI/2
+ const preview=[new T.Group(),new T.Group()]
+ preview.forEach(g=>{scene.add(g);forms.forEach((geo,i)=>mesh(g,geo,surfaces[i],0,0,0))})
+ let stacks,idx,level,current,next,total,time,points,flash,combo,timer
+ const pick=()=>Math.floor(Math.random()*4)
+ function add(l,j,color){
+   const obj=mesh(pools[l],forms[color],surfaces[color],0,5,0)
+   const a=j*PI/4
+   obj.position.set((2+l*1.48)*sin(a),.45+stacks[l][j].length*.95,(2+l*1.48)*cos(a))
+   stacks[l][j].push({color,obj})
+ }
+ function reset(){
+   if(stacks)for(const c of stacks.flat(2))c.obj.removeFromParent()
+   stacks=pools.map(()=>Array.from({length:8},()=>[]))
+   idx=total=points=flash=combo=0;time=95;timer=5;level=1;current=0;next=2
+   for(let l=0;l<2;l++)for(let j=0;j<8;j++){add(l,j,(l+j)%4);add(l,j,(l+j)%4)}
+ }
+ function drop(){
+   const row=stacks[level],j=slot(idx)
+   if(row[j].length>=6){time-=3;timer=5;api.tone(90,.13);return}
+   add(level,j,current)
+   row[j].at(-1).obj.position.y=6.2
+   current=next;next=pick();timer=5;combo=0
+   for(;;){
+     const cleared=clearCrystal(row)
+     if(!cleared.size)break
+     for(const c of cleared)c.obj.removeFromParent()
+     row.forEach((col,k)=>row[k]=col.filter(c=>!cleared.has(c)))
+     combo++;total+=cleared.size;points+=combo*cleared.size*100;flash=.8
+     api.learn();api.tone(550+combo*121,.28,'sine',.09*combo)
+   }
+   api.tone(302,.1)
+ }
+ function press(a){
+   if(a==='left')idx--
+   if(a==='right')idx++
+   if(a==='up')level=0
+   if(a==='down')level=1
+   if(a==='alt')[current,next]=[next,current]
+   if(a==='action')drop()
+ }
+ reset()
+ function update(dt,active){
+   if(active){
+     time-=dt;timer-=dt;flash-=dt
+     if(timer<=0)drop()
+     api.stats('開花 '+total+'/24　'+(level?'外環':'內環')+'　'+Math.ceil(time)+'s')
+     api.cue(flash>0?'晶花 ×'+combo:timer<2?'自動落下 '+Math.ceil(timer):'')
+     if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points)
+   }
+   pivot.rotation.y+=(-idx*PI/4-pivot.rotation.y)*Math.min(1,dt*14)
+   for(let l=0;l<2;l++){
+     pools[l].visible=l===0||level===1
+     stacks[l].forEach(col=>col.forEach(({obj},k)=>{
+       obj.position.y+=(k*.95+.45-obj.position.y)*Math.min(1,dt*15)
+       obj.rotation.y+=dt*.42
+     }))
+   }
+   const r=2+level*1.48
+   column.position.z=r
+   cursor.position.set(0,.08+stacks[level][slot(idx)].length*.95,r)
+   preview.forEach((g,i)=>{
+     g.position.set(i?1.56:0,6.35,i?1:r)
+     g.children.forEach((obj,k)=>obj.visible=k===(i?next:current))
+     g.rotation.y+=dt
+   })
+   flower.rotation.y+=dt*.82;aura.material.opacity=.33+Math.max(0,flash)*.65
+   camera.position.set(0,7.5,camera.aspect<1?15:11.9);camera.lookAt(0,2.55,0)
+ }
+ return {press,reset,update}
+},true)

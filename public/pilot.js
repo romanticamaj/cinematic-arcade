@@ -22,7 +22,7 @@ export class Pilot{
   spawn(){
     this.wave++
     this.attack=2.5
-    this.travel=0
+    this.travel=0;this.gates=[-155,-302,-468].map((z,i)=>({p:new V([-66,68,-76][i],160+i*24,z),done:false}))
     this.health=Math.min(100,this.health+20)
     this.energy=100
     this.shots=[]
@@ -95,13 +95,18 @@ export class Pilot{
       this.hurt(18)
       if(this.over)return
     }else pos.copy(next)
+    for(const gate of this.gates){
+      if(!gate.done&&Math.abs(pos.z-gate.p.z)<7&&pos.distanceTo(gate.p)<39){
+        gate.done=true;this.score+=500;this.health=Math.min(100,this.health+15)
+      }
+    }
     const rate=1+Math.min(1.7,this.wave*.09)+(28-this.enemies.length)*.045
     this.travel+=dt*rate*4
     for(const e of this.enemies){
       e.p.copy(e.base)
       e.p.x+=Math.sin(this.travel*.095)*72
       e.p.y+=Math.sin(this.time*1.7+e.row)*3
-      e.p.z+=Math.min(720,this.travel)
+      e.p.z+=Math.min(720,this.travel)+Math.sin(this.time*.55+e.i)*28
     }
     if(input.fire&&this.cool<=0){
       this.cool=.115

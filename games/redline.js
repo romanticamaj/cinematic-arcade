@@ -8,7 +8,7 @@ const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angl
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
  description:'操控藍隼 TIDE 對決赤角 KILN。看清牛角壓低的瞬間，閃過重擊，再用連拳反擊。',
- guide:'A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
+ guide:'按住出拳逼近內圈可增傷，按住格擋退到外圈。A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
  create({scene,camera,api}){
@@ -44,6 +44,7 @@ export const orbit = {
    const flash=glow(scene,0xffbc64,2,0,0,0)
    const shock=ring(scene,cold,1,.022,0,.14,0)
    shock.rotation.x=-Math.PI/2
+   let radiusShift=0
    let cycle,heavy,energy,combo,flare,shockTime,score
    const sparks=new T.Group()
    scene.add(sparks)
@@ -54,14 +55,15 @@ export const orbit = {
    }
    weld(sparks)
    function roundReset(){
-     cycle=energy=combo=flare=shockTime=0;heavy=false
+     radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
      angle=cam=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
      guard=evade=cooldown=attack=impact=roundTime=0
      round++
    }
    function reset(){score=wins=losses=round=0;roundReset()}
    reset()
-   const range = () => Math.abs(wrap(enemy-angle))
+
+   const range = () => Math.hypot(wrap(enemy-angle),radiusShift/radius)
    function press(action){
      if(phase==='round')return
      if(action==='burst'&&energy>=2){
@@ -74,7 +76,7 @@ export const orbit = {
        const vulnerable=phase==='open'
        if(range()<.54){
          combo=vulnerable?combo+1:0
-         const damage=vulnerable?12+combo*3:4
+         const damage=(vulnerable?12+combo*3:4)+(radiusShift<-.4?5:0)
          hp=Math.max(0,hp-damage);score+=damage*5;flare=.16
          api.tone(vulnerable?153:97,.16,'triangle')
        }else api.tone(74,.09)
@@ -93,6 +95,8 @@ export const orbit = {
        }else{
          roundTime+=dt;flare-=dt;shockTime-=dt
          cooldown-=dt;evade-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
+         const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
+         radiusShift+=(depth-radiusShift)*Math.min(1,dt*10)
          angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35*(this.throttle||1)
          const delta=wrap(angle-enemy)
          if(phase==='approach'&&Math.abs(delta)>.31)enemy+=Math.sign(delta)*dt*(1.5+round*.12)
@@ -130,7 +134,7 @@ export const orbit = {
        api.stats('你 '+health+'%　對手 '+hp+'%　回合 '+wins+' : '+losses+'　'+Math.max(0,Math.ceil(60-roundTime))+'s　'+(energy===2?'超載就緒':'能量 '+energy+'/2'))
      }
      cam+=wrap(angle+wrap(enemy-angle)*.5-cam)*Math.min(1,dt*9)
-     player.position.copy(position(angle))
+     player.position.copy(position(angle,radius+radiusShift))
      rival.position.copy(position(enemy))
      const windup=phase==='windup'
      const strike=windup?Math.max(0,1-timer*7):Math.max(0,impact/.3)
@@ -145,9 +149,10 @@ export const orbit = {
      pivot.copy(player.position).lerp(rival.position,.5)
      pivot.y=1.02
      const span=player.position.distanceTo(rival.position)
-     const distance=Math.max(3.1,(span+1.02)*1.16/camera.aspect)
-     camera.position.copy(position(cam,distance)).add(pivot)
-     camera.position.y=1.28+Math.max(0,impact)*.23
+     const distance=Math.max(3.62,(span+1.02)*1.16/camera.aspect)
+     const shoulder=player.position.clone().sub(rival.position).normalize()
+     camera.position.copy(position(cam,distance*.78)).add(pivot).addScaledVector(shoulder,distance*.69)
+     camera.position.y=1.57+Math.max(0,impact)*.23
      camera.lookAt(pivot)
      marker.position.copy(rival.position);marker.position.y=.035
      marker.visible=phase==='windup'||phase==='open'

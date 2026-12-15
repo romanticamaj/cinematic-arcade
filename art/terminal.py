@@ -202,5 +202,6 @@ for s in [-1,1]:
 for i in range(8):
     piece(pink if i%2 else gold,0,.82+.24*i,0,.961,.088,.96,'drum')
 piece(lit,0,2.589,0,.68,.68,.68,'ball')
+exec((root/'art'/'forge.py').read_text(encoding='utf8'))
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'art'/'Terminal.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'arcade'/'terminal.glb'),export_format='GLB',export_apply=True)

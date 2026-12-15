@@ -82,3 +82,8 @@ body:has(#gallery:not([hidden])){background:radial-gradient(ellipse at 50% 48%,#
 .card nav a{color:#ecfaff;text-underline-offset:4px;font-size:13px}
 .lesson:not([hidden]){position:fixed;top:14%;right:4%;width:min(300px,45vw);pointer-events:none;padding:10px 14px;color:#fff;font-size:clamp(11px,1vw,14px);line-height:1.6;border-left:2px solid var(--accent);background:#06101def;border-radius:4px;z-index:1}
 @media(max-height:500px){.lesson:not([hidden]){top:14%;width:24vw;font-size:10px;padding:5px}}
+
+body[data-art] #menu{background:linear-gradient(90deg,#0208179c,transparent 78%)}
+body[data-art] #menu .card{background:linear-gradient(135deg,#132235df,#050d1fc4);box-shadow:inset 0 1px #d9faff75,0 20px 60px #0005}
+#menu .card h1{font-size:clamp(32px,6vw,65px)}
+@media(max-width:650px){body[data-art] #menu{padding-inline:4vw;padding-bottom:12px}.card{padding:16px}#menu .card p{font-size:13px;margin:6px 0}}

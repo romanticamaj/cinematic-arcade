@@ -21,7 +21,7 @@ const chart=Array.from({length},(_,i)=>{
 export const rhythm={
  title:'Cloudline',era:'2000 · 音樂節奏',theme:'#ffd59a',art:'rhythm',
  description:'讓星羽 LYRA 隨節拍展翼。等音符抵達發光線，切入對應滑道，讓王冠隨連擊加速。',
- guide:'用 D／F／J 或點左／中／右滑道。長尾音符按到尾端可得護盾 ◆，抵銷一次漏拍。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
+ guide:'中鍵切換上下軌。倒飛時左右完美命中額外加 80 分。用 D／F／J 或點左／中／右滑道。長尾音符按到尾端可得護盾 ◆，抵銷一次漏拍。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
@@ -94,6 +94,7 @@ export const rhythm={
     return flame
   })
   const aura=glow(runner,0x50eeff,3,0,.27,1.25)
+  let ceiling=false,altitude=0,skyHits=0
   let time,lane,combo,best,score,hits,message,until,nextBeat,hold,perfects,shields
   function miss(text){
     if(text==='MISS'&&shields){shields=0;message='護盾吸收'}
@@ -102,13 +103,14 @@ export const rhythm={
   }
   const multiplier=()=>Math.min(4,1+Math.floor(combo/8))
   function reset(){
-    hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
+    ceiling=false;altitude=skyHits=0;hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
     cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.tail)note.tail.visible=false})
     runner.position.set(0,0,hitZ+1.91)
   }
   reset()
   function press(action){
     if(!action.startsWith('lane'))return
+
     lane=Number(action.at(-1))
     let closest
     for(const note of cues){
@@ -122,10 +124,12 @@ export const rhythm={
       }
       return
     }
+    if(action==='lane1')ceiling=!ceiling
     const perfect=Math.abs(closest.time-time)<.076
     closest.done=true;combo++;hits++;best=Math.max(best,combo);score+=(perfect?100:65)*multiplier()
     if(combo>=3)api.learn?.()
     if(perfect)perfects++
+    if(ceiling&&closest.lane!==1&&perfect){score+=80;skyHits++}
     message=perfect?'PERFECT':'GOOD';until=time+.41
     if(closest.tail){hold=closest;message='按住';until=hold.end}
     api.tone([440,550,660][lane],.09,'sine',0,.035)
@@ -138,8 +142,10 @@ export const rhythm={
     port.rotation.z=-lift;starboard.rotation.z=lift
     crown.rotation.y=time*(.7+.3*multiplier())
     crown.position.y=.042*Math.sin(time*6)
-    runner.position.y=.07+bob
-    pivot.set(runner.position.x*.08,.34,-3)
+    altitude+=((ceiling?2.15:0)-altitude)*Math.min(1,dt*7)
+    runner.position.y=.07+bob+altitude
+    runner.rotation.z+=Math.PI*altitude/2.15
+    pivot.set(runner.position.x*.08,.34+altitude*.29,-3)
     camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?14.5:11.2)
     camera.lookAt(pivot)
     if(!active)return
@@ -182,6 +188,8 @@ export const rhythm={
         note.tail.position.z=hitZ-(start+duration/2)*velocity
       }
       if(note.object.visible){
+        note.object.position.y=.21+(note.lane===1?.1:altitude)
+        if(note.tail)note.tail.position.y=note.object.position.y
         note.object.position.z=hitZ-remaining*velocity
         note.object.scale.y=.86+Math.max(0,.15-Math.abs(remaining))*.9
       }
@@ -192,11 +200,11 @@ export const rhythm={
       portal.rotation.z=.15*Math.sin(time*1.4+i)
       portal.scale.setScalar(1+.045*Math.exp(-7*((time+beat-opening%beat)%beat)))
     })
-    api.stats('分數 '+score+'　連擊 '+combo+'　×'+multiplier()+(shields?'　◆':'')+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
+    api.stats((ceiling?'反軌 ':'正軌 ')+score+'　連擊 '+combo+'　×'+multiplier()+(shields?'　◆':'')+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
     api.cue(time<opening-beat ? '準備 · '+Math.ceil(opening-time) : until>time ? message : '')
     if(time>opening+length*beat+.55){
       const grade=best===cues.length&&perfects>=60?'S':hits>=62&&best>=24?'A':hits>=49?'B':'C'
-      api.finish('滑道完成 · '+grade,'命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)
+      api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)
     }
   }
   return {reset,press,update,pivot,get bank(){return runner.position.x*.022}}

@@ -1,13 +1,9 @@
-import '../arcade/glass.js'
-import * as T from 'three'
+import './glass.js'
+import {hangar} from './hangar.js'
 import {archive,recovered} from './archive.js'
 import {preview} from './audio.js'
-import {artifact} from './artifact.js'
-import {mesh,ring} from '../games/stage.js'
-import {neon,glow} from '../games/cinema.js'
-
 const $=id=>document.getElementById(id)
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+
 let active=0,display=()=>{},audio,cancel,playing,timeout
 function stop(){
  clearTimeout(timeout)
@@ -94,6 +90,7 @@ function select(i,save=true){
  document.documentElement.style.setProperty('--accent',entry.color)
  $('chapter').textContent='CH. '+entry.number+'　/　'+entry.year
  $('genre').textContent=entry.genre
+ $('yearmark').textContent=entry.year
  $('title').textContent=entry.title
  $('subtitle').textContent=entry.name
  $('story').textContent=entry.story
@@ -151,69 +148,6 @@ addEventListener('keydown',e=>{
 addEventListener('hashchange',locate)
 addEventListener('pagehide',()=>{film.pause();stop()})
 addEventListener('pageshow',passport)
-select(0,false);locate();passport()
+select(location.hash?0:6,false);locate();passport()
 
-function showroom(){
- const canvas=$('orbit'),renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,35)
- renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
- const group=new T.Group()
- scene.add(group)
- const cabinet=artifact(group,'Cabinet',0,-1.7,0)
- const env=new T.TextureLoader().load('terminal.png')
- env.mapping=T.EquirectangularReflectionMapping
- env.colorSpace=T.SRGBColorSpace
- scene.environment=env
- scene.environmentIntensity=1.65
- const key=new T.DirectionalLight(0xfff3da,3.2),rim=new T.DirectionalLight(0xffa564,5)
- key.position.set(-3,6,4);rim.position.set(3,2,-2)
- scene.add(key,rim,new T.HemisphereLight(0xc3e3ff,0x874632,1.8))
- const glowColor=neon(0x83ffe0)
- const disk=ring(scene,glowColor,1.65,.015,0,-1.73,0);disk.rotation.x=Math.PI/2
- const aura=glow(scene,0x83ffe0,6,0,-1.77,0,.43)
- const screen=new T.MeshBasicMaterial(),sign=new T.MeshBasicMaterial()
- mesh(group,new T.PlaneGeometry(1.77,1.34),screen,0,.57,.786)
- mesh(group,new T.PlaneGeometry(1.89,.32),sign,0,1.514,1.037)
- const label=document.createElement('canvas');label.width=768;label.height=132
- const ctx=label.getContext('2d')
- sign.map=new T.CanvasTexture(label);sign.map.colorSpace=T.SRGBColorSpace
- const images=new Map()
- let yaw=-.38,drag,transition=0
- function change(e){
-   if(!images.has(e.id)){
-     const map=new T.TextureLoader().load(e.id+'.jpg')
-     map.colorSpace=T.SRGBColorSpace
-     images.set(e.id,map)
-   }
-   screen.map=images.get(e.id);screen.needsUpdate=true
-   ctx.fillStyle=e.color;ctx.fillRect(0,0,768,132)
-   ctx.fillStyle='#07111c';ctx.font='bold 75px Space, sans-serif';ctx.textAlign='center'
-   ctx.fillText(e.title.toUpperCase(),384,93,728)
-   sign.map.needsUpdate=true;glowColor.color.set(e.color);aura.material.color.set(e.color)
-   transition=reduced.matches?0:1
- }
- display=change;change(archive[active])
- document.fonts.ready.then(()=>change(archive[active]))
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=e.clientX}
- canvas.onpointermove=e=>{if(drag!=null){yaw+=(e.clientX-drag)*.01;drag=e.clientX}}
- canvas.onlostpointercapture=()=>{drag=null}
- canvas.ondblclick=()=>{yaw=-.38}
- function resize(){
-   const w=canvas.clientWidth,h=canvas.clientHeight
-   renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
-   camera.position.set(0,1.18,Math.max(7.78,5.52/camera.aspect))
-   camera.lookAt(0,-.17,0)
- }
- resize();new ResizeObserver(resize).observe(canvas)
- let seen=true
- new IntersectionObserver(([entry])=>seen=entry.isIntersecting).observe(canvas)
- renderer.setAnimationLoop(time=>{
-   if(!seen||!cabinet.userData.ready||!screen.map.image)return
-   $('fallback').hidden=true
-   transition*=.89
-   group.rotation.y=yaw+transition*.57+(reduced.matches?0:Math.sin(time*.00063)*.105)
-   group.position.y=reduced.matches?0:.043*Math.sin(time*.0014)
-   renderer.render(scene,camera)
- })
-}
-try{showroom()}catch(error){console.warn('Static exhibit',error)}
+try{display=hangar(archive,archive[active])}catch(error){console.warn('Static exhibit',error)}

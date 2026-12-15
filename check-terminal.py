@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright, expect
 base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8056/'
 cases=[
  ('1972','echo','發球','Space'),('1976','prism','發球','Space'),('1978','starfall','','Space'),
- ('1979','drift','採礦','Space'),('1980','night-shift','脈衝','Space'),('1981','tideway','凝時','Space'),
+ ('1979','drift','磁索','Space'),('1980','night-shift','脈衝','Space'),('1981','tideway','凝時','Space'),
  ('1986','sunward','換台','KeyX'),('1990','bloom','落下','Space'),
  ('1991','redline-orbit','閃身','KeyL'),('2002','cloudline','左 · D','KeyD')
 ]

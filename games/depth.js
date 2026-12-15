@@ -1,0 +1,149 @@
+import {T,mesh,box,ring,alloy,neon,glow,weld,game,axis,artifact,clamp} from './terminal.js'
+import {atmosphere} from './cinema.js'
+const {sin,cos,abs,PI}=Math,tau=PI*2
+const V=(...p)=>new T.Vector3(...p)
+const diff=(a,b)=>Math.atan2(sin(a-b),cos(a-b))
+function hall(scene,hue){
+ atmosphere(scene,hue)
+ scene.fog=new T.FogExp2(hue==='courier'?0x0e2344:0x63345b,.021)
+ const dark=alloy(0x253549),light=neon(hue==='courier'?0x72ffee:0xffb63f)
+ const shell=new T.Group()
+ scene.add(shell)
+ for(let i=0;i<12;i++){
+   const z=5-i*4
+   ring(shell,dark,6.15,.21,0,0,z)
+   ring(shell,light,5.92,.028,0,0,z)
+   for(let j=0;j<24;j++){
+     const a=j*tau/24
+     box(shell,j%3?dark:light,sin(a)*5.91,cos(a)*5.91,z,.24,.42,.2).rotation.z=-a
+   }
+ }
+ for(let j=0;j<12;j++){
+   const a=j*tau/12
+   box(shell,dark,sin(a)*6.4,cos(a)*6.4,-18,.69,.68,50).rotation.z=-a
+ }
+ weld(shell)
+ return {dark,light}
+}
+export const tunnel=game('echo','左右繞環接球。把青色球拍對準金色預測環。按住 B 前壓到內環，提早截球賺雙倍。接滿 7 球。','← → 繞環　Space 發球　X 前壓',[['action','發球'],['alt','前壓']],({scene,camera,api})=>{
+ const {light,dark}=hall(scene,'courier')
+ const warm=neon(0xffaf26)
+ const bat=artifact(scene,'Baton'),ball=mesh(scene,new T.SphereGeometry(.36,26,16),warm,0,0,0)
+ ball.name='Resonator';glow(ball,0xffbc3b,3.1,0,0,0)
+ const pad=new T.Group()
+ scene.add(pad)
+ mesh(pad,new T.TorusGeometry(3.8,.19,10,44,1.16),light,0,0,0).rotation.z=-PI/2-.58
+ const target=ring(scene,warm,.62,.085,0,0,0),outer=ring(scene,dark,3.8,.058,0,0,0)
+ ring(scene,light,3.8,.035,0,0,-4)
+ const streak=mesh(scene,new T.CylinderGeometry(.08,.2,1,8),warm,0,0,0)
+ let angle,goal,depth,z,hits,life,started,forward,points,early,flash
+ function reset(){angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
+ reset()
+ function press(a){if(a==='action'&&!started){started=true;api.tone(440,.12)}}
+ function update(dt,active,h){
+   if(active){
+     angle+=axis(h)*dt*3.9*(this.throttle||1)
+     depth+=((h.has('alt')?-4:0)-depth)*Math.min(1,dt*13)
+     flash-=dt
+     if(started){
+       z+=(forward?-1:1)*dt*(17+hits*1.18)
+       if(z<=-20){
+         forward=false;early=false
+         goal=angle+(hits%2?1:-1)*(1.17+.35*sin(hits*2+life))
+         api.tone(305,.08,'square')
+       }
+       if(!forward&&z>=depth){
+         const offset=abs(diff(angle,goal+depth*.084))
+         if(offset<=.68){
+           hits++;points+=depth< -3?200:100;early=depth< -3
+           if(offset>.22)api.learn()
+           flash=.55;forward=true;z=depth;goal=angle
+           api.tone(610+offset*300,.1,'square')
+         }else if(z>=0){life--;started=false;forward=true;z=0;goal=angle;api.tone(84,.24)}
+       }
+     }
+     api.stats('接球 '+hits+'/7　耐久 '+life+'　'+points+' 分')
+     api.cue(!started?'發球':flash>0?early?'前壓 ×2':'接住了':forward?'':'對準金環')
+     if(hits>=7||!life)api.finish(life?'訊號送達':'訊號中斷',hits+' 次回擊',points)
+   }
+   bat.position.set(3.8*sin(angle),-3.8*cos(angle),depth)
+   bat.rotation.z=pad.rotation.z=angle;bat.scale.setScalar(.92);pad.position.z=outer.position.z=depth
+   const a=goal+depth*.084
+   target.position.set(3.8*sin(a),-3.8*cos(a),depth)
+   target.visible=!forward
+   const f=clamp(1+z/20,0,1),b=forward?goal:goal+z*.084
+   const r=forward?3.8*f:3.8*Math.min(1,f*1.3)
+   ball.position.set(r*sin(b),-r*cos(b),z-.32)
+   streak.position.copy(ball.position);streak.position.z-=.55;streak.rotation.x=PI/2
+   camera.position.set(0,0,Math.max(12.7,11.4/camera.aspect))
+   camera.lookAt(0,0,-12)
+ }
+ return {update,reset,press}
+})
+export const vault=game('prism','左右繞塔，放開會吸附到最近一面。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
+ atmosphere(scene,'orbit')
+ const bronze=alloy(0x9b592b),lava=neon(0xff9135),cyan=neon(0x60fff5)
+ const seat=artifact(scene,'Baton')
+ const tower=new T.Group();scene.add(tower)
+ const panels=[]
+ for(let j=0;j<2;j++)for(let i=0;i<8;i++){
+   const a=i*PI/4,y=j?1.42:-1.42
+   const tile=box(scene,alloy([0xc83267,0x6728a8,0x146a88,0xd65b24][(i+j)%4],.48,.18),3.6*sin(a),y,3.6*cos(a),2.48,2.38,.32)
+   tile.rotation.y=a
+   const gem=mesh(scene,new T.OctahedronGeometry(.76),j?cyan:lava,-1.84*sin(a),y,-1.84*cos(a))
+   glow(gem,j?0x61efff:0xff9631,3,0,0,0)
+   panels.push({tile,gem,marked:(i+j)%2===0})
+   const x=3.98*sin(a),z=3.98*cos(a)
+   box(tower,bronze,x,y,z,2.65,.11,.21).rotation.y=a
+   if((i+j)%2===0)box(tower,j?cyan:lava,x,y+.23,z,.51,.12,.16).rotation.y=a
+ }
+ for(const y of [-3,0,3]){
+   ring(tower,bronze,3.97,.14,0,y,0).rotation.x=PI/2
+   ring(tower,cyan,4.15,.025,0,y,0).rotation.x=PI/2
+ }
+ for(let i=0;i<24;i++){
+   const a=i*PI/12
+   box(tower,bronze,18*sin(a),-9,18*cos(a),1.3,14+i%5,1.3)
+ }
+ weld(tower)
+ const beam=box(scene,cyan,0,0,0,.1,.1,1)
+ let angle,y,layer,cool,time,hits,tiles
+ function reset(){
+   angle=layer=hits=tiles=cool=0;y=-1.42;time=60
+   panels.forEach(p=>{p.tile.visible=true;p.gem.visible=p.marked})
+ }
+ const index=()=>((Math.round(angle*4/PI)%8+8)%8)+layer*8
+ function press(a){
+   if(a==='alt'){layer=1-layer;api.tone(520,.1)}
+   if(a!=='action'||cool>0||abs(y-(layer?1.42:-1.42))>.38)return
+   const p=panels[index()]
+   cool=.23
+   const end=p.tile.visible?p.tile.position:p.gem.position
+   beam.position.copy(seat.position).lerp(end,.5);beam.scale.z=seat.position.distanceTo(end)
+   beam.lookAt(end)
+   if(p.tile.visible){p.tile.visible=false;tiles++;if(tiles>=3)api.learn();api.tone(425,.14)}
+   else if(p.gem.visible){p.gem.visible=false;hits++;api.tone(960,.2)}
+   else{time-=1;api.tone(90,.13)}
+ }
+ reset()
+ function update(dt,active,h){
+   if(active){
+     const turn=axis(h)
+     if(turn)angle+=turn*dt*2.4*(this.throttle||1)
+     else angle+=(Math.round(angle*4/PI)*PI/4-angle)*Math.min(1,dt*12)
+     y+=((layer?1.42:-1.42)-y)*Math.min(1,dt*10)
+     time-=dt;cool-=dt
+     const p=panels[index()]
+     api.stats((layer?'上層':'下層')+'　核心 '+hits+'/8　'+Math.ceil(time)+'s')
+     api.cue(p.tile.visible?p.gem.visible?'◆ 擊破外殼':'尋找亮點':p.gem.visible?'再次發球':'已清空')
+     if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',hits*300+tiles*50+Math.max(0,Math.floor(time)*6))
+   }
+   seat.position.set(7*sin(angle),y-.48,7*cos(angle));seat.rotation.y=angle
+   beam.visible=cool>.095
+   panels.forEach(({gem})=>gem.rotation.y+=dt)
+   const d=camera.aspect<1?16:13.6
+   camera.position.set(d*sin(angle),y+2.32,d*cos(angle))
+   camera.lookAt(0,y-.11,0)
+ }
+ return {reset,press,update}
+})

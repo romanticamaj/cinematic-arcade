@@ -1,0 +1,116 @@
+import {T,mesh,box,ring,artifact,axis,game,neon,alloy,glow,weld,clamp} from './terminal.js'
+import {atmosphere} from './cinema.js'
+const V=(...p)=>new T.Vector3(...p)
+export const reach=(p,q,r)=>p.distanceToSquared(q)<=r*r
+export function sling(body,velocity,anchor,dt){
+ const line=anchor.clone().sub(body)
+ const d=line.length()
+ line.normalize()
+ const stretch=Math.max(0,d-7)
+ const force=Math.min(44,stretch*4+Math.max(0,-velocity.dot(line))*3)
+ velocity.addScaledVector(line,force*dt)
+ return force
+}
+export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方或下方。按住 A 繫住亮起的吊環，放開沿切線掠取 5 枚礦芯。B 減速。','方向鍵 飛行　Space 磁索　X 煞車',[['action','磁索'],['alt','煞車']],({scene,camera,api})=>{
+ atmosphere(scene,'courier')
+ scene.fog=new T.FogExp2(0x13233a,.016)
+ const steel=alloy(0x566575),black=alloy(0x202739),gold=alloy(0xc26e2d),hot=neon(0xff8a26),mint=neon(0x5affef)
+ const ship=artifact(scene,'Winch',0,0,0,.71)
+ const geo=new T.Group()
+ scene.add(geo)
+ const lights=[new T.PointLight(0xff8325,75,22),new T.PointLight(0x7bdbff,63,22)]
+ scene.add(...lights)
+ const checkpoints=[]
+ const cable=box(scene,hot,0,0,0,.046,.046,1)
+ const jet=[-1,1].map(s=>glow(ship,0x47eaff,2.35,s*.74,0,1.28))
+ for(let i=0;i<14;i++){
+   const z=-39-44*i,sign=i%2?-1:1
+   const group=new T.Group();group.position.z=z;geo.add(group)
+   const x=sign*(2+i%3)
+   for(let j=-3;j<=3;j++){
+     box(group,black,j*3.45,0,0,3.37,3.4,3.5)
+     for(let k=-1;k<=1;k++)box(group,steel,j*3.45+k*1.46,0,1.8,.11,3.32,.18)
+     box(group,gold,j*3.45,0,1.91,.15,4.2,.09).rotation.z=.72
+     for(const side of [-1,1])box(group,side===sign?hot:mint,j*3.45,side*1.7,1.84,2.7,.087,.12)
+   }
+   for(let j=0;j<4;j++){
+     ring(group,steel,14,.37,0,0,j*11)
+     ring(group,j===0?hot:mint,13.55,.055,0,0,j*11)
+     for(const s of [-1,1]){
+       box(group,steel,s*11.8,0,j*11,1.4,17,1.3)
+       box(group,gold,s*9.4,-7.7,j*11,2.7,.41,8)
+       box(group,hot,s*8.1,-7.5,j*11,.12,.16,7)
+     }
+   }
+   for(const sign of [-1,1])for(let j=0;j<6;j++){
+     box(group,j===3?hot:steel,sign*(9.4+.37*j),6.8,-15,.22,.24,44)
+     box(group,black,sign*10.4,3,-j*7,1.44,12,.53).rotation.x=.4
+   }
+   const hook=V(x*1.6,sign*6,z+9)
+   box(group,gold,hook.x,hook.y+sign*4,9,.5,7,.7)
+   weld(group)
+   const pin=ring(scene,mint,.79,.106,...hook.toArray())
+   const ore=mesh(scene,new T.IcosahedronGeometry(.83,0),gold,x,4*sign,z-2)
+   mesh(ore,new T.IcosahedronGeometry(.88,0),new T.MeshBasicMaterial({color:0xffed8c,wireframe:true}),0,0,0)
+   glow(ore,0xffa52d,5,0,0,0)
+   checkpoints.push({group,pin,ore,z,hook})
+ }
+ let velocity,life,count,t,idx,invincible,tension,linked
+ const p=ship.position
+ function reset(){
+   p.set(0,0,0);velocity=V(0,0,-10);life=5;count=t=idx=invincible=tension=0;linked=null
+   for(const c of checkpoints)c.ore.visible=true
+ }
+ reset()
+ function press(a){if(a==='action')api.tone(300,.16)}
+ function update(dt,active,h){
+   lights[0].position.set(-3,-4,p.z-6)
+   lights[1].position.set(4,6,p.z-1)
+   const braking=h.has('alt')
+   const dx=axis(h)*(this.throttle||1),dy=Number(h.has('up'))-Number(h.has('down'))
+   if(active){
+     t+=dt;invincible-=dt
+     const gate=checkpoints[idx]
+     if(!h.has('action'))linked=null
+     else if(!linked&&gate&&p.z-gate.hook.z<22&&p.z>gate.hook.z)linked=gate
+     if(linked&&p.z<linked.hook.z-5)linked=null
+     velocity.x+=dx*dt*34;velocity.y+=dy*dt*34
+     velocity.z+=((braking?-4:-10)-velocity.z)*dt*3
+     velocity.x*=Math.exp(-dt*(braking?6:3.3));velocity.y*=Math.exp(-dt*(braking?6:3.3))
+     tension=linked?sling(p,velocity,linked.hook,dt):0
+     p.addScaledVector(velocity,dt)
+     p.x=clamp(p.x,-8,8);p.y=clamp(p.y,-6.4,6.4)
+     if(gate){
+       if(Math.abs(gate.z-p.z)<2.2&&Math.abs(p.y)<2.19&&invincible<=0){
+         life--;invincible=1;p.y=p.y>=0?2.75:-2.75;velocity.y=0;api.tone(79,.29,'sawtooth')
+       }
+       if(gate.ore.visible&&reach(gate.ore.position,p,2.45)){
+         gate.ore.visible=false;count++;api.learn();api.tone(913,.24)
+       }
+       if(p.z<gate.z-5)idx++
+     }
+     api.stats('礦芯 '+count+'/5　船體 '+life+'　'+Math.ceil(75-t)+'s')
+     api.cue(invincible>.45?'擦撞':linked?'放開磁索':gate?(gate.ore.position.y>0?'↗ 右上':'↙ 左下')+'　'+Math.max(0,Math.round(p.z-gate.z))+' m':'')
+     if(count===5||life<=0||t>=75||idx>=checkpoints.length)api.finish(count===5?'鑄場重啟':'拖船返航',count+' 枚礦芯',count*500+life*80+Math.max(0,Math.floor(75-t))*6)
+   }
+   for(const c of checkpoints){
+     const show=p.z-c.z<96&&p.z-c.z> -44
+     c.group.visible=c.pin.visible=show
+     c.ore.rotation.y+=dt
+     c.pin.material=c===linked?hot:mint
+   }
+   cable.visible=!!linked
+   if(linked){
+     cable.position.copy(p).lerp(linked.hook,.5);cable.scale.z=p.distanceTo(linked.hook);cable.lookAt(linked.hook)
+   }
+   ship.rotation.set(velocity.y*.034,-velocity.x*.034,-velocity.x*.051)
+   jet.forEach(o=>o.scale.setScalar(braking?.9:2+tension*.025))
+   const portrait=camera.aspect<1
+   camera.fov=portrait?78:64;camera.updateProjectionMatrix()
+   camera.position.set(p.x*.85,p.y*.84+1.7,p.z+(portrait?7.6:4.7))
+   camera.lookAt(p.x*.7,p.y*.75+.51,p.z-8)
+   // Reveal the exit as the camera follows the tug through the cargo gap.
+   for(const c of checkpoints)if(p.z<c.z-1.8&&camera.position.z>c.z-2)c.group.visible=false
+ }
+ return {press,reset,update,get intensity(){return tension/44}}
+})

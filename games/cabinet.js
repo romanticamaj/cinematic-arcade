@@ -1,3 +1,7 @@
+import {echo as oldEcho,prism as oldPrism} from './court.js'
+import {drift as oldDrift} from './drift.js'
+import {bloom as oldBloom} from './bloom.js'
+import {sunward as oldSunward} from './sunward.js'
 import {handheld} from './handheld.js'
 import '../arcade/glass.js'
 import {gallery} from './gallery.js'
@@ -8,11 +12,11 @@ import {rhythm} from './cloudline.js'
 
 import {archive,journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
-import {echo,prism} from './court.js'
-import {drift} from './drift.js'
+import {tunnel as echo,vault as prism} from './depth.js'
+import {foundry as drift} from './foundry.js'
 import {tideway} from './tideway.js'
-import {sunward} from './sunward.js'
-import {bloom} from './bloom.js'
+import {tidal as sunward} from './tidal.js'
+import {crystal as bloom} from './crystal.js'
 import {directions} from './terminal.js'
 
 const config = new Map([
@@ -22,7 +26,11 @@ const config = new Map([
  ['cloudline', {game:rhythm, keys:{KeyD:'lane0',KeyF:'lane1',KeyJ:'lane2',ArrowLeft:'lane0',ArrowDown:'lane1',ArrowRight:'lane2'}}]
 ])
 const $ = id => document.getElementById(id)
-const chosen = config.get(new URLSearchParams(location.search).get('game'))
+const params=new URLSearchParams(location.search)
+const original={echo:oldEcho,prism:oldPrism,drift:oldDrift,sunward:oldSunward,bloom:oldBloom}[params.get('game')]
+const chosen=config.get(params.get('game'))
+const backup=chosen&&original&&params.has('classic')
+if(backup)chosen.game=original
 const launch = $('start')
 if (!chosen) {
   $('title').textContent='找不到遊戲'
@@ -49,10 +57,20 @@ function cabinet({game,keys}) {
   $('read').href='./#'+id+'-history'
   $('next').href='./#'+archive[(archive.indexOf(chapter)+1)%archive.length].id
   document.querySelector('header a').href='./#'+id
-  if(game.art===id)document.body.style.setProperty('--cover','url('+id+'.jpg)')
+
   $('title').textContent=game.title
   $('description').textContent=game.description
-  $('guide').textContent=game.guide+' 拖曳環視，雙指或滾輪縮放，雙擊復位。'
+  if(original){
+    const link=document.createElement('a')
+    link.textContent=backup?'新版':'初版'
+    link.href='cabinet.html?game='+id+(backup?'':'&classic')
+    $('read').after(link)
+    if(backup){
+      $('description').textContent='初版典藏 · '+game.title
+      $('task').textContent='經典模式 · 獨立紀錄'
+    }
+  }
+  $('guide').textContent=game.guide
   $('keys').textContent=game.keys
   const pause=$('pause'), controls=$('controls'), menu=$('menu')
   const renderer=new T.WebGLRenderer({canvas:$('field'),antialias:true,alpha:true})
@@ -69,11 +87,11 @@ function cabinet({game,keys}) {
     const element=$(id)
     if(element.textContent!==value)element.textContent=value
   }
-  const recordKey='arcade.best.'+game.art
+  const recordKey=(backup?'arcade.best.':'arcade.orbit.best.')+game.art
   let record=0
   try{record=Number(localStorage.getItem(recordKey))||0}catch{}
   const api={
-    learn:()=>lesson.unlock(),
+    learn:()=>{if(!backup)lesson.unlock()},
     stats:text=>changed('stats',text),
     cue:text=>changed('cue',text),
     finish(title,description,score){
@@ -228,6 +246,15 @@ function cabinet({game,keys}) {
     const realDelta=Math.max(0,(now-previous)/1000)
     previous=now
     if(cast.visible){cast.render(now/1000);return}
+    if(state==='ready'){
+      if(!backup)session.update(Math.min(.05,realDelta),false,new Set(),0)
+      else{
+        camera.position.set(0,23,9)
+        camera.lookAt(0,0,0)
+      }
+      renderer.render(scene,camera)
+      return
+    }
     if(state!=='play')return
     elapsed+=realDelta
     pad.tick(Math.min(.08,realDelta))
