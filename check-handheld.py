@@ -51,8 +51,11 @@ with sync_playwright() as p:
    if w==844:fingers('End',[])
    else:
     page.set_viewport_size(dict(width=844,height=390))
-    page.wait_for_timeout(180)
-    assert not page.locator('[data-held],#joystick[data-active]').count()
+    page.wait_for_function('''()=>{
+      const c=document.querySelector('#field,#game')
+      return innerWidth>innerHeight && c.width>c.height
+    }''',timeout=1800)
+    assert not page.locator('[data-held],#joystick[data-active]').count(),slug
     fingers('End',[])
   print(slug,'passed',flush=True)
   page.close()
