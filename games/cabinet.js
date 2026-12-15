@@ -1,3 +1,4 @@
+import {gallery} from './gallery.js'
 import {T} from './stage.js'
 import {courier} from './courier.js'
 import {orbit} from './redline.js'
@@ -79,6 +80,16 @@ function cabinet({game,keys}) {
     }
   }
   const session=game.create({scene,camera,api})
+  const cast=gallery(renderer,scene,game.art)
+  $('showCast').onclick=()=>{
+    menu.hidden=true
+    cast.open()
+  }
+  $('closeCast').onclick=()=>{
+    cast.close()
+    menu.hidden=false
+    $('showCast').focus()
+  }
   const view={yaw:0,pitch:0,zoom:1}
   const surface=renderer.domElement
   const touches=new Map()
@@ -107,6 +118,7 @@ function cabinet({game,keys}) {
   }
   surface.onlostpointercapture=event=>touches.delete(event.pointerId)
   surface.onwheel=event=>{
+    if(cast.visible)return
     view.zoom=T.MathUtils.clamp(view.zoom+event.deltaY*.001,.7,1.25)
   }
   surface.ondblclick=()=>Object.assign(view,{yaw:0,pitch:0,zoom:1})
@@ -216,6 +228,12 @@ function cabinet({game,keys}) {
     }
   }
   addEventListener('keydown',event=>{
+    if(cast.visible){
+      if(event.code==='Escape')$('closeCast').click()
+      if(event.code==='ArrowRight')$('nextCast').click()
+      if(event.code==='ArrowLeft')$('prevCast').click()
+      return
+    }
     if(event.altKey||event.ctrlKey||event.metaKey)return
     if(event.code==='Escape'||event.code==='KeyP'){
       if(!event.repeat)togglePause()
@@ -244,6 +262,7 @@ function cabinet({game,keys}) {
   renderer.setAnimationLoop(now=>{
     const realDelta=Math.max(0,(now-previous)/1000)
     previous=now
+    if(cast.visible){cast.render(now/1000);return}
     if(state!=='play')return
     elapsed+=realDelta
     session.yaw=view.yaw

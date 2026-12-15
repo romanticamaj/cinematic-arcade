@@ -7,7 +7,7 @@ const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angl
 
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
- description:'在懸浮擂台繞行搶位。看見紅色蓄力後抓準格擋時機，讓對手露出破綻，再連續反擊。',
+ description:'操控藍隼 TIDE 對決赤角 KILN。看清牛角壓低的瞬間，閃過重擊，再用連拳反擊。',
  guide:'A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
@@ -140,7 +140,7 @@ export const orbit = {
      player.userData.pose(roundTime,punch,guard>0?1:0,held.size?1:0)
      rival.userData.pose(roundTime,strike,windup?.65:0,phase==='approach'?.6:0)
      pivot.copy(player.position).lerp(rival.position,.5)
-     pivot.y=.92
+     pivot.y=1.02
      const span=player.position.distanceTo(rival.position)
      const distance=Math.max(3.1,(span+1.02)*1.16/camera.aspect)
      camera.position.copy(position(cam,distance)).add(pivot)

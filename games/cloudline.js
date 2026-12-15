@@ -20,7 +20,7 @@ const chart=Array.from({length},(_,i)=>{
 
 export const rhythm={
  title:'Cloudline',era:'2000 · 音樂節奏',theme:'#ffd59a',art:'rhythm',
- description:'滑過雲層之上的三軌光道。音符接觸發光的判定線時切入對應滑道，串起整首原創電子曲。',
+ description:'讓星羽 LYRA 隨節拍展翼。等音符抵達發光線，切入對應滑道，讓王冠隨連擊加速。',
  guide:'用 D／F／J 或點左／中／右滑道。長尾音符按住到尾端。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
@@ -69,11 +69,16 @@ export const rhythm={
     mesh(runner,new T.SphereGeometry(1,32,16),pearl,x,.27,.22).scale.set(.14,.145,.68)
     mesh(runner,new T.CylinderGeometry(.107,.152,.39,32),carbon,x,.26,.78).rotation.x=Math.PI/2
     ring(runner,line,.094,.025,x,.26,.98)
-    glow(runner,0xff8833,1.7,x,.26,1.12,1)
+    glow(runner,0x68eaff,1.2,side*.328,.308,1.04,.83)
     box(runner,rim,x,.42,.48,.045,.28,.39).rotation.z=-side*.54
   }
   weld(runner)
-  fit(runner,'Solstice')
+  fit(runner,'Lyra')
+  const [port,starboard,crown]=['LyraPort','LyraStarboard','LyraCrown'].map(name=>{
+    const joint=new T.Group()
+    runner.add(joint);fit(joint,name)
+    return joint
+  })
   const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.69,.27,.51),done:false}))
   const trails=colors.map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.68}))
   for(const note of cues){
@@ -84,7 +89,7 @@ export const rhythm={
   const exhaust=[-1,1].map(side=>{
     const flame=mesh(runner,new T.ConeGeometry(.079,1,16),new T.MeshBasicMaterial({
       color:0x77faff,transparent:true,opacity:.65,blending:T.AdditiveBlending,depthWrite:false
-    }),side*.54,.28,1.2)
+    }),side*.328,.308,1.2)
     flame.rotation.x=Math.PI/2
     return flame
   })
@@ -95,7 +100,7 @@ export const rhythm={
   function reset(){
     hold=null;perfects=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
     cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.tail)note.tail.visible=false})
-    runner.position.set(0,0,hitZ+.58)
+    runner.position.set(0,0,hitZ+1.91)
   }
   reset()
   function press(action){
@@ -123,16 +128,20 @@ export const rhythm={
   function update(dt,active,held,clock){
     const bob=Math.sin(time*3)*.08
     runner.position.x+=(lanes[lane]-runner.position.x)*Math.min(1,dt*14)
-    runner.rotation.z=(runner.position.x-lanes[lane])*.14
-    runner.position.y=bob
+    runner.rotation.z=T.MathUtils.clamp((runner.position.x-lanes[lane])*.11,-.18,.18)
+    const lift=.09+.084*Math.cos((time-opening)*Math.PI*2/beat)+(hold ? .11 : 0)
+    port.rotation.z=-lift;starboard.rotation.z=lift
+    crown.rotation.y=time*(.7+.3*multiplier())
+    crown.position.y=.042*Math.sin(time*6)
+    runner.position.y=.07+bob
     pivot.set(runner.position.x*.08,.34,-3)
-    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?13:9)
+    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?14.5:11.2)
     camera.lookAt(pivot)
     if(!active)return
     time=clock
     for(const flame of exhaust){
       flame.scale.y=.19*multiplier()+(hold ? .49 : 0)+.06*Math.sin(time*45)
-      flame.position.z=1.075+flame.scale.y/2
+      flame.position.z=.96+flame.scale.y/2
     }
     aura.material.opacity=.17*multiplier()+.16*Math.cos(time*Math.PI*2/beat)
     if(hold){

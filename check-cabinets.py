@@ -21,6 +21,19 @@ with sync_playwright() as playwright:
    expect(page.get_by_role('heading',name=title)).to_be_visible()
    page.locator('#era-play').click()
    expect(page.locator('#title')).to_have_text(title)
+   page.locator('#showCast').click()
+   page.wait_for_function("document.body.dataset.meshes === 'ready'")
+   names=['MICA','VEX','TIDE','KILN','LYRA']
+   start={'1980':0,'1990':2,'2000':4}[era]
+   for i in range(5 if era=='1980' else 1):
+    name=names[(start+i)%5]
+    expect(page.locator('#callsign')).to_have_text(name)
+    expect(page.locator('#identity')).to_contain_text(['鈴狐','紅眼蜂','藍隼','赤角','星羽'][names.index(name)])
+    if mobile and era=='1980':
+     page.screenshot(path='cast-'+name+'.png')
+    page.locator('#nextCast').click()
+   page.locator('#closeCast').click()
+   expect(page.locator('#menu')).to_be_visible()
    page.locator('#start').click()
    expect(page.locator('#menu')).to_be_hidden()
    expect(page.locator('#stats')).not_to_be_empty()

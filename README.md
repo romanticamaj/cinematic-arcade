@@ -38,15 +38,24 @@
 
 拖曳畫面改變鏡頭角度，雙指或滑鼠滾輪調整距離，雙擊回到預設視角。手機上以左手搖桿移動無人機或繞場，右手觸控出招。Cloudline 使用三個獨立的節奏鍵。
 
+### 角色圖鑑
+
+在遊戲開始或暫停畫面點「角色圖鑑」，拖曳旋轉角色、雙指或滾輪縮放。用左右鍵切換，按「查看角色設定圖」打開原始設計稿。
+
+| [Night Shift](games/mica.png) | [Redline Orbit](games/tide.png) | [Cloudline](games/lyra.png) |
+|---|---|---|
+| ![鈴狐與紅眼蜂設定圖](games/mica.png) | ![藍隼與赤角設定圖](games/tide.png) | ![星羽設定圖](games/lyra.png) |
+| 鈴狐 MICA 和緊追不放的紅眼蜂 VEX | 藍隼 TIDE 的羽冠對上赤角 KILN 的雙角 | 星羽 LYRA 用眼斑和金冠呼應節拍 |
+
 ### Blender 模型
 
 ![Blender Cycles 工作室渲染，展示無人機、飛艇與機甲零件](art/Studio.png)
 
 [下載可編輯的 Blender 場景](art/Arcade.blend) · [網頁版 GLB](games/arcade.glb)
 
-上圖為 Cycles 離線渲染。遊戲使用相同的四組模型，由 Three.js 合併同材質零件、配色、驅動關節並計算反射。載入期間以簡化模型顯示。
+上圖為 Cycles 離線渲染。遊戲使用同一套五名角色的模型，由 Three.js 合併同材質零件、配色、驅動關節並計算反射。載入期間以簡化模型顯示。
 
-模型製作使用 Python 3.11、bpy 4.3.0 與 NumPy 1.26。若要保留手動修改，請先另存場景。執行 `python art/build.py` 會重建並覆寫場景與 GLB，`python art/studio.py` 會從現有場景重新渲染展示圖。手動編輯後匯出 GLB 時保留 Kestrel、Solstice、Sentinel、Gauntlet 四個父節點與原點，套用修改器，再執行 `npm run build:pages`。
+模型製作使用 Python 3.11、bpy 4.3.0 與 NumPy 1.26。若要保留手動修改，請先另存場景。執行 `python art/build.py` 會重建並覆寫場景與 GLB，`python art/studio.py` 會從現有場景重新渲染展示圖。手動編輯後匯出 GLB 時保留所有模型父節點的名稱與原點，套用修改器，再執行 `npm run build:pages`。
 
 ### 美術設定
 

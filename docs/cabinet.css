@@ -68,3 +68,19 @@ body:has(#menu:not([hidden])) #radar{display:none}
  body[data-art=courier] #cue{top:15%;padding-left:10vw}
  #stats{box-sizing:border-box}
 }
+#showCast{margin-left:8px;border-radius:4px;padding:10px 15px}
+#gallery{position:fixed;inset:0;pointer-events:none;z-index:4;color:#fff}
+body:has(#gallery:not([hidden])) :is(header,#stats,#radar){display:none}
+body:has(#gallery:not([hidden])){background:radial-gradient(ellipse at 50% 48%,#233145,#070b15 73%)}
+#gallery button,#gallery a{pointer-events:auto;color:white}
+#closeCast{position:absolute;right:5vw;top:max(4vh,env(safe-area-inset-top));border-radius:40px}
+.caption{position:absolute;top:6vh;left:5vw;display:grid;gap:5px;text-shadow:0 2px 14px #040b1c}
+#callsign{font:700 clamp(34px,6vw,92px)/1 Space,sans-serif;letter-spacing:-.045em}
+#identity{font-size:13px;letter-spacing:.08em;border-left:3px solid var(--glow);padding-left:10px}
+.browse{position:absolute;inset:auto 0 max(4vh,env(safe-area-inset-bottom));display:flex;align-items:center;justify-content:center;gap:22px}
+.browse a{font-size:14px;text-underline-offset:5px}
+.browse button{border-radius:50%;width:48px;height:48px;padding:0;font:30px/1 system-ui}
+@media(max-height:500px){.browse{justify-content:space-between;padding:0 5vw}.browse a{margin-left:auto}}
+
+.gesture{position:absolute;width:100%;text-align:center;bottom:calc(max(4vh,env(safe-area-inset-bottom)) + 49px);font-size:12px;letter-spacing:.1em;color:#b6c5db}
+@media(max-height:600px){.gesture{display:none}}

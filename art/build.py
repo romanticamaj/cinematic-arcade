@@ -34,11 +34,13 @@ def model(name,x):
 
 def part(label,m,vertices,faces,bevel=.005):
     data=bpy.data.meshes.new(label)
-    data.from_pydata(vertices,[],faces)
+    center=sum((Vector(v) for v in vertices),Vector())/len(vertices)
+    data.from_pydata([Vector(v)-center for v in vertices],[],faces)
     data.update()
     obj=bpy.data.objects.new(label,data)
     scene.collection.objects.link(obj)
     obj.parent=group
+    obj.location=center
     data.materials.append(m)
     if bevel:
         mod=obj.modifiers.new("Machined edges","BEVEL")
@@ -82,78 +84,265 @@ def lathe(m,x,y,z,profile,axis='Z',steps=32):
 def band(m,x,y,z,r,w,d,axis='Z'):
     lathe(m,x,y,z,[(r,-d/2),(r,d/2),(r-w,d/2),(r-w,-d/2)],axis)
 
-model('Kestrel',-2)
-loft('Spine',coal,[(-.34,.095,0,.062),(-.14,.18,0,.104),(.16,.165,0,.086),(.35,.074,0,.05)])
-loft('Cowling',ivory,[(-.29,.105,.052,.037),(-.04,.14,.105,.049),(.25,.104,.064,.044),(.32,.052,.024,.022)])
-loft('Optics',glass,[(-.35,.064,.005,.052),(-.28,.107,.009,.064),(-.23,.08,0,.034)])
-band(ion,0,-.35,0,.043,.011,.021,'Y')
-for s in [-1,1]:
-    plate(gold,s*.097,-.06,.148,.018,.13,.012)
-    for j in range(6):
-        plate(coal,s*.045,-.18+.026*j,.126+.009*j,.063,.012,.013,.002)
-    for y in [-.206,.206]:
-        x=.272*s
-        plate(steel,x*.59,y*.82,0,.21,.083,.06).rotation_euler.z=s*y*1.7
-        lathe(coal,x,y,0,[(.148,-.041),(.158,.024),(.14,.058),(.114,.046),(.119,-.048)])
-        band(ivory,x,y,.053,.145,.022,.018)
-        band(ion,x,y,.061,.124,.01,.014)
-        band(gold,x,y,.024,.036,.034,.047)
-        for j in range(10):
-            a=pi*j/5
-            blade=plate(steel,x+.077*cos(a),y+.077*sin(a),.009,.092,.02,.009,.001)
-            blade.rotation_euler.z=a+.24
+orange=material("Persimmon",(.98,.127,.008),.38,.29)
+silk=material("Vermilion",(.69,.008,.03),.23,.4)
+ruby=material("Warning",(1,.012,.002),.14,.24,5)
+ox=material("Oxblood",(.45,.017,.012),.62,.31)
+blue=material("Ultramarine",(.008,.045,.53),.58,.24)
+indigo=material("Midnight",(.016,.009,.104),.52,.29)
+orchid=material("Orchid",(.59,.012,.29),.52,.27)
+iris=material("Iris",(.19,.013,.55),.55,.21)
+teal=material("Opal",(.004,.41,.44),.45,.2,1)
+bronze=material("Honey",(.98,.52,.105),.66,.22)
+sides=(-1,1)
 
-model('Solstice',0)
-loft('Monocoque',ivory,[(-.82,.24,.26,.094),(-.4,.42,.28,.14),(.28,.31,.31,.146),(1.39,.032,.225,.021)])
-loft('Canopy',glass,[(-.49,.123,.36,.055),(-.13,.244,.422,.16),(.32,.17,.411,.135),(.98,.026,.31,.026)])
-for s in [-1,1]:
-    x=s*.54
-    loft('Nacelle',coal,[(-1.02,.154,.28,.154),(-.43,.21,.28,.17),(.45,.099,.3,.08),(.79,.021,.29,.02)],x)
-    loft('Fairing',ivory,[(-.84,.145,.37,.066),(-.28,.196,.39,.102),(.74,.033,.31,.047)],x)
-    loft('Spar',steel,[(-.72,.22,.245,.06),(.06,.265,.25,.046),(.62,.084,.237,.03)],s*.346)
-    plate(gold,x,-.385,.49,.042,.46,.018)
-    for j in range(5):
-        plate(coal,x,-.76+.051*j,.449+j*.006,.15,.024,.015,.002)
-    for r,t,m in [(.172,.95,steel),(.15,1.025,gold),(.124,1.054,sun),(.093,1.042,coal),(.065,1.06,ion)]:
-        band(m,x,-t,.28,r,.028,.061,'Y')
-    fin=loft('Stabilizer',ivory,[(-.94,.024,.58,.23),(-.47,.025,.45,.13),(-.12,.023,.39,.023)],s*.68)
+def sweep(m,path,axis=(1,0,0),n=10,smooth=True):
+    """Variable-section tubes. Each station is x,y,z,half-width,half-depth."""
+    points=[Vector(p[:3]) for p in path]
+    vertices=[]
+    faces=[]
+    for i,(_,_,_,w,h) in enumerate(path):
+        tangent=(points[min(len(points)-1,i+1)]-points[max(0,i-1)]).normalized()
+        v=tangent.cross(Vector(axis)).normalized()
+        u=v.cross(tangent).normalized()
+        for j in range(n):
+            a=2*pi*j/n
+            vertices.append(points[i]+u*cos(a)*w+v*sin(a)*h)
+        if i:
+            for j in range(n):
+                a=(i-1)*n+j;b=(i-1)*n+(j+1)%n
+                faces.append((a,b,b+n,a+n))
+    faces.extend([tuple(reversed(range(n))),tuple(range(len(vertices)-n,len(vertices)))])
+    o=part(m.name,m,vertices,faces,0)
+    if smooth:
+        for f in o.data.polygons:f.use_smooth=True
+    return o
+
+def gem(m,x,y,z,w,d,h,n=16):
+    return sweep(m,[(x,y,z-h*cos(i*pi/10),w*max(.001,sin(i*pi/10)),d*max(.001,sin(i*pi/10))) for i in range(11)],n=n)
+
+def line(m,path,r):
+    t=(Vector(path[-1])-Vector(path[0])).normalized()
+    sweep(m,[(*p,r,r) for p in path],(0,1,0) if abs(t.y)<.8 else (1,0,0),6)
+
+def feather(m,base,tip,width,arch,axis=(1,0,0),edge=False):
+    a=Vector(base);b=Vector(tip)
+    def shape(t):return a.lerp(b,t)+Vector(arch)*sin(pi*t)
+    def path(k,dz):
+        return [(*(shape(t)+Vector((0,0,dz))),w*width*k,w*width*.24*k) for t,w in
+                [(0,.22),(.19,.75),(.41,1),(.63,.81),(.86,.42),(1,.012)]]
+    if edge:sweep(bronze,[(x,y,z,w,h*.52) for x,y,z,w,h in path(1.085,-.002)],axis,8,False)
+    sweep(m,path(1,0),axis,8,False)
+
+def fan(x,y,m,light):
+    lathe(m,x,y,0,[(.107,-.036),(.12,.019),(.106,.044),(.085,.034),(.09,-.036)])
+    band(steel,x,y,.039,.107,.01,.011)
+    band(light,x,y,.04,.092,.006,.012)
+    band(coal,x,y,.012,.035,.034,.034)
+    band(light,x,y,.031,.023,.007,.009)
+    for j in range(8):
+        a=pi*j/4
+        blade=plate(steel,x+.058*cos(a),y+.058*sin(a),.006,.067,.016,.008,.001)
+        blade.rotation_euler.z=a+.29
+
+model('Mica',-3)
+gem(orange,0,0,.045,.261,.221,.216,36)
+gem(coal,0,-.113,.035,.248,.166,.169,32)
+gem(glass,0,-.132,.035,.239,.162,.158,36)
+band(gold,0,0,-.17,.052,.021,.068)
+gem(bronze,0,0,-.23,.066,.066,.061)
+band(gold,0,0,-.242,.072,.012,.012)
+plate(coal,0,-.06,-.26,.012,.013,.037)
+for s in sides:
+    for y in (-.136,.155):
+        plate(coal,.27*s,y,0,.23,.045,.041)
+        fan(s*.355,y,orange,ion)
+    # Curved display smiles sit just above the convex glass.
+    line(ion,[(s*(.101+.052*cos(i*pi/12)),-.298+.044*(1+cos(i*pi/12))*.5,.021+.055*sin(i*pi/12)) for i in range(13)],.011)
+    for i in range(3):
+        feather(ivory,(s*.143,-.232,-.058),(s*(.387-.04*i),-.218,.057-.072*i),.032,(0,-.022,-.011),(0,0,1))
+    gem(gold,s*.172,-.246,-.054,.023,.014,.023)
+    for i in range(3):
+        plate(steel,s*.174,.136,.136-i*.043,.075,.028,.019).rotation_euler.y=s*.62
     for j in range(3):
-        plate(gold,s*.68,-.85+j*.068,.65-j*.04,.055,.027,.095)
-    plate(ion,s*.314,-.715,.343,.026,.27,.019)
-for j in range(6):
-    plate(steel,0,-.78+j*.05,.384,.317,.029,.028)
-
-model('Sentinel',2)
-loft('Thorax',coal,[(-.193,.185,.375,.13),(-.04,.291,.354,.222),(.167,.214,.34,.192)])
-for j in range(6):
-    plate(steel if j%2 else coal,0,0,.015+j*.047,.33+j*.021,.28,.057,.008)
-plate(coal,0,0,.59,.194,.18,.174)
-loft('Faceplate',coal,[(-.208,.076,.716,.084),(-.135,.145,.73,.137),(.124,.136,.728,.144)])
-loft('Crown',ivory,[(-.206,.094,.795,.024),(-.089,.153,.844,.077),(.101,.144,.785,.116),(.169,.084,.736,.07)])
-plate(ion,0,-.212,.748,.183,.014,.019,.003)
-plate(steel,0,-.186,.651,.127,.075,.074)
-for j in range(-2,3):
-    plate(coal,j*.019,-.226,.652,.011,.009,.05,.001)
-for s in [-1,1]:
-    plate(ivory,s*.144,0,.714,.052,.213,.133,.011)
-    plate(gold,s*.172,.023,.72,.025,.117,.064)
-    plate(ion,s*.187,.023,.72,.012,.072,.016)
-    plate(ivory,s*.139,-.167,.434,.269,.135,.19,.018).rotation_euler.y=-s*.27
+        gem(bronze,s*(.024+.032*j),-.132,.216-.006*j,.007,.009,.007,8)
+    # Ear planes angle out from the temple to clear the fans.
+    sweep(orange,[(s*.123,0,.16,.115,.082),(s*.175,0,.285,.12,.072),(s*.246,0,.419,.061,.045),(s*.305,0,.529,.005,.005)],n=8,smooth=False)
+    sweep(coal,[(s*.133,-.078,.206,.069,.016),(s*.18,-.073,.292,.078,.019),(s*.273,-.03,.46,.004,.007)],n=6)
+    for j in range(3):
+        line(ion,[(s*(.13+.031*j),-.096+.012*j,.232+.053*j),(s*(.202+.019*j),-.096+.012*j,.273+.049*j)],.008)
     for j in range(4):
-        plate(steel,s*.135,.165,.3+j*.061,.161,.077,.041)
-        plate(coal,s*.154,-.237,.41+j*.022,.097,.01,.011,.001)
-    plate(ion,s*.14,-.241,.496,.158,.022,.015,.003)
-    plate(ivory,s*.207,-.086,.274,.104,.198,.116).rotation_euler.y=s*.28
-band(gold,0,-.239,.381,.077,.025,.041,'Y')
-band(ion,0,-.259,.381,.05,.046,.02,'Y')
+        gem(gold,s*(.246+.014*j),-.04,.212+.046*j,.01,.01,.01,8)
+    model("MicaLeft" if s<0 else "MicaRight",-3)
+    feather(silk,(s*.06,.132,-.017),(s*.235,.675,-.15),.06,(s*.073,0,.036))
+    line(bronze,[(s*.07,.14,.001),(s*.156,.29,.004),(s*.213,.415,-.03),(s*.241,.55,-.089)],.005)
+    group=bpy.data.objects["Mica"]
+for j in range(6):
+    plate(coal,0,.216,.119-j*.033,.095,.028,.019)
+    plate(ion,0,.233,.119-j*.033,.043,.006,.007)
 
-model('Gauntlet',3)
-plate(coal,0,0,0,.222,.221,.202,.02)
-for j in range(4):
-    plate(ivory,-.09+j*.06,-.068,.029,.058,.17,.135,.012)
-    plate(steel,-.09+j*.06,-.127,-.052,.055,.063,.07)
-plate(gold,0,.059,.097,.19,.064,.028)
-plate(ion,0,.027,.106,.142,.014,.013)
+model('Vex',-1.8)
+loft('Mandible',coal,[(-.303,.034,-.092,.036),(-.195,.158,.043,.155),(.068,.192,.058,.137),(.24,.073,.01,.061)])
+for i in range(6):
+    r=.127-i*.019
+    gem(coal,0,.145+i*.064,.044-i*.042,r,.092,r)
+    band(ruby,0,.166+i*.064,.056-i*.042,r,.014,.018,'Y')
+gem(ruby,0,-.261,.016,.077,.039,.077)
+band(gold,0,-.282,.016,.084,.016,.026,'Y')
+band(coal,0,-.299,.016,.057,.026,.014,'Y')
+for j in range(8):
+    a=j*pi/4
+    gem(steel,.099*cos(a),-.244,.016+.099*sin(a),.013,.015,.013,8)
+for s in sides:
+    for y in (-.09,.17):
+        plate(steel,s*.226,y,0,.25,.04,.031)
+        fan(s*.34,y,coal,ruby)
+    for i in range(3):
+        feather(steel if not i else coal,(s*.099,0,.111),(s*(.545-.075*i),.442,.362-.073*i),.079,(0,0,.077),(0,0,1))
+    for j in range(4):
+        feather(steel if j%2 else coal,(s*.043,-.238,.126-j*.038),(s*.206,.074,.181-j*.038),.046,(s*.044,-.043,.011),(0,0,1))
+        gem(gold,s*.174,-.12,.145-j*.038,.011,.011,.011,8)
+    for j in range(2):
+        sweep(coal,[(s*.093,-.103+j*.183,-.015,.036,.035),(s*.217,-.152+j*.172,-.096,.023,.025),(s*.202,-.165+j*.171,-.174,.002,.002)])
+    feather(steel,(s*.058,-.223,.131),(s*.089,.182,.224),.07,(0,0,.057))
+    line(ruby,[(s*.062,-.235,.053),(s*.167,-.19,.107)],.012)
+    sweep(gold,[(s*.078,-.17,.134,.038,.038),(s*.196,-.133,.241,.023,.025),(s*.182,-.112,.347,.001,.001)],n=8)
+    feather(coal,(s*.107,-.18,-.055),(s*.086,-.314,-.183),.033,(s*.021,0,0))
 
+model('Lyra',0)
+loft('Keel',gold,[(-1.04,.026,.23,.015),(-.45,.247,.31,.11),(.36,.243,.354,.153),(1.245,.012,.246,.012)])
+gem(iris,0,.076,.389,.242,.674,.189,28)
+gem(glass,0,.091,.438,.217,.58,.186,28)
+for s in sides:
+    x=s*.328
+    loft('Thruster',indigo,[(-.895,.128,.308,.117),(-.126,.174,.352,.172),(.693,.017,.312,.022)],x)
+    for r,t,m in [(.153,.776,gold),(.139,.862,steel),(.12,.908,bronze),(.103,.939,teal),(.078,.95,ion)]:
+        band(m,x,-t,.308,r,.039,.052,'Y')
+    for j in range(10):
+        a=pi*j/5
+        plate(gold,x+.131*cos(a),-.857,.308+.131*sin(a),.023,.117,.022)
+    feather(orchid,(s*.025,.93,.339),(s*.47,-.653,.402),.144,(s*.109,0,.109),edge=True)
+    model('LyraPort' if s<0 else 'LyraStarboard',0)
+    for j in range(9):
+        t=j/8
+        feather([iris,orchid,indigo][j%3],(s*.17,.566-t*.673,.364),(s*(1.50-.99*t),-.375-1.04*t,.58-.35*t),.156,(s*.098,0,.142-.142*t),edge=True)
+    for j in range(4):
+        x=s*(1.11-.172*j);y=-.079-j*.158;z=.637-.051*j
+        feather(iris,(s*.24,.506-.15*j,.47),(x+s*.185,y-.198,z-.026),.143,(0,0,.12),edge=True)
+        # Attach the ocellus to the crest of its feather, including the arch.
+        t=.76
+        x=s*(.24*(1-t)+(abs(x)+.185)*t)
+        y=(.506-.15*j)*(1-t)+(y-.198)*t
+        z=.47*(1-t)+(z-.026)*t+.12*sin(pi*t)+.024
+        for r,m,h in [(.117,bronze,0),(.103,teal,.011),(.064,ion,.022),(.043,indigo,.032)]:
+            gem(m,x,y,z+h,r*.68,r*1.24,.024).rotation_euler.z=s*.73
+    feather(orchid,(s*.491,-.623,.391),(s*.558,-1.807,.226),.075,(s*.194,0,.044),edge=True)
+    group=bpy.data.objects['Lyra']
+model('LyraCrown',0)
+band(bronze,0,0,.825,.264,.024,.032)
+band(ion,0,0,.804,.252,.009,.012)
+for j in range(10):
+    a=j*pi/5
+    x=.25*cos(a);y=.25*sin(a)
+    sweep(gold,[(x,y,.83,.039,.04),(x,y,.94 if j%2 else .9,.002,.002)],n=6)
+    gem(ion,x,y,.856,.014,.014,.02,8)
+
+for bull,name,x in [(False,'Tide',2),(True,'Kiln',3.6)]:
+    armor=ox if bull else ivory
+    trim=coal if bull else blue
+    light=ruby if bull else ion
+    model(name,x)
+    loft('Sternum',coal,[(-.205,.179,.37,.125),(-.05,.293,.347,.233),(.172,.227,.346,.18)])
+    for j in range(6):
+        plate(steel if j%2 else coal,0,0,.013+j*.046,.33+j*.021,.28,.061,.008)
+    plate(coal,0,0,.586,.192,.18,.181)
+    for s in sides:
+        for j in range(3):
+            plate(armor,s*(.108+.01*j),-.128,.132+j*.096,.184+.046*j,.134,.095,.013).rotation_euler.y=-s*.37
+            plate(gold,s*(.102+.011*j),-.197,.161+j*.096,.142+.039*j,.012,.014).rotation_euler.y=-s*.37
+        plate(armor,s*.152,-.136,.419,.291,.188,.195,.024).rotation_euler.y=-s*.28
+        feather(trim,(s*.013,-.247,.34),(s*.316,-.162,.517),.062,(0,-.049,.02),(0,0,1),True)
+        for j in range(4):
+            plate(steel,s*.15,.163,.286+j*.062,.16,.06,.038)
+            gem(bronze,s*(.085+j*.039),-.231,.463+j*.012,.013,.014,.013,8)
+        for j in range(3):
+            feather(armor if j%2==0 else trim,(s*.135,-.09,.093),(s*(.281+.028*j),-.138+.127*j,-.183),.092,(0,0,.025),(0,1,0),True)
+        feather(trim,(s*.092,.121,.082),(s*.245,.366,-.375),.101,(0,.077,0),edge=True)
+    band(gold,0,-.235,.387,.062,.018,.04,'Y')
+    gem(light,0,-.25,.387,.037,.025,.037)
+    gem(coal,0,0,.741,.162,.175,.181,24)
+    if bull:
+        loft('Muzzle',ox,[(-.283,.09,.684,.065),(-.165,.154,.717,.109),(.107,.19,.781,.127)])
+        plate(ox,0,-.034,.869,.256,.302,.113,.014)
+        plate(coal,0,-.262,.717,.155,.062,.059)
+        band(bronze,0,-.298,.666,.05,.012,.016,'Y')
+        for s in sides:
+            # Wide forward hooks keep the horn profile legible in side view.
+            horn=[(s*.135,0,.826,.105,.089),(s*.246,-.01,.82,.089,.08),
+                  (s*.335,-.066,.848,.07,.066),(s*.39,-.133,.922,.054,.05),
+                  (s*.396,-.218,1.028,.031,.03),(s*.344,-.294,1.124,.001,.001)]
+            sweep(bronze,horn,(0,1,0),14,False)
+            for j in range(3):
+                gem(gold,s*(.151+.044*j),-.012*j,.819,.035,.102-j*.007,.098-j*.006)
+            plate(ox,s*.097,-.185,.853,.202,.105,.063).rotation_euler.y=-s*.354
+            line(ruby,[(s*.037,-.233,.765),(s*.151,-.226,.809)],.017)
+            sweep(ivory,[(s*.101,-.199,.614,.036,.033),(s*.144,-.26,.652,.023,.021),(s*.15,-.283,.729,.002,.002)])
+            for j in range(3):
+                plate(coal,s*.181,.025,.706+j*.047,.041,.166,.026).rotation_euler.x=-.41
+                gem(gold,s*.195,-.087,.72+j*.046,.012,.012,.012,8)
+    else:
+        for j in range(13):
+            t=(j-6)/6
+            feather(blue if j%3 else indigo,(t*.07,-.111,.864),(t*.178,.592-.189*abs(t),.979-.253*abs(t)),.076,(t*.046,0,.236-.039*abs(t)),(1,0,0))
+        for s in sides:
+            for j in range(4):
+                feather(blue,(s*.061,-.103,.871),(s*(.132+.028*j),.434,.701+j*.096),.053,(s*.044,0,.176),(0,0,1))
+            feather(ivory,(0,-.234,.789),(s*.176,.174,.844),.092,(s*.057,-.025,.057),(0,0,1),True)
+            line(ion,[(s*.021,-.234,.762),(s*.157,-.145,.804)],.014)
+            gem(bronze,s*.164,.017,.757,.037,.077,.077)
+            gem(indigo,s*.19,.017,.757,.026,.058,.058)
+            gem(ion,s*.213,.017,.757,.007,.024,.024)
+            feather(ivory,(s*.147,.046,.742),(s*.054,-.167,.598),.049,(0,-.022,0))
+        sweep(bronze,[(0,-.154,.799,.088,.065),(0,-.242,.759,.063,.061),(0,-.293,.691,.033,.034),(0,-.271,.611,.002,.002)],n=8,smooth=False)
+    model(name+'Mantle',x)
+    group.location.z=1.54
+    gem(armor,0,0,0,.188,.189,.17)
+    if bull:
+        band(gold,0,0,-.044,.195,.015,.035)
+        for j in range(9):
+            a=j*pi*2/9
+            gem(bronze,.161*cos(a),.162*sin(a),.072,.041,.041,.044,10)
+        gem(gold,0,0,.162,.067,.067,.049)
+    else:
+        for i in range(9):
+            a=i*.47-1.88
+            feather(blue if i%2 else indigo,(0,-.026,.143),(.264*cos(a),.152+.246*sin(a),-.205+.062*cos(a)),.071,(.073*cos(a),.097*sin(a),.116),(-sin(a),cos(a),0),i%3==0)
+    model(name+'Fist',x)
+    group.location.z=2.1
+    plate(trim,0,.013,0,.264,.246,.236,.021)
+    band(armor,0,.108,0,.148,.048,.074,'Y')
+    band(gold,0,.056,0,.142,.019,.017,'Y')
+    for j in range(4):
+        dx=-.097+j*.065
+        plate(bronze if bull else ivory,dx,-.089,.033,.063,.171,.139,.011)
+        plate(steel,dx,-.141,-.054,.059,.065,.073)
+        gem(gold,dx,-.076,.104,.013,.015,.008,8)
+    plate(armor,.126,-.073,-.046,.073,.147,.105).rotation_euler.x=.42
+    plate(light,0,.042,.137,.142,.019,.014)
+    for s in sides:
+        for j in range(3):
+            plate(steel,s*.131,.021-j*.038,.057,.018,.019,.074)
+            gem(gold,s*.143,.021-j*.038,.057,.009,.009,.009,8)
+    model(name+'Boot',x)
+    group.location.z=-.63
+    loft('Sole',coal,[(-.252,.101,-.026,.043),(-.126,.142,-.023,.056),(.18,.111,-.02,.052)])
+    loft('Sabatons',armor,[(-.242,.098,.017,.033),(-.072,.141,.048,.079),(.145,.116,.044,.045)])
+    for j in range(3):
+        plate(gold if j==0 else trim,0,-.199+j*.055,.067+j*.02,.209,.036,.024)
+    for s in sides:
+        plate(gold,s*.066,-.235,.019,.092,.059,.074,.012)
+        feather(trim,(s*.11,.008,.031),(s*.147,.195,.207),.053,(0,.026,0),(0,0,1),True)
+
+bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'art'/'Arcade.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'games'/'arcade.glb'),export_format='GLB',export_apply=True,export_yup=True)

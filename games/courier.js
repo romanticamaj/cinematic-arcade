@@ -99,7 +99,7 @@ function radar(){
 
 export const courier = {
   title:'Night Shift', era:'1980 · 迷宮追逐', theme:'#8effd4', art:'courier',
-  description:'你是封鎖區的最後一名快遞員。收齊七枚資料核心，趕在獵犬攔截前抵達琥珀色出口。',
+  description:'鈴狐 MICA 是封鎖區最後的信差。帶著七枚核心越過高牆，甩開紅眼蜂 VEX，飛向琥珀色出口。',
   guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點。',
   keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝　Shift 越牆',
   buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
@@ -158,7 +158,14 @@ export const courier = {
         mesh(body,new T.CylinderGeometry(.067,.04,.04,16),trim,x,0,z)
       }
       weld(body)
-      fit(body,'Kestrel',light===red)
+      fit(body,light===red?'Vex':'Mica')
+      if(light!==red){
+        body.userData.tails=['MicaLeft','MicaRight'].map(name=>{
+          const tail=new T.Group()
+          body.add(tail);fit(tail,name)
+          return tail
+        })
+      }
       glow(body,color,1.1,0,.16,0)
       const lamp=new T.PointLight(color,1.6,2.1)
       lamp.position.y=.23
@@ -284,7 +291,14 @@ export const courier = {
         courierBody.position.lerpVectors(takeoff,world(player),1-air/.34)
         courierBody.position.y=.62+Math.sin(air/.34*Math.PI)*.97
       }
-      courierBody.rotation.y=-heading*Math.PI/2+.12*Math.sin(elapsed*2)
+      // The gimbal keeps Mica's face readable as the pilot pans the camera.
+      const sway=Math.sin(viewAngle+heading*Math.PI/2)
+      courierBody.rotation.set(-.29-.18*zoom,viewAngle+sway*.48+.08*Math.sin(elapsed*2),-.15*sway)
+      courierBody.rotation.order='YXZ'
+      courierBody.userData.tails.forEach((tail,i)=>{
+        tail.rotation.x=.15*Math.sin(elapsed*8+i)+Math.max(0,air)
+        tail.rotation.y=.27*Math.sin(elapsed*5+i)
+      })
       courierBody.visible=invincible<=0||Math.floor(elapsed*9)%2===0
       for(const [i,hunter] of hunters.entries()){
         const target=world(hunter.cell)
@@ -292,7 +306,7 @@ export const courier = {
         hunter.object.position.z+=(target.z-hunter.object.position.z)*Math.min(1,dt*14)
         hunter.object.position.y=.61+Math.sin(elapsed*6+i)*.11
         const dx=target.x-hunter.object.position.x,dz=target.z-hunter.object.position.z
-        if(Math.hypot(dx,dz)>.01)hunter.object.rotation.y=Math.atan2(-dx,-dz)
+        if(Math.hypot(dx,dz)>.01)hunter.object.rotation.y=Math.atan2(dx,dz)
         hunter.object.rotation.z=stunned>0?Math.sin(elapsed*12)*.45:0
       }
       pulseRing.visible=stunned>1.9&&cooldown>6.5

@@ -20,8 +20,19 @@
   <p id="description"></p>
   <p id="guide" class="guide"></p>
   <button id="start" disabled>載入中</button>
+  <button id="showCast">角色圖鑑</button>
  </div>
 </main>
+<section id="gallery" hidden aria-label="3D 角色圖鑑">
+ <button id="closeCast">返回遊戲</button>
+ <div class="caption" aria-live="polite"><strong id="callsign"></strong><span id="identity"></span></div>
+ <p class="gesture">拖曳旋轉　·　雙指或滾輪縮放</p>
+ <div class="browse">
+  <button id="prevCast" aria-label="上一位角色">‹</button>
+  <a id="sheet" target="_blank" rel="noopener">查看角色設定圖 ↗</a>
+  <button id="nextCast" aria-label="下一位角色">›</button>
+ </div>
+</section>
 <div id="controls" hidden aria-label="觸控操作"></div>
 <p id="keys"></p>
 <script type="module" src="cabinet.js"></script>

@@ -7,7 +7,7 @@ for (const name of ['index.html', 'arcade.css']) copyFileSync('arcade/' + name, 
 for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENSE.txt', 'three-LICENSE.txt']) {
   copyFileSync('public/' + name, 'docs/' + name)
 }
-for (const name of ['arcade.glb', 'cabinet.html', 'cabinet.css', 'horizons.png', 'courier.png', 'orbit.png', 'rhythm.png']) copyFileSync('games/' + name, 'docs/' + name)
+for (const name of ['arcade.glb', 'mica.png', 'tide.png', 'lyra.png', 'cabinet.html', 'cabinet.css', 'horizons.png', 'courier.png', 'orbit.png', 'rhythm.png']) copyFileSync('games/' + name, 'docs/' + name)
 copyFileSync('Starfall.html', 'docs/starfall.html')
 writeFileSync('docs/.nojekyll', '')
 buildSync({
