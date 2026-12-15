@@ -1,3 +1,4 @@
+import {fit} from './models.js'
 import {T,mesh,box,ring} from './stage.js'
 import {alloy,neon,glow,weld} from './cinema.js'
 
@@ -32,6 +33,7 @@ export function android(scene,red){
   box(torso,light,0,.729,.209,.184,.016,.011)
   ring(torso,light,.046,.007,0,.395,.203)
   weld(torso)
+  fit(torso,'Sentinel',red)
   glow(torso,red?0xff2914:0x44ffff,.42,0,.729,.22)
   const limbs=[]
   function segment(width){
@@ -52,7 +54,10 @@ export function android(scene,red){
   for(const side of [-1,1]){
     const shoulder=shell(root,metal,0,0,0,.142,.145,.14)
     const elbow=shell(root,inner,0,0,0,.083,.093,.081)
-    const fist=shell(root,metal,0,0,0,.114,.117,.146)
+    const fist=new T.Group()
+    root.add(fist)
+    shell(fist,metal,0,0,0,.114,.117,.146)
+    fit(fist,'Gauntlet',red)
     const knee=shell(root,silver,0,0,0,.114,.115,.124)
     const foot=shell(root,inner,0,0,0,.119,.085,.221)
     const upper=segment(.098),lower=segment(.103),thigh=segment(.134),shin=segment(.112)

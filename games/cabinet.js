@@ -4,8 +4,8 @@ import {orbit} from './redline.js'
 import {rhythm} from './cloudline.js'
 
 const config = new Map([
- ['night-shift', {game:courier, keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyQ:'turn',KeyV:'map',Space:'pulse'}}],
- ['redline-orbit', {game:orbit, keys:{KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',KeyJ:'hit',KeyK:'parry',KeyL:'dodge'}}],
+ ['night-shift', {game:courier, keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyQ:'turn',KeyV:'map',Space:'pulse',ShiftLeft:'vault',ShiftRight:'vault'}}],
+ ['redline-orbit', {game:orbit, keys:{KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',KeyJ:'hit',KeyK:'parry',KeyL:'dodge',Space:'burst'}}],
  ['cloudline', {game:rhythm, keys:{KeyD:'lane0',KeyF:'lane1',KeyJ:'lane2',ArrowLeft:'lane0',ArrowDown:'lane1',ArrowRight:'lane2'}}]
 ])
 const $ = id => document.getElementById(id)
@@ -48,10 +48,19 @@ function cabinet({game,keys}) {
     const element=$(id)
     if(element.textContent!==value)element.textContent=value
   }
+  const recordKey='arcade.best.'+game.art
+  let record=0
+  try{record=Number(localStorage.getItem(recordKey))||0}catch{}
   const api={
     stats:text=>changed('stats',text),
     cue:text=>changed('cue',text),
-    finish(title,description){
+    finish(title,description,score){
+      if(Number.isFinite(score)){
+        const improved=score>record
+        record=Math.max(record,score)
+        try{localStorage.setItem(recordKey,String(record))}catch{}
+        description+=' · '+(improved?'新紀錄':'最佳')+' '+record
+      }
       show('over')
       changed('title',title)
       changed('description',description)
@@ -244,7 +253,7 @@ function cabinet({game,keys}) {
       const offset=camera.position.clone().sub(pivot)
       const orbit=new T.Spherical().setFromVector3(offset)
       orbit.theta+=view.yaw
-      orbit.phi=T.MathUtils.clamp(orbit.phi+view.pitch,.09,1.49)
+      orbit.phi=T.MathUtils.clamp(orbit.phi+view.pitch,.09,game.art==='courier'?1.22:1.49)
       orbit.radius*=view.zoom
       camera.position.setFromSpherical(orbit).add(pivot)
       camera.lookAt(pivot)

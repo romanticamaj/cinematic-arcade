@@ -1,4 +1,5 @@
 import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
+import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
 
 const size = 13
@@ -60,13 +61,50 @@ const world = id => {
   return new T.Vector3(x-offset,0,z-offset)
 }
 
+function radar(){
+  if(typeof document==='undefined')return ()=>{}
+  const map=document.createElement('canvas')
+  map.id='radar'
+  map.width=map.height=208
+  map.setAttribute('aria-label','青色為玩家，紅色為追兵，金色為核心，方框為出口')
+  document.body.append(map)
+  const ctx=map.getContext('2d')
+  function dot(cell,color,r){
+    const [x,z]=coordinates(cell)
+    ctx.fillStyle=color
+    ctx.beginPath();ctx.arc(8+16*x,8+16*z,r,0,Math.PI*2);ctx.fill()
+  }
+  let previous=''
+  return (player,parcels,hunters,rotation,visible,stun)=>{
+    map.hidden=!visible
+    if(!visible)return
+    map.style.transform='rotate('+rotation+'rad)'
+    const remaining=parcels.filter(p=>p.object.visible)
+    const signature=[player,remaining.length,stun,...hunters.map(h=>h.cell)].join('/')
+    if(signature===previous)return
+    previous=signature
+    ctx.clearRect(0,0,208,208)
+    ctx.fillStyle='#55747c'
+    for(const cell of floor){
+      const [x,z]=coordinates(cell)
+      ctx.fillRect(x*16,z*16,16,16)
+    }
+    ctx.lineWidth=4;ctx.strokeStyle=remaining.length?'#91a3a5':'#ffcb44'
+    ctx.strokeRect(176,176,16,16)
+    for(const p of remaining)dot(p.cell,'#ffd361',6)
+    for(const h of hunters)dot(h.cell,stun?'#9cafff':'#ff344d',8)
+    dot(player,'#06111f',11);dot(player,'#5cffe4',8)
+  }
+}
+
 export const courier = {
   title:'Night Shift', era:'1980 · 迷宮追逐', theme:'#8effd4', art:'courier',
   description:'你是封鎖區的最後一名快遞員。收齊七枚資料核心，趕在獵犬攔截前抵達琥珀色出口。',
-  guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。每次脈衝需冷卻 7 秒。',
-  keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝',
-  buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝']],
+  guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點。',
+  keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝　Shift 越牆',
+  buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
   create({scene,camera,api}) {
+    const drawMap=radar()
     atmosphere(scene,'courier')
     scene.fog=new T.FogExp2(0x163342,.048)
     wetFloor(scene,new T.PlaneGeometry(14,14),0x06171d,0)
@@ -120,6 +158,7 @@ export const courier = {
         mesh(body,new T.CylinderGeometry(.067,.04,.04,16),trim,x,0,z)
       }
       weld(body)
+      fit(body,'Kestrel',light===red)
       glow(body,color,1.1,0,.16,0)
       const lamp=new T.PointLight(color,1.6,2.1)
       lamp.position.y=.23
@@ -138,8 +177,13 @@ export const courier = {
     })
     const hunters=[index(11,3),index(3,11)].map(cell=>({spawn:cell,cell,object:drone(red,0xff1836)}))
     let player, wanted, facing, angle, overview, zoom, elapsed, playerWait, hunterWait, cooldown, stunned, lives, invincible, collected, last
+    const takeoff=new T.Vector3()
+    let heading,launch,air,vaultDelay,chain,deadline,points,notice,noticeEnd
+    const compass=[[0,-1],[1,0],[0,1],[-1,0]]
+    function signal(text){notice=text;noticeEnd=elapsed+.85}
     function place(object,cell){const pos=world(cell);object.position.x=pos.x;object.position.z=pos.z}
     function reset(){
+      heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
       player=start;wanted=null;facing=0;angle=0;overview=false;zoom=0
       elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=3;last=''
       for(const parcel of parcels) parcel.object.visible=true
@@ -150,6 +194,7 @@ export const courier = {
     }
     reset()
     function press(action){
+      if(action==='vault'&&vaultDelay<=0)launch=true
       if(action==='turn') facing++
       if(action==='map') overview=!overview
       if(action==='pulse'&&cooldown<=0){
@@ -163,7 +208,8 @@ export const courier = {
       angle+=(facing*Math.PI/2-angle)*Math.min(1,dt*8)
       zoom+=((overview?1:0)-zoom)*Math.min(1,dt*8)
       const aspect=camera.aspect
-      const diagonal=Math.abs(Math.sin(angle))+Math.abs(Math.cos(angle))
+      const viewAngle=angle+(this.yaw||0)
+      const diagonal=Math.abs(Math.sin(viewAngle))+Math.abs(Math.cos(viewAngle))
       const distance=Math.max(4.6,2.9/aspect)
       const height=Math.max(15,14.5/aspect)*diagonal
       pivot.copy(courierBody.position).multiplyScalar(1-zoom)
@@ -173,50 +219,90 @@ export const courier = {
       if(!active) return
       elapsed+=dt;playerWait-=dt;hunterWait-=dt;cooldown-=dt;stunned-=dt;invincible-=dt
       const dir=['up','right','down','left']
+      air-=dt;vaultDelay-=dt
+      if(elapsed>deadline)chain=0
       const input=dir.find(key=>held.has(key))||wanted
+      if(input)heading=(dir.indexOf(input)-(facing+Math.round((this.yaw||0)*2/Math.PI))%4+4)%4
+      if(launch){
+        launch=false
+        const wallCell=neighbor(player,compass[heading])
+        const landing=wallCell<0?-1:neighbor(wallCell,compass[heading])
+        if(!floor.has(wallCell)&&floor.has(landing)){
+          takeoff.copy(courierBody.position)
+          player=landing;air=.34;vaultDelay=3;playerWait=.34;wanted=null
+          api.tone(650,.18);signal('越牆')
+        }else signal('朝向一道薄牆')
+      }
       if(input&&playerWait<=0){
-        const compass=[[0,-1],[1,0],[0,1],[-1,0]]
-        const step=neighbor(player,compass[(dir.indexOf(input)-(facing+Math.round((this.yaw||0)*2/Math.PI))%4+4)%4])
+        const step=neighbor(player,compass[heading])
         wanted=null
         playerWait=.13/(this.throttle||1)
         if(floor.has(step)) player=step
       }
-      if(hunterWait<=0&&stunned<=0){
-        hunters.forEach(hunter=>hunter.cell=route(hunter.cell,player))
+      if(hunterWait<=0&&stunned<=0&&!hunters.some(hunter=>hunter.cell===player)){
+        // One hunter follows the trail. The second tries to cut off the next corridor.
+        let ahead=player
+        for(let i=0;i<3;i++){
+          const next=neighbor(ahead,compass[heading])
+          if(!floor.has(next))break
+          ahead=next
+        }
+        hunters.forEach((hunter,i)=>{
+          const target=i&&hunter.cell!==ahead&&world(hunter.cell).distanceTo(world(player))>2?ahead:player
+          hunter.cell=route(hunter.cell,target)
+        })
         hunterWait=Math.max(.28,.92-elapsed*.006)
       }
-      if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&stunned<=0){
+      if(stunned>0&&cooldown>0)for(const hunter of hunters){
+        if(hunter.cell!==player||hunter.cell===hunter.spawn)continue
+        hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
+        points+=250;signal('反制 +250');api.tone(740,.18)
+      }
+      if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&air<=0&&stunned<=0){
+        chain=0
         lives--
         api.tone(88,.25,'sawtooth')
-        if(lives===0){api.finish('通訊中斷', '送達 ' + collected + ' / 7 枚資料核心');return}
+        if(lives===0){api.finish('通訊中斷', '回收 '+collected+'/7 · '+points+' 分',points);return}
         player=start;invincible=3;stunned=1.5;cooldown=0
         hunters.forEach(hunter=>hunter.cell=hunter.spawn)
       }
       for(const parcel of parcels){
-        if(parcel.object.visible&&parcel.cell===player){parcel.object.visible=false;collected++;api.tone(420+collected*55,.12)}
+        if(parcel.object.visible&&parcel.cell===player){
+          parcel.object.visible=false;collected++;chain=Math.min(chain+1,5);deadline=elapsed+6
+          points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
+        }
         parcel.object.rotation.y=elapsed*1.7
         parcel.object.position.y=.52+Math.sin(elapsed*4+parcel.cell)*.09
       }
       if(player===exit&&collected===parcels.length){
-        api.finish('配送完成', '7 枚核心 · ' + elapsed.toFixed(1) + ' 秒');return
+        points+=Math.max(0,1200-Math.floor(elapsed*10))+lives*150
+        api.finish('配送完成', points+' 分 · ' + elapsed.toFixed(1) + ' 秒',points);return
       }
       shower.position.y=-(elapsed*4%2)
       courierBody.position.lerp(world(player).setY(.62+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
-      courierBody.rotation.y=angle+.16*Math.sin(elapsed*2)
+      if(air>0){
+        courierBody.position.lerpVectors(takeoff,world(player),1-air/.34)
+        courierBody.position.y=.62+Math.sin(air/.34*Math.PI)*.97
+      }
+      courierBody.rotation.y=-heading*Math.PI/2+.12*Math.sin(elapsed*2)
       courierBody.visible=invincible<=0||Math.floor(elapsed*9)%2===0
       for(const [i,hunter] of hunters.entries()){
         const target=world(hunter.cell)
         hunter.object.position.x+=(target.x-hunter.object.position.x)*Math.min(1,dt*14)
         hunter.object.position.z+=(target.z-hunter.object.position.z)*Math.min(1,dt*14)
         hunter.object.position.y=.61+Math.sin(elapsed*6+i)*.11
-        hunter.object.rotation.y=-elapsed*2
+        const dx=target.x-hunter.object.position.x,dz=target.z-hunter.object.position.z
+        if(Math.hypot(dx,dz)>.01)hunter.object.rotation.y=Math.atan2(-dx,-dz)
+        hunter.object.rotation.z=stunned>0?Math.sin(elapsed*12)*.45:0
       }
       pulseRing.visible=stunned>1.9&&cooldown>6.5
       pulseRing.scale.setScalar(1+(7-cooldown)*6)
       gate.scale.setScalar(collected===parcels.length ? 1.25+.13*Math.sin(elapsed*9) : .85)
+      drawMap(player,parcels,hunters,angle+(this.yaw||0),!overview,stunned>0)
       const status='核心 '+collected+'/7　命 '+lives+'　脈衝 '+(cooldown>0?Math.ceil(cooldown)+'s':'就緒')
-      if(status!==last){api.stats(status);last=status}
-      api.cue(collected===parcels.length?'前往琥珀色出口':'')
+      const hud=status+'　越牆 '+(vaultDelay>0?Math.ceil(vaultDelay)+'s':'就緒')+'　'+points+' 分'
+      if(hud!==last){api.stats(hud);last=hud}
+      api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
     }
     return {reset,press,update,pivot}
   }

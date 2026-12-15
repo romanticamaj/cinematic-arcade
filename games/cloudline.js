@@ -1,4 +1,5 @@
 import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
+import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
 const beat=60/112
 const lead=2.25
@@ -20,7 +21,7 @@ const chart=Array.from({length},(_,i)=>{
 export const rhythm={
  title:'Cloudline',era:'2000 · 音樂節奏',theme:'#ffd59a',art:'rhythm',
  description:'滑過雲層之上的三軌光道。音符接觸發光的判定線時切入對應滑道，串起整首原創電子曲。',
- guide:'用 D／F／J 或點左／中／右滑道。跟著光塊和音樂打拍，累積連擊。整首約 39 秒。',
+ guide:'用 D／F／J 或點左／中／右滑道。長尾音符按住到尾端。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
@@ -72,11 +73,28 @@ export const rhythm={
     box(runner,rim,x,.42,.48,.045,.28,.39).rotation.z=-side*.54
   }
   weld(runner)
+  fit(runner,'Solstice')
   const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.69,.27,.51),done:false}))
-  let time,lane,combo,best,score,hits,message,until,nextBeat
+  const trails=colors.map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.68}))
+  for(const note of cues){
+    if(Math.round((note.time-opening)/beat)%8!==3)continue
+    note.tail=box(scene,trails[note.lane],lanes[note.lane],.115,0,.69,.08,1)
+    note.end=note.time+beat*.76
+  }
+  const exhaust=[-1,1].map(side=>{
+    const flame=mesh(runner,new T.ConeGeometry(.079,1,16),new T.MeshBasicMaterial({
+      color:0x77faff,transparent:true,opacity:.65,blending:T.AdditiveBlending,depthWrite:false
+    }),side*.54,.28,1.2)
+    flame.rotation.x=Math.PI/2
+    return flame
+  })
+  const aura=glow(runner,0x50eeff,3,0,.27,1.25)
+  let time,lane,combo,best,score,hits,message,until,nextBeat,hold,perfects
+  function miss(text){combo=0;message=text;until=time+.31}
+  const multiplier=()=>Math.min(4,1+Math.floor(combo/8))
   function reset(){
-    time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
-    cues.forEach(note=>{note.done=false;note.object.visible=false})
+    hold=null;perfects=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
+    cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.tail)note.tail.visible=false})
     runner.position.set(0,0,hitZ+.58)
   }
   reset()
@@ -88,10 +106,18 @@ export const rhythm={
       if(note.lane===lane&&!note.done&&Math.abs(note.time-time)<=.165&&
         (!closest||Math.abs(note.time-time)<Math.abs(closest.time-time)))closest=note
     }
-    if(!closest) return
+    if(!closest){
+      if(time>=opening-.165&&time<chart.at(-1).time+.165){
+        score=Math.max(0,score-50)
+        miss('錯拍 −50')
+      }
+      return
+    }
     const perfect=Math.abs(closest.time-time)<.076
-    closest.done=true;combo++;hits++;best=Math.max(best,combo);score+=perfect?100:65
+    closest.done=true;combo++;hits++;best=Math.max(best,combo);score+=(perfect?100:65)*multiplier()
+    if(perfect)perfects++
     message=perfect?'PERFECT':'GOOD';until=time+.41
+    if(closest.tail){hold=closest;message='按住';until=hold.end}
     api.tone([440,550,660][lane],.09,'sine',0,.035)
   }
   function update(dt,active,held,clock){
@@ -102,33 +128,61 @@ export const rhythm={
     pivot.set(runner.position.x*.08,.34,-3)
     camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?13:9)
     camera.lookAt(pivot)
-    camera.rotateZ(runner.position.x*.022)
     if(!active)return
     time=clock
+    for(const flame of exhaust){
+      flame.scale.y=.19*multiplier()+(hold ? .49 : 0)+.06*Math.sin(time*45)
+      flame.position.z=1.075+flame.scale.y/2
+    }
+    aura.material.opacity=.17*multiplier()+.16*Math.cos(time*Math.PI*2/beat)
+    if(hold){
+      if(time>=hold.end-.04){
+        score+=120*multiplier();message='延音 +'+120*multiplier();until=time+.25
+        api.tone(880,.15);hold=null
+      }else if(!held.has('lane'+hold.lane)){hold=null;miss('太早放開')}
+    }
     while(nextBeat<length&&opening+nextBeat*beat<time+.1){
       const n=nextBeat++
       const delay=Math.max(0,opening+n*beat-time)
       api.tone(130.81*2**(melody[n%16]/12),.21,'triangle',delay,.055)
       api.tone(n%4===0?65:98,.115,'sine',delay,.095)
+      const chord=[0,8,3,10][Math.floor(n/4)%4]
+      if(n%4===0)for(const step of [0,7,15]){
+        api.tone(130.81*2**((chord+step)/12),beat*3.8,'sine',delay,.022)
+      }
+      if(n>=16)api.tone(65.4*2**(chord/12),beat*.38,'triangle',delay+beat/2,.055)
+      if(n>=32)api.tone(523.25*2**(melody[n%16]/12),beat*.27,'sine',delay+beat*.75,.018)
       if(n%2===1)api.tone(2750,.027,'triangle',delay+beat/2,.017)
     }
     for(const note of cues){
       const remaining=note.time-time
       if(!note.done&&remaining<-.165){
-        note.done=true;combo=0;message='MISS';until=time+.31
+        note.done=true;miss('MISS')
       }
       note.object.visible=!note.done&&remaining<=lead
+      if(note.tail){
+        note.tail.visible=note.object.visible||hold===note
+        const start=hold===note?0:remaining
+        const duration=Math.max(.001,note.end-time-start)
+        note.tail.scale.z=duration*velocity
+        note.tail.position.z=hitZ-(start+duration/2)*velocity
+      }
       if(note.object.visible){
         note.object.position.z=hitZ-remaining*velocity
         note.object.scale.y=.86+Math.max(0,.15-Math.abs(remaining))*.9
       }
     }
     strips.forEach((strip,i)=>strip.position.z=-36+(i*1.55+time*velocity)%43)
-    portals.forEach((portal,i)=>portal.position.z=-41+(i*7+time*velocity)%42)
-    api.stats('分數 '+score+'　連擊 '+combo+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
+    portals.forEach((portal,i)=>{
+      portal.position.z=-41+(i*7+time*velocity)%42
+      portal.rotation.z=.15*Math.sin(time*1.4+i)
+      portal.scale.setScalar(1+.045*Math.exp(-7*((time+beat-opening%beat)%beat)))
+    })
+    api.stats('分數 '+score+'　連擊 '+combo+'　×'+multiplier()+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
     api.cue(time<opening-beat ? '準備 · '+Math.ceil(opening-time) : until>time ? message : '')
     if(time>opening+length*beat+.55){
-      api.finish('滑道完成','命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分')
+      const grade=best===cues.length&&perfects>=60?'S':hits>=62&&best>=24?'A':hits>=49?'B':'C'
+      api.finish('滑道完成 · '+grade,'命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)
     }
   }
   return {reset,press,update,pivot,get bank(){return runner.position.x*.022}}

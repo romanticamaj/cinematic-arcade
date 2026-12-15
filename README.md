@@ -32,11 +32,21 @@
 
 用滑鼠、觸控或鍵盤選擇年代。Three.js 繪製時間軸，年代與遊戲入口也可在缺少 WebGL 的環境下瀏覽。
 
-- **Night Shift** · 旋轉視角、切換俯瞰與脈衝，穿過有追兵的 3D 迷宮。
-- **Redline Orbit** · 雙人跟拍視角的環形格鬥，讀招格擋、閃身再反擊。
-- **Cloudline** · 追隨滑板傾斜的鏡頭，在雲端光道打出連擊。採用即時合成的原創節拍。
+- **Night Shift** · 一台追兵跟蹤你，另一台預判路線。朝單層牆按 Shift 翻越，空白鍵放脈衝後可撞回追兵。6 秒內收下一枚核心可累積至 5 倍。
+- **Redline Orbit** · 紅色直拳按 K 格擋，琥珀重擊按 L 閃身。趁破綻按 J 連打。成功反制兩次後，按空白鍵超載，可中斷對手的蓄力。
+- **Cloudline** · D、F、J 控制三條光道。長尾音符按住至尾端，連擊每 8 下提升一級，最高 4 倍。打錯拍會斷連並扣 50 分。三款遊戲都會在此瀏覽器記錄個人最高分。
 
 拖曳畫面改變鏡頭角度，雙指或滑鼠滾輪調整距離，雙擊回到預設視角。手機上以左手搖桿移動無人機或繞場，右手觸控出招。Cloudline 使用三個獨立的節奏鍵。
+
+### Blender 模型
+
+![Blender Cycles 工作室渲染，展示無人機、飛艇與機甲零件](art/Studio.png)
+
+[下載可編輯的 Blender 場景](art/Arcade.blend) · [網頁版 GLB](games/arcade.glb)
+
+上圖為 Cycles 離線渲染。遊戲使用相同的四組模型，由 Three.js 合併同材質零件、配色、驅動關節並計算反射。載入期間以簡化模型顯示。
+
+模型製作使用 Python 3.11、bpy 4.3.0 與 NumPy 1.26。若要保留手動修改，請先另存場景。執行 `python art/build.py` 會重建並覆寫場景與 GLB，`python art/studio.py` 會從現有場景重新渲染展示圖。手動編輯後匯出 GLB 時保留 Kestrel、Solstice、Sentinel、Gauntlet 四個父節點與原點，套用修改器，再執行 `npm run build:pages`。
 
 ### 美術設定
 

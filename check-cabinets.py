@@ -14,7 +14,7 @@ with sync_playwright() as playwright:
   page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1366,'height':768},has_touch=mobile,is_mobile=mobile)
   errors=[]
   page.on('pageerror',lambda error: errors.append(str(error)))
-  page.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' else None)
+  page.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' or 'Procedural model active' in msg.text else None)
   for era,title,slug,control,touch in cases:
    page.goto(base)
    page.locator('#era-'+era).click()
@@ -31,6 +31,7 @@ with sync_playwright() as playwright:
     page.keyboard.press(control)
    if slug=='night-shift':
     expect(page.locator('#stats')).to_contain_text('7s')
+   page.wait_for_function("document.body.dataset.meshes === 'ready'")
    page.screenshot(path=f'{slug}-{"touch" if mobile else "desktop"}.png')
    if mobile and slug!='cloudline':
     stick=page.locator('.stick')

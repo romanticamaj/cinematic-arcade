@@ -53,3 +53,49 @@ test('cloudline registers on-beat input and completes its full track',()=>{
   for(let i=0;i<2000&&!game.result;i++)game.tick()
   assert.match(game.result[1],/1\/70/)
 })
+
+test('vault crosses the first wall and has a cooldown',()=>{
+  const game=setup(courier)
+  game.press('vault')
+  game.tick(.02,['down'])
+  assert.match(game.stats,/越牆 3s/)
+  assert.equal(game.cue,'越牆')
+  for(let i=0;i<160;i++)game.tick()
+  assert.match(game.stats,/越牆 就緒/)
+})
+
+test('parry and evade earn an overload that spends both charges',()=>{
+  const game=setup(orbit)
+  for(let i=0;i<300&&!game.stats.includes('超載就緒');i++){
+    game.tick()
+    if(game.cue==='現在格擋')game.press('parry')
+    if(game.cue==='現在閃身')game.press('dodge')
+  }
+  assert.match(game.stats,/超載就緒/)
+  game.press('burst')
+  game.tick()
+  assert.match(game.stats,/你 100%.*對手 68%.*能量 0\/2/)
+})
+
+test('holding through a sustain earns points and early release breaks the chain',()=>{
+  for(const sustain of [true,false]){
+    const game=setup(rhythm)
+    game.tick(3+3*60/112)
+    game.press('lane1')
+    for(let i=0;i<20;i++)game.tick(.02,sustain?['lane1']:[])
+    assert.match(game.stats,sustain?/220.*連擊 1/:/100.*連擊 0/)
+  }
+})
+
+test('eight consecutive hits double the multiplier and an off-beat tap resets it',()=>{
+  const game=setup(rhythm)
+  for(const [i,lane] of [0,1,2,1,0,2,1,2].entries()){
+    game.tick(i===0?3:60/112-.4)
+    game.press('lane'+lane)
+    for(let j=0;j<20;j++)game.tick(.02,['lane'+lane])
+  }
+  assert.match(game.stats,/連擊 8.*×2/)
+  game.press('lane0')
+  game.tick()
+  assert.match(game.stats,/連擊 0.*×1/)
+})

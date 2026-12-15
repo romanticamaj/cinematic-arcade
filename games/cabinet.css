@@ -52,3 +52,19 @@ body[data-art] #menu{
 @media(max-width:650px){
  body[data-art] #menu{align-items:end;padding-bottom:max(5vh,env(safe-area-inset-bottom))}
 }
+#radar{
+ position:fixed;left:4vw;top:115px;width:clamp(84px,12vw,154px);
+ pointer-events:none;background:#041119cb;border:1px solid #bbfff77a;
+ border-radius:10px;box-shadow:0 4px 18px #0008
+}
+body:has(#menu:not([hidden])) #radar{display:none}
+@media(max-height:480px){
+ #radar{width:78px;top:66px}
+ #stats{top:50px}
+ #cue{top:27%}
+}
+@media(max-width:540px){
+ #radar{left:6vw;top:130px}
+ body[data-art=courier] #cue{top:15%;padding-left:10vw}
+ #stats{box-sizing:border-box}
+}
