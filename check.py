@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+﻿from playwright.sync_api import sync_playwright
 from pathlib import Path
 with sync_playwright() as p:
  b=p.chromium.launch(channel='chromium')
@@ -13,7 +13,7 @@ with sync_playwright() as p:
   page.screenshot(path='mobile-flight.png' if mobile else 'meridian.png')
   if mobile:
    page.locator("#start").tap()
-   page.locator("section button").first.tap()
+   assert page.locator("#joystick").is_visible()
    page.locator("#pause").tap()
    assert page.locator("h1").inner_text()=="PAUSED"
    page.locator("#start").tap()
@@ -50,4 +50,5 @@ with sync_playwright() as p:
   assert not errors,errors
   print('passed',page.url)
   page.close()
+
 

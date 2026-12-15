@@ -1,8 +1,10 @@
 import {Vector3} from 'three'
 import {Pilot} from './pilot.js'
 import {World} from './world.js'
+import {TouchFlight} from './touch-flight.js'
 const $=s=>document.querySelector(s)
 const world=new World(),keys=new Set(),glass=$('#glass'),g=glass.getContext('2d')
+const touch=new TouchFlight(() => state==='play', () => { flip=true })
 let state='ready',game=new Pilot(effect),best=0,muted=false,audio,mix,engine,hum
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
 try{best=Number(localStorage.meridianBest)||0}catch{}
@@ -32,6 +34,7 @@ function effect(type,p){
 }
 function menu(next){
   keys.clear();drag=null;flip=false;state=next
+  touch.show(next==='play')
   $('main').hidden=next==='play'
   $('#pause').disabled=next==='ready'||next==='over'
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
@@ -84,15 +87,8 @@ onkeydown=e=>{
 onkeyup=e=>keys.delete(e.code)
 onblur=()=>{if(state==='play')menu('pause')}
 document.onvisibilitychange=()=>{if(document.hidden)onblur()}
-for(const b of document.querySelectorAll('[data-key]')){
-  b.onpointerdown=e=>{
-    if(state!=='play')start()
-    b.setPointerCapture(e.pointerId);keys.add(b.dataset.key)
-  }
-  b.onlostpointercapture=()=>keys.delete(b.dataset.key)
-}
 $('#game').onpointerdown=e=>{
-  if(state!=='play')return
+  if(state!=='play'||e.pointerType==='touch'||drag)return
   e.target.setPointerCapture(e.pointerId)
   drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:0,pitch:0}
 }
@@ -101,13 +97,14 @@ $('#game').onpointermove=e=>{
   const limit=x=>Math.max(-1,Math.min(1,x/(Math.min(w,h)*.18)))
   drag.yaw=limit(e.clientX-drag.x);drag.pitch=limit(drag.y-e.clientY)
 }
-$('#game').onlostpointercapture=()=>drag=null
+$('#game').onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
 const key=k=>Number(keys.has(k))
 function controls(){
+  const stick=touch.steering ? touch : drag
   return {side:key('KeyD')-key('KeyA'),lift:key('KeyR')-key('KeyC'),thrust:key('KeyW')-key('KeyS'),
-    roll:key('KeyQ')-key('KeyE'),pitch:drag?.pitch??(key('ArrowUp')-key('ArrowDown')),
-    yaw:drag?.yaw??(key('ArrowRight')-key('ArrowLeft')),fire:key('Space'),boost:key('ShiftLeft')||key('ShiftRight'),
-    brake:key('KeyX'),track:key('KeyT'),center:key('KeyG'),drift:key('KeyZ'),flip}
+    roll:key('KeyQ')-key('KeyE'),pitch:stick?.pitch??(key('ArrowUp')-key('ArrowDown')),
+    yaw:stick?.yaw??(key('ArrowRight')-key('ArrowLeft')),fire:key('Space')||touch.fire,boost:key('ShiftLeft')||key('ShiftRight')||touch.boost,
+    brake:key('KeyX'),track:key('KeyT')||(touch.locked&&!touch.steering),center:key('KeyG'),drift:key('KeyZ'),flip}
 }
 function resize(){
   w=innerWidth;h=innerHeight
@@ -163,7 +160,7 @@ function hud(){
       }
     }
     const edge=Math.abs(game.pos.x)>1260||Math.abs(game.pos.z)>1500||Math.abs(game.pos.y-160)>920
-    const mode=edge?'RETURN TO ORBIT':game.delay>0?'WAVE CLEAR':game.hit>0?'IMPACT':key('KeyT')?'TRACKING':game.boost?'BOOST':key('KeyZ')?'DRIFT':''
+    const mode=edge?'RETURN TO ORBIT':game.delay>0?'WAVE CLEAR':game.hit>0?'IMPACT':(key('KeyT')||touch.locked&&!touch.steering)?'TRACKING':game.boost?'BOOST':key('KeyZ')?'DRIFT':''
     if(mode)text(mode,mid,h*.42,amber)
   }
   const y=h*.636

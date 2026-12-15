@@ -1,4 +1,4 @@
-# Cinematic Arcade
+﻿# Cinematic Arcade
 
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
@@ -19,7 +19,7 @@
 | 加速、側滾閃避 | Shift、B |
 | 切換視角、顯示完整操作 | V、H |
 
-觸控版提供拖曳轉向和推進、加速、鎖定、射擊按鈕。遊戲需要支援 WebGL 2 的瀏覽器。
+手機版支援直向與橫向遊玩。用左側類比搖桿瞄準，右手按住 FIRE 射擊或 BOOST 加速。點 LOCK 鎖定，推動搖桿即可接管瞄準。點 ROLL 可側滾閃避。遊戲需要支援 WebGL 2 的瀏覽器。
 
 ## 年代時間軸
 
@@ -46,3 +46,4 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 遊戲的軌道站與小行星即時渲染，遙遠行星與星雲使用原創生成圖。視覺參考來自 [NASA 軌道殖民地概念](https://www.nasa.gov/image-article/retrofuturistic-nasa-space-art/)、[Cassini 的土星影像](https://science.nasa.gov/missions/cassini/cassinis-final-images/)和 [Hubble 與 Webb 的創生之柱影像](https://www.esa.int/ESA_Multimedia/Images/2022/10/Hubble_and_Webb_showcase_the_Pillars_of_Creation_Slider)。第三方授權聲明收錄於 [public/](public/)。
 
 如果你想追蹤下一款遊戲，歡迎 [在 GitHub 按 Star](https://github.com/romanticamaj/cinematic-arcade)。
+
