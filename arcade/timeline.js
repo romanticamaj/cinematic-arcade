@@ -1,3 +1,4 @@
+import '../arcade/glass.js'
 import * as T from 'three'
 import {archive,recovered} from './archive.js'
 import {preview} from './audio.js'
@@ -117,7 +118,9 @@ function passport(){
    tabs[i].querySelector('span').textContent=e.name+(done?' ✦':'')
    $(e.id+'-history').querySelector('aside p').textContent=done?e.insight:'完成任務，解鎖手記。'
    const link=document.createElement('a')
-   link.textContent=(done?'✦ ':'◇ ')+e.year+'　'+e.name+'　'+e.goal
+   const task=document.createElement('span')
+   task.textContent=e.goal
+   link.append((done?'✦ ':'◇ ')+e.year+'　'+e.name,task)
    link.href=e.href
    $('stamps').append(link)
  })

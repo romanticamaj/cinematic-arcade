@@ -1,3 +1,4 @@
+import '../arcade/glass.js'
 import {gallery} from './gallery.js'
 import {T} from './stage.js'
 import {courier} from './courier.js'

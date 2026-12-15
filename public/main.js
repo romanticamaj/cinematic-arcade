@@ -1,3 +1,4 @@
+import '../arcade/glass.js'
 import {journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
 const lesson=journey('starfall'),music=score('starfall')

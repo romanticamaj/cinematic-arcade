@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {buildSync} from 'esbuild'
 const read=name=>readFileSync('public/'+name,'utf8')
-const css=read('style.css').replace(/url\((.*?)\)/g,(_,name)=>{
+const css=(read('style.css')+'\n'+readFileSync('arcade/glass.css','utf8')).replace(/url\((.*?)\)/g,(_,name)=>{
   const type=name.endsWith('woff2')?'font/woff2':'image/png'
   return 'url(data:'+type+';base64,'+readFileSync('public/'+name).toString('base64')+')'
 })
