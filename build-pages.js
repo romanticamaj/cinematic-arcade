@@ -7,6 +7,12 @@ for (const name of ['index.html', 'arcade.css']) copyFileSync('arcade/' + name, 
 for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENSE.txt', 'three-LICENSE.txt']) {
   copyFileSync('public/' + name, 'docs/' + name)
 }
+for (const name of ['cabinet.html', 'cabinet.css', 'concepts.png']) copyFileSync('games/' + name, 'docs/' + name)
 copyFileSync('Starfall.html', 'docs/starfall.html')
 writeFileSync('docs/.nojekyll', '')
-buildSync({ entryPoints: ['arcade/timeline.js'], bundle: true, minify: true, outfile: 'docs/arcade.js' })
+buildSync({
+  entryPoints: {arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
+  bundle:true,
+  minify:true,
+  outdir:'docs'
+})

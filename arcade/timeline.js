@@ -2,15 +2,14 @@ import * as THREE from 'three'
 
 const eras = [
   { landmark: 'Space Invaders', title: 'Starfall Meridian', description: '穿過小行星帶，迎戰四排逐步逼近的艦隊。用掩體擋住炮火，切換駕駛艙與追尾視角。', href: 'starfall.html' },
-  { landmark: 'Pac-Man', title: '迷宮與追逐', description: '在迷宮裡找出路、吃下道具，抓準反擊時機。' },
-  { landmark: 'Street Fighter II', title: '格鬥與對戰', description: '讀對手的動作，在攻擊、防守與走位之間做選擇。' },
-  { landmark: 'Dance Dance Revolution EXTREME', title: '音樂與節奏', description: '跟著音樂踩準節拍，把旋律變成連續的動作。' }
+  { landmark: 'Pac-Man', title: 'Night Shift', description: '在夜間封鎖區回收七枚資料核心。旋轉迷宮視角，切換俯瞰規劃路線，用脈衝躲過追兵。', href: 'cabinet.html?game=night-shift', art: 'courier' },
+  { landmark: 'Street Fighter II', title: 'Redline Orbit', description: '近身追尾視角下繞行圓形擂台。抓準格擋、側閃拉開距離，再趁破綻出拳。', href: 'cabinet.html?game=redline-orbit', art: 'orbit' },
+  { landmark: 'Dance Dance Revolution EXTREME', title: 'Cloudline', description: '在雲端切換三條光軌，聽著原創電子曲通過節拍門。精準命中可延續連擊。', href: 'cabinet.html?game=cloudline', art: 'rhythm' }
 ]
 
 const tabs = [...document.querySelectorAll('[role="tab"]')]
 const panel = document.querySelector('#era-info')
 const gameLink = document.querySelector('#era-play')
-const future = document.querySelector('#future')
 let active = 0
 let redraw = () => {}
 
@@ -25,9 +24,8 @@ function select(index) {
   document.querySelector('#era-note').textContent = (1970 + index * 10) + ' 年代 · 代表作 ' + era.landmark
   document.querySelector('#game-title').textContent = era.title
   document.querySelector('#game-description').textContent = era.description
-  gameLink.hidden = !era.href
-  future.hidden = !!era.href
-  if (era.href) gameLink.href = era.href
+  gameLink.href = era.href
+  panel.dataset.art = era.art || "starfall"
   redraw()
 }
 
@@ -95,4 +93,5 @@ function renderTimeline() {
   resize()
   updateMotion()
 }
-try { renderTimeline() } catch { document.querySelector('#orbit').hidden = true }
+try { renderTimeline() } catch { document.querySelector('#orbit').hidden = true }
+

@@ -12,3 +12,9 @@ header,footer{display:flex;justify-content:space-between;align-items:center;gap:
 @media(max-width:650px){.selection>div{min-width:0}.selection .label{overflow-wrap:anywhere}}
 .timeline-heading>div,.intro{min-width:0}
 #orbit{display:block;left:0;top:0}
+.selection[data-art=courier]{--era-tint:#8effd4}
+.selection[data-art=orbit]{--era-tint:#ff9f9c}
+.selection[data-art=rhythm]{--era-tint:#ffd59a}
+.selection[data-art]{border-left:3px solid var(--era-tint,var(--ice))}
+.selection[data-art] .label,.selection[data-art] a{color:var(--era-tint,var(--ice))}
+.selection[data-art] a{border-color:var(--era-tint,var(--ice))}

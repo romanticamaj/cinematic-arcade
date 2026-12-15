@@ -1,0 +1,174 @@
+import {T} from './stage.js'
+import {courier} from './courier.js'
+import {orbit} from './redline.js'
+import {rhythm} from './cloudline.js'
+
+const config = new Map([
+ ['night-shift', {game:courier, keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyQ:'turn',KeyV:'map',Space:'pulse'}}],
+ ['redline-orbit', {game:orbit, keys:{KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',KeyJ:'hit',KeyK:'parry',KeyL:'dodge'}}],
+ ['cloudline', {game:rhythm, keys:{KeyD:'lane0',KeyF:'lane1',KeyJ:'lane2',ArrowLeft:'lane0',ArrowDown:'lane1',ArrowRight:'lane2'}}]
+])
+const $ = id => document.getElementById(id)
+const chosen = config.get(new URLSearchParams(location.search).get('game'))
+const launch = $('start')
+if (!chosen) {
+  $('title').textContent='找不到遊戲'
+  $('description').textContent='從上方 Cinematic Arcade 返回年代時間軸。'
+  launch.hidden=true
+} else {
+  try { cabinet(chosen) }
+  catch (error) {
+    console.error(error)
+    $('description').textContent='遊戲需要可使用 WebGL 2 的瀏覽器。'
+    launch.hidden=true
+  }
+}
+
+function cabinet({game,keys}) {
+  document.title=game.title+' | Cinematic Arcade'
+  document.body.dataset.art=game.art
+  document.documentElement.style.setProperty('--accent',game.theme)
+  $('era').textContent=game.era
+  $('title').textContent=game.title
+  $('description').textContent=game.description
+  $('guide').textContent=game.guide
+  $('keys').textContent=game.keys
+  const pause=$('pause'), controls=$('controls'), menu=$('menu')
+  const renderer=new T.WebGLRenderer({canvas:$('field'),antialias:true,alpha:true})
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.15
+  const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
+  const keyboard=new Map(), pointers=new Map(), buttons=new Map()
+  let state='ready',audio,muted=false,elapsed=0,previous=performance.now()
+
+  function changed(id,value) {
+    const element=$(id)
+    if(element.textContent!==value)element.textContent=value
+  }
+  const api={
+    stats:text=>changed('stats',text),
+    cue:text=>changed('cue',text),
+    finish(title,description){
+      show('over')
+      changed('title',title)
+      changed('description',description)
+    },
+    tone(frequency,duration,wave='triangle',delay=0,volume=.055){
+      if(!audio||muted||state!=='play')return
+      const oscillator=audio.createOscillator(),gain=audio.createGain()
+      const at=audio.currentTime+delay
+      oscillator.type=wave
+      oscillator.frequency.value=frequency
+      gain.gain.setValueAtTime(0,at)
+      gain.gain.linearRampToValueAtTime(volume,at+.008)
+      gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
+      oscillator.connect(gain).connect(audio.destination)
+      oscillator.start(at);oscillator.stop(at+duration+.01)
+    }
+  }
+  const session=game.create({scene,camera,api})
+  scene.background=null
+
+  function show(next){
+    state=next
+    keyboard.clear();pointers.clear()
+    for(const button of buttons.values())delete button.dataset.held
+    menu.hidden=next==='play'
+    controls.hidden=next!=='play'
+    $('keys').hidden=next!=='play'
+    pause.disabled=next==='ready'||next==='over'
+    pause.textContent=next==='pause'?'繼續':'暫停'
+    launch.textContent={ready:'開始遊戲',pause:'繼續遊戲',over:'再玩一次'}[next]||'開始遊戲'
+    if(next==='pause')changed('title','遊戲暫停')
+    if(next!=='play'){api.cue('');if(audio)audio.suspend().catch(()=>{})}
+  }
+  function start(){
+    if(state!=='pause'){
+      elapsed=0
+      session.reset()
+      api.stats('')
+    }
+    const Context=window.AudioContext||window.webkitAudioContext
+    if(Context){audio??=new Context();audio.resume().catch(()=>{})}
+    previous=performance.now()
+    launch.blur()
+    show('play')
+  }
+
+  function togglePause(){if(state==='play')show('pause');else if(state==='pause')start()}
+  launch.disabled=false
+  launch.onclick=start
+  pause.onclick=togglePause
+  $('mute').onclick=event=>{
+    muted=!muted
+    event.currentTarget.setAttribute('aria-pressed',String(muted))
+    event.currentTarget.textContent=muted?'開聲音':'靜音'
+  }
+
+  const primary=document.createElement('div'), actions=document.createElement('div')
+  primary.className=game.art==='courier'?'pad':game.art==='rhythm'?'cluster rhythm':'cluster'
+  actions.className='cluster'
+  controls.append(primary)
+  if(game.art!=='rhythm') controls.append(actions)
+  for(const [action,label,accessible] of game.buttons){
+    const button=document.createElement('button')
+    button.textContent=label
+    button.setAttribute('aria-label',accessible||label)
+    buttons.set(action,button)
+    const movement=['up','left','down','right'].includes(action)
+    const group=movement||game.art==='rhythm'?primary:actions
+    group.append(button)
+    button.addEventListener('pointerdown',event=>{
+      if(state!=='play'||event.button!==0)return
+      event.preventDefault()
+      button.setPointerCapture(event.pointerId)
+      pointers.set(event.pointerId,action)
+      button.dataset.held=''
+      session.press(action)
+    })
+    for(const type of ['pointerup','pointercancel','lostpointercapture']){
+      button.addEventListener(type,event=>{
+        pointers.delete(event.pointerId)
+        if(![...pointers.values()].includes(action))delete button.dataset.held
+      })
+    }
+    button.addEventListener('click',event=>{
+      if(event.detail===0&&state==='play')session.press(action)
+    })
+  }
+
+  addEventListener('keydown',event=>{
+    if(event.altKey||event.ctrlKey||event.metaKey)return
+    if(event.code==='Escape'||event.code==='KeyP'){
+      if(!event.repeat)togglePause()
+      return
+    }
+    if(state!=='play')return
+    const action=keys[event.code]
+    if(!action)return
+    event.preventDefault()
+    if(!keyboard.has(event.code)){
+      keyboard.set(event.code,action)
+      session.press(action)
+    }
+  })
+  addEventListener('keyup',event=>keyboard.delete(event.code))
+  addEventListener('blur',()=>{if(state==='play')show('pause')})
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')show('pause')})
+  function resize(){
+    renderer.setSize(innerWidth,innerHeight,false)
+    camera.aspect=innerWidth/innerHeight
+    camera.updateProjectionMatrix()
+  }
+  addEventListener('resize',resize)
+  resize()
+  show('ready')
+  renderer.setAnimationLoop(now=>{
+    const realDelta=Math.max(0,(now-previous)/1000)
+    previous=now
+    if(state==='play')elapsed+=realDelta
+    session.update(Math.min(.08,realDelta),state==='play',new Set([...keyboard.values(),...pointers.values()]),elapsed)
+    renderer.render(scene,camera)
+  })
+}

@@ -1,4 +1,4 @@
-﻿# Cinematic Arcade
+# Cinematic Arcade
 
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
@@ -26,11 +26,15 @@
 | 年代 | 代表作 | 上架狀態 |
 |---|---|---|
 | 1970 | Space Invaders | [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/starfall.html) |
-| 1980 | Pac-Man | 尚未上架 |
-| 1990 | Street Fighter II | 尚未上架 |
-| 2000 | Dance Dance Revolution EXTREME | 尚未上架 |
+| 1980 | Pac-Man | [Night Shift](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift) |
+| 1990 | Street Fighter II | [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=redline-orbit) |
+| 2000 | Dance Dance Revolution EXTREME | [Cloudline](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=cloudline) |
 
 用滑鼠、觸控或鍵盤選擇年代。Three.js 繪製時間軸，年代與遊戲入口也可在缺少 WebGL 的環境下瀏覽。
+
+- **Night Shift** · 旋轉視角、切換俯瞰與脈衝，穿過有追兵的 3D 迷宮。
+- **Redline Orbit** · 追尾視角的環形格鬥，讀招格擋、閃身再反擊。
+- **Cloudline** · 追隨滑板傾斜的鏡頭，在雲端光道打出連擊。採用即時合成的原創節拍。
 
 ## 本機開發
 
@@ -41,9 +45,10 @@ npm run build:pages
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-開啟 [本機入口](http://127.0.0.1:8000/)。入口原始碼在 [arcade/](arcade/)，遊戲原始碼在 [public/](public/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
+開啟 [本機入口](http://127.0.0.1:8000/)。入口原始碼在 [arcade/](arcade/)，Starfall 原始碼在 [public/](public/)，其他三款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
 
 遊戲的軌道站與小行星即時渲染，遙遠行星與星雲使用原創生成圖。視覺參考來自 [NASA 軌道殖民地概念](https://www.nasa.gov/image-article/retrofuturistic-nasa-space-art/)、[Cassini 的土星影像](https://science.nasa.gov/missions/cassini/cassinis-final-images/)和 [Hubble 與 Webb 的創生之柱影像](https://www.esa.int/ESA_Multimedia/Images/2022/10/Hubble_and_Webb_showcase_the_Pillars_of_Creation_Slider)。第三方授權聲明收錄於 [public/](public/)。
 
-如果你想追蹤下一款遊戲，歡迎 [在 GitHub 按 Star](https://github.com/romanticamaj/cinematic-arcade)。
+如果你想追蹤下一款遊戲，歡迎 [在 GitHub 按 Star](https://github.com/romanticamaj/cinematic-arcade)。
+
 
