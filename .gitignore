@@ -1,0 +1,7 @@
+node_modules/
+__pycache__/
+/Starfall*.html
+/*.png
+/public/flight.js
+/public/dusk.png
+/public/tower.png

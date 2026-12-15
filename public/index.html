@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Starfall · Meridian</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<canvas id="game" aria-label="Starfall. Clear the orbital formation. Press H for flight controls."></canvas>
+<div id="seat"></div><canvas id="glass"></canvas><header>
+ <div>SCORE<b id="points">000000</b></div>
+ <div class="best"><svg viewBox="0 0 24 24"><path d="M6 3h12v8l-4 4v4h4v2H6v-2h4v-4l-4-4zM6 5H2v4l4 3M18 5h4v4l-4 3"/></svg> HIGH SCORE<b id="best">000000</b></div>
+ <div class="wave">WAVE<b id="wave">01</b></div>
+ <button id="help" title="Controls (H)" aria-label="Controls">?</button><button id="view" title="Change camera (V)" aria-label="Change camera">CAM</button><button id="sound" aria-label="Mute sound" title="Sound (M)"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="m16 9 6 6m0-6-6 6"/></svg></button>
+ <button id="pause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg></button>
+ <button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+</header>
+<main>
+ <h1>STARFALL</h1>
+ <p>MERIDIAN &nbsp; / &nbsp; ORBITAL DEFENSE</p>
+ <button id="start">▶ &nbsp; LAUNCH</button>
+</main>
+<footer>
+ <aside>WASD &nbsp; THRUST &nbsp; / &nbsp; DRAG &nbsp; STEER &nbsp; / &nbsp; SHIFT &nbsp; BOOST</aside>
+ <aside>T &nbsp; TRACK &nbsp; / &nbsp; SPACE &nbsp; FIRE &nbsp; / &nbsp; H &nbsp; CONTROLS</aside>
+ <section><button data-key="KeyW">▲</button><button data-key="ShiftLeft">BOOST</button><button data-key="KeyT">LOCK</button><button data-key="Space">FIRE</button></section>
+</footer>
+<dialog>
+ <h2>Flight controls</h2>
+ <p>Break the formation. Cyan shields absorb fire from both sides. Each cleared wave restores cover, 20 hull and full boost.</p>
+ <dl>
+ <dt>W / S · A / D</dt><dd>Forward / reverse · strafe</dd>
+ <dt>Drag or arrows</dt><dd>Pitch and yaw</dd>
+ <dt>R / C · Q / E</dt><dd>Rise / dive · roll</dd>
+ <dt>Shift · X</dt><dd>Boost · brake</dd>
+ <dt>Hold Z</dt><dd>Drift through turns</dd>
+ <dt>B + A or D</dt><dd>Barrel roll dodge</dd>
+ <dt>Hold T · Space</dt><dd>Track drone · fire</dd>
+ <dt>Hold G</dt><dd>Face formation</dd>
+ <dt>V · P · M · F</dt><dd>Camera · pause · audio · fullscreen</dd>
+ </dl>
+ <button id="close">RETURN</button>
+</dialog>
+<script type="module" src="flight.js"></script>
+</html>
+

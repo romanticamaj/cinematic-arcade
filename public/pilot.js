@@ -1,0 +1,152 @@
+import * as T from 'three'
+const V=T.Vector3
+const clamp=T.MathUtils.clamp
+export function solid(p,r=0){
+  return Math.abs(p.y-160)>1000-r||Math.abs(p.x)>1350-r||Math.abs(p.z)>1600-r
+}
+export const forward=new V(0,0,-1)
+const rotation=new T.Euler(),direction=new V(),up=new V(0,1,0)
+const axis=new V(),aim=new T.Quaternion()
+export class Pilot{
+  constructor(event=()=>{}){
+    this.event=event
+    this.pos=new V(0,160,0)
+    this.vel=new V()
+    this.q=new T.Quaternion()
+    this.time=this.score=this.wave=this.cool=this.immune=this.hit=this.roll=this.dash=this.delay=0
+    this.health=this.energy=100
+    this.shots=[]
+    this.spawn()
+  }
+  spawn(){
+    this.wave++
+    this.attack=2.5
+    this.travel=0
+    this.health=Math.min(100,this.health+20)
+    this.energy=100
+    this.shots=[]
+    this.enemies=Array.from({length:28},(_,i)=>{
+      const row=Math.floor(i/7)
+      const p=new V((i%7-3)*74,160+row*64,-600-row*32)
+      return {p,base:p.clone(),i,row,hp:1}
+    })
+    this.blocks=[]
+    for(const x of [-305,-108,108,305]){
+      for(let i=-5;i<=5;i++)for(let j=0;j<4;j++){
+        if(Math.abs(i)>3+j||j>1&&Math.abs(i)<j)continue
+        this.blocks.push(new V(x+i*8,111-j*9,-365))
+      }
+    }
+  }
+  focus(){
+    const dir=forward.clone().applyQuaternion(this.q)
+    let best=-Infinity,target
+    for(const e of this.enemies){
+      const delta=e.p.clone().sub(this.pos)
+      const score=dir.dot(delta.normalize())-.0002*e.p.distanceTo(this.pos)
+      if(score>best){best=score;target=e}
+    }
+    return target
+  }
+  hurt(amount){
+    if(this.immune>0)return
+    this.health=Math.max(0,this.health-amount)
+    this.hit=1;this.immune=1.35
+    this.event('hit',this.pos)
+    if(!this.health){this.over=true;this.event('end',this.pos)}
+  }
+  step(dt,input){
+    if(this.over)return
+    const {pos,vel,q}=this
+    this.time+=dt
+    this.hit=Math.max(0,this.hit-dt*2)
+    this.immune-=dt;this.cool-=dt;this.dash-=dt
+    const active=input.boost&&this.energy>0&&!this.exhausted
+    this.boost=!!active
+    this.energy=clamp(this.energy+dt*(active?-30:15),0,100)
+    if(!this.energy)this.exhausted=true
+    if(this.energy>18)this.exhausted=false
+    if(input.flip&&this.dash<=0){
+      this.dash=1.2;this.roll=Math.PI*2
+      vel.addScaledVector(axis.set(input.side<0?-1:1,0,0).applyQuaternion(q),130)
+      this.event('dash',pos)
+    }
+    if((input.center||input.track)&&this.enemies.length){
+      const target=input.center?{p:new V(0,240,-650+this.travel)}:this.focus()
+      aim.setFromRotationMatrix(new T.Matrix4().lookAt(pos,target.p,up))
+      q.rotateTowards(aim,dt*2.8)
+    }else{
+      const spin=Math.min(dt*10,this.roll)
+      this.roll-=spin
+      rotation.set((input.pitch||0)*dt*1.65,-(input.yaw||0)*dt*1.9,(input.roll||0)*dt*2.4-spin,'YXZ')
+      q.multiply(aim.setFromEuler(rotation)).normalize()
+    }
+    const speed=active?340:128
+    direction.set(input.side||0,input.lift||0,active?-1:-(input.thrust||0)).clampLength(0,1).applyQuaternion(q)
+    if(input.drift&&!input.brake)vel.addScaledVector(direction,dt*230).clampLength(0,speed)
+    else vel.lerp(direction.multiplyScalar(input.brake?0:speed),1-Math.exp(-dt*(input.brake?10:3.3)))
+    const next=pos.clone().addScaledVector(vel,dt)
+    if(solid(next,4)){
+      vel.multiplyScalar(-.65)
+      this.hurt(18)
+      if(this.over)return
+    }else pos.copy(next)
+    const rate=1+Math.min(1.7,this.wave*.09)+(28-this.enemies.length)*.045
+    this.travel+=dt*rate*4
+    for(const e of this.enemies){
+      e.p.copy(e.base)
+      e.p.x+=Math.sin(this.travel*.095)*72
+      e.p.y+=Math.sin(this.time*1.7+e.row)*3
+      e.p.z+=Math.min(720,this.travel)
+    }
+    if(input.fire&&this.cool<=0){
+      this.cool=.115
+      const dir=forward.clone().applyQuaternion(q)
+      const e=this.focus()
+      if(e){
+        const toward=e.p.clone().sub(pos).normalize()
+        if(toward.dot(dir)>.994){
+          const lead=Math.min(.9,e.p.distanceTo(pos)/940)
+          const x=e.base.x+Math.sin((this.travel+lead*rate*4)*.095)*72
+          dir.copy(e.p).setX(x).sub(pos).normalize()
+        }
+      }
+      this.shots.push({p:pos.clone().addScaledVector(up.clone().applyQuaternion(q),-1.8),v:dir.multiplyScalar(940),life:3,friend:true})
+      this.event('fire',pos)
+    }
+    if(this.enemies.length&&(this.attack-=dt)<=0){
+      this.attack=Math.max(.75,2.4-this.wave*.14)
+      const p=this.enemies[Math.floor(Math.random()*this.enemies.length)].p
+      this.shots.push({p:p.clone(),v:pos.clone().sub(p).normalize().multiplyScalar(185),life:9})
+    }
+    this.shots=this.shots.filter(s=>{
+      s.p.addScaledVector(s.v,dt)
+      if((s.life-=dt)<0||solid(s.p))return false
+      if(Math.abs(s.p.z+365)<8){
+        const block=this.blocks.find(b=>b.distanceToSquared(s.p)<100)
+        if(block){
+          this.blocks=this.blocks.filter(b=>b.distanceToSquared(block)>145)
+          this.event('chip',block)
+          return false
+        }
+      }
+      if(!s.friend){
+        if(s.p.distanceTo(pos)<10){this.hurt(12);return false}
+      }else{
+        const e=this.enemies.find(o=>o.p.distanceTo(s.p)<15)
+        if(e){
+          if(--e.hp===0){
+            this.enemies.splice(this.enemies.indexOf(e),1)
+            this.score+=100+e.row*50;this.event('kill',e.p)
+            if(!this.enemies.length)this.delay=2.5
+          }else this.event('chip',e.p)
+          return false
+        }
+      }
+      return true
+    })
+    if(!this.enemies.length&&(this.delay-=dt)<=0)this.spawn()
+  }
+}
+
+

@@ -1,0 +1,12 @@
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
+import { buildSync } from 'esbuild'
+import './build.js'
+
+mkdirSync('docs', { recursive: true })
+for (const name of ['index.html', 'arcade.css']) copyFileSync('arcade/' + name, 'docs/' + name)
+for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENSE.txt', 'three-LICENSE.txt']) {
+  copyFileSync('public/' + name, 'docs/' + name)
+}
+copyFileSync('Starfall.html', 'docs/starfall.html')
+writeFileSync('docs/.nojekyll', '')
+buildSync({ entryPoints: ['arcade/timeline.js'], bundle: true, minify: true, outfile: 'docs/arcade.js' })
