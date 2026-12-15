@@ -1,3 +1,4 @@
+import {artifact} from '../arcade/artifact.js'
 import {T} from './stage.js'
 import {android} from './android.js'
 import {fit} from './models.js'
@@ -7,7 +8,12 @@ const cast=[
   ['Vex','紅眼蜂','封鎖區截擊者','mica',0xff3348,.06,.39],
   ['Tide','藍隼','以速度破防','tide',0x477aff,1.03,.13],
   ['Kiln','赤角','靠重擊壓制','tide',0xf44529,1.03,.12],
-  ['Lyra','星羽','循節拍飛行','lyra',0xde54ff,.41,.75]
+  ['Lyra','星羽','循節拍飛行','lyra',0xde54ff,.41,.75],
+  ['Baton','音叉','球場共振器','echo',0x42ffcf,.22,.48],
+  ['Mantis','螳螂','慣性採礦艇','drift',0x6797ff,.26,.68],
+  ['Pip','小潮','送燈水獺','tideway',0x3ff9a9,.66,.24],
+  ['Comet','彗星','母帶運輸車','sunward',0xff5815,.34,.44],
+  ['Sage','苔芽','晶簇園丁','bloom',0xdf9bff,.59,.24]
 ]
 
 export function gallery(renderer,gameScene,theme){
@@ -19,7 +25,7 @@ export function gallery(renderer,gameScene,theme){
   const key=new T.DirectionalLight(0xffead3,2.6),rim=new T.DirectionalLight(0xffffff,5)
   key.position.set(-3,4,4);rim.position.set(3,2,-4)
   scene.add(key,rim,new T.HemisphereLight(0xd4e6ff,0x594b67,1.6))
-  let current={courier:0,orbit:2,rhythm:4}[theme],subject,yaw,tilt,zoom
+  let current={courier:0,orbit:2,rhythm:4,echo:5,prism:5,drift:6,tideway:7,sunward:8,bloom:9}[theme]??0,subject,yaw,tilt,zoom
   const backdrop=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
     depthTest:false,depthWrite:false,
     uniforms:{accent:{value:rim.color},aspect:{value:1}},
@@ -48,6 +54,7 @@ export function gallery(renderer,gameScene,theme){
     if(!models.has(name)){
       let body
       if(name==='Tide'||name==='Kiln')body=android(scene,name==='Kiln')
+      else if(current>=5)body=artifact(scene,name)
       else{
         body=new T.Group()
         scene.add(body)
@@ -66,8 +73,9 @@ export function gallery(renderer,gameScene,theme){
     rim.color.setHex(color)
     panel.style.setProperty('--glow','#'+rim.color.getHexString())
     byId('callsign').textContent=name.toUpperCase()
-    byId('identity').textContent='0'+(current+1)+' / 05　'+alias+'　·　'+role
-    byId('sheet').href=reference+'.png'
+    byId('identity').textContent=String(current+1).padStart(2,'0')+' / 10　'+alias+'　·　'+role
+    byId('sheet').href=reference+(current>=5?'.jpg':'.png')
+    byId('sheet').textContent=current>=5?'查看遊戲實景 ↗':'查看角色設定圖 ↗'
   }
   byId('prevCast').onclick=()=>select(current-1)
   byId('nextCast').onclick=()=>select(current+1)
@@ -116,8 +124,8 @@ export function gallery(renderer,gameScene,theme){
       camera.aspect=innerWidth/innerHeight
       backdrop.material.uniforms.aspect.value=camera.aspect
       const portrait=camera.aspect<1
-      const radius=[.71,.74,1.25,1.22,1.94][current]
-      const width=[.59,.72,.79,.79,1.65][current]
+      const radius=[.71,.74,1.25,1.22,1.94,1.25,.96,.86,1.45,.81][current]
+      const width=[.59,.72,.79,.79,1.65,1.26,.84,.64,1.49,.59][current]
       const distance=Math.max(radius*(portrait?5.1:4.2),width*3.5/camera.aspect)*zoom
       camera.position.setFromSphericalCoords(distance,Math.PI/2-tilt,yaw)
       camera.position.y+=height

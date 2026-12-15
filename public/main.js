@@ -1,3 +1,6 @@
+import {journey} from '../arcade/archive.js'
+import {score} from '../arcade/audio.js'
+const lesson=journey('starfall'),music=score('starfall')
 import {Vector3} from 'three'
 import {Pilot} from './pilot.js'
 import {World} from './world.js'
@@ -40,13 +43,14 @@ function menu(next){
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
   $('#pause path').setAttribute('d',next==='pause'?'M7 5L18 12L7 19Z':'M8 4v16M16 4v16')
   if(next==='play')return
+  lesson.hide()
   if(hum)hum.gain.setTargetAtTime(0,audio.currentTime,.05)
   $('h1').textContent={pause:'PAUSED',over:'HULL LOST',ready:'STARFALL'}[next]
   $('#start').textContent='▶  '+({pause:'RESUME',over:'RELAUNCH',ready:'LAUNCH'}[next])
 }
 function start(){
   sound()
-  if(state==='over'){game=new Pilot(effect);world.debris=[];bank=0}
+  if(state==='over'){music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=0}
   document.activeElement.blur();menu('play');tone(250,900,.4)
 }
 $('#start').onclick=start
@@ -132,6 +136,7 @@ function hud(){
   if(state==='pause'||state==='over'){g.fillStyle='#06121eb0';g.fillRect(0,0,w,h)}
   const target=game.focus()
   if(state==='play'){
+    if(game.streak>0)text('CHAIN '+game.streak+'   /   '+(game.streak%3===0?'REPAIRED':game.window.toFixed(1)+'s'),mid,h*.21,amber)
     if(target){
       const v=target.p.clone().project(cam)
       const x=mid+v.x*mid,y=cy-v.y*cy
@@ -191,8 +196,10 @@ function frame(now){
     while(acc>=1/120){
       game.step(1/120,input);flip=input.flip=false;acc-=1/120
     }
+    if(game.wave>1||game.enemies.length<=26)lesson.unlock()
     bank+=((input.side*.55+input.yaw)-bank)*(1-Math.exp(-dt*5))
     if(audio&&state==='play'){
+      music.tick(audio,mix,game.time,1-game.enemies.length/28)
       engine.frequency.setTargetAtTime(43+game.vel.length()*.35,audio.currentTime,.08)
       hum.gain.setTargetAtTime(.04+game.vel.length()*.00024,audio.currentTime,.07)
     }

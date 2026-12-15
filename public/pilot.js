@@ -14,6 +14,7 @@ export class Pilot{
     this.vel=new V()
     this.q=new T.Quaternion()
     this.time=this.score=this.wave=this.cool=this.immune=this.hit=this.roll=this.dash=this.delay=0
+    this.streak=this.window=0
     this.health=this.energy=100
     this.shots=[]
     this.spawn()
@@ -51,6 +52,7 @@ export class Pilot{
   hurt(amount){
     if(this.immune>0)return
     this.health=Math.max(0,this.health-amount)
+    this.streak=this.window=0
     this.hit=1;this.immune=1.35
     this.event('hit',this.pos)
     if(!this.health){this.over=true;this.event('end',this.pos)}
@@ -59,6 +61,8 @@ export class Pilot{
     if(this.over)return
     const {pos,vel,q}=this
     this.time+=dt
+    this.window-=dt
+    if(this.window<=0)this.streak=0
     this.hit=Math.max(0,this.hit-dt*2)
     this.immune-=dt;this.cool-=dt;this.dash-=dt
     const active=input.boost&&this.energy>0&&!this.exhausted
@@ -137,6 +141,11 @@ export class Pilot{
         if(e){
           if(--e.hp===0){
             this.enemies.splice(this.enemies.indexOf(e),1)
+            this.streak++;this.window=3
+            if(this.streak%3===0){
+              this.energy=Math.min(100,this.energy+24)
+              this.health=Math.min(100,this.health+6)
+            }
             this.score+=100+e.row*50;this.event('kill',e.p)
             if(!this.enemies.length)this.delay=2.5
           }else this.event('chip',e.p)

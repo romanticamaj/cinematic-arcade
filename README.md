@@ -3,11 +3,42 @@
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
 
-沿著遊戲史的時間軸，玩以即時 3D 重新演繹的街機遊戲。
+**聲軌車站**　1972 – 2002　/　Ten original browser games, one playable history of arcade sound.
 
-![Starfall Meridian 駕駛艙與軌道戰場](docs/starfall-preview.webp)
+![聲軌車站首頁，旋轉機台與時間軸](art/Station.jpg)
 
-## 第一款遊戲 · Starfall Meridian
+**[進入車站](https://romanticamaj.github.io/cinematic-arcade/)　·　[看 1 分 50 秒街機史](https://romanticamaj.github.io/cinematic-arcade/#film)　·　[閱讀設計筆記](https://romanticamaj.github.io/cinematic-arcade/#history)**
+
+末班車開走了，十台機台同時失聲。你是今晚的修復師。從一次拍緣回球開始，試著用慣性追上礦芯、在夕陽下切換電台，最後跟著音樂飛過雲海。每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
+
+## 十站，十種玩法
+
+年份依照參考作品的街機版本。點左邊讀原作歷史，點右邊玩我們的原創 3D 遊戲。支援鍵盤和手機觸控，遊玩需要 WebGL 2。
+
+| 年份 | 歷史參考 | 直接開玩 | 第一個任務 |
+|---|---|---|---|
+| 1972 | [Pong](https://en.wikipedia.org/wiki/Pong) | [Echo Rally · 波形球場](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=echo) | 用拍緣接一次球 |
+| 1976 | [Breakout](https://en.wikipedia.org/wiki/Breakout_(video_game)) | [Prism Vault · 稜鏡金庫](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=prism) | 打碎三片稜鏡 |
+| 1978 | [Space Invaders](https://en.wikipedia.org/wiki/Space_Invaders) | [Starfall Meridian · 子午線防衛](https://romanticamaj.github.io/cinematic-arcade/starfall.html) | 擊退兩艘敵艦 |
+| 1979 | [Asteroids](https://en.wikipedia.org/wiki/Asteroids_(video_game)) | [Drift Foundry · 失重鑄場](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=drift) | 擊裂一顆隕石 |
+| 1980 | [Pac-Man](https://en.wikipedia.org/wiki/Pac-Man) | [Night Shift · 夜班信差](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift) | 收下一枚資料核心 |
+| 1981 | [Frogger](https://en.wikipedia.org/wiki/Frogger) | [Tideway · 潮汐渡口](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=tideway) | 登上第一艘浮台 |
+| 1986 | [Out Run](https://en.wikipedia.org/wiki/Out_Run) | [Sunward · 日落公路](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward) | 通過首個分岔 |
+| 1990 | [Columns](https://en.wikipedia.org/wiki/Columns_(video_game)) | [Mineral Bloom · 礦石溫室](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=bloom) | 開出第一簇晶花 |
+| 1991 | [Street Fighter II](https://en.wikipedia.org/wiki/Street_Fighter_II) | [Redline Orbit · 赤環擂台](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=redline-orbit) | 成功格擋一次直拳 |
+| 2002 | [Dance Dance Revolution Extreme](https://en.wikipedia.org/wiki/Dance_Dance_Revolution_Extreme) | [Cloudline · 雲海終章](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=cloudline) | 連續命中三個音符 |
+
+| 旋球穿環 | 切換電台 | 完美格擋 |
+|---|---|---|
+| ![波形球場](arcade/echo.jpg) | ![日落公路](arcade/sunward.jpg) | ![赤環擂台](arcade/redline-orbit.jpg) |
+
+## 從一聲短音到整首歌
+
+序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。首頁可試聽每站的原創音色，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲的實機錄製與繁中字幕，每章十秒。
+
+在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個調頻合成電台之間切換。到了雲海終章，音樂本身成為判定時鐘。音樂由 Web Audio 即時合成，重現年代手法，未使用原作錄音、旋律或 ROM。
+
+## 駕駛艙操作 · Starfall Meridian
 
 靈感來自 1970 年代的街機編隊射擊。四排敵艦逐步逼近，雙方火力都會打穿護盾。清掉一波就能恢復掩體、回充推進能量，再迎戰下一波。
 
@@ -21,26 +52,9 @@
 
 手機版支援直向與橫向遊玩。用左側類比搖桿瞄準，右手按住 FIRE 射擊或 BOOST 加速。點 LOCK 鎖定，推動搖桿即可接管瞄準。點 ROLL 可側滾閃避。遊戲需要支援 WebGL 2 的瀏覽器。
 
-## 年代時間軸
-
-| 年代 | 代表作 | 上架狀態 |
-|---|---|---|
-| 1970 | Space Invaders | [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/starfall.html) |
-| 1980 | Pac-Man | [Night Shift](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift) |
-| 1990 | Street Fighter II | [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=redline-orbit) |
-| 2000 | Dance Dance Revolution EXTREME | [Cloudline](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=cloudline) |
-
-用滑鼠、觸控或鍵盤選擇年代。Three.js 繪製時間軸，年代與遊戲入口也可在缺少 WebGL 的環境下瀏覽。
-
-- **Night Shift** · 一台追兵跟蹤你，另一台預判路線。朝單層牆按 Shift 翻越，空白鍵放脈衝後可撞回追兵。6 秒內收下一枚核心可累積至 5 倍。
-- **Redline Orbit** · 紅色直拳按 K 格擋，琥珀重擊按 L 閃身。趁破綻按 J 連打。成功反制兩次後，按空白鍵超載，可中斷對手的蓄力。
-- **Cloudline** · D、F、J 控制三條光道。長尾音符按住至尾端，連擊每 8 下提升一級，最高 4 倍。打錯拍會斷連並扣 50 分。三款遊戲都會在此瀏覽器記錄個人最高分。
-
-拖曳畫面改變鏡頭角度，雙指或滑鼠滾輪調整距離，雙擊回到預設視角。手機上以左手搖桿移動無人機或繞場，右手觸控出招。Cloudline 使用三個獨立的節奏鍵。
-
 ### 角色圖鑑
 
-在遊戲開始或暫停畫面點「角色圖鑑」，拖曳旋轉角色、雙指或滾輪縮放。用左右鍵切換，按「查看角色設定圖」打開原始設計稿。
+在遊戲開始或暫停畫面點「角色圖鑑」，拖曳旋轉角色、雙指或滾輪縮放。用左右鍵切換，查看角色設定或對應遊戲畫面。
 
 | [Night Shift](games/mica.png) | [Redline Orbit](games/tide.png) | [Cloudline](games/lyra.png) |
 |---|---|---|
@@ -48,6 +62,10 @@
 | 鈴狐 MICA 和緊追不放的紅眼蜂 VEX | 藍隼 TIDE 的羽冠對上赤角 KILN 的雙角 | 星羽 LYRA 用眼斑和金冠呼應節拍 |
 
 ### Blender 模型
+
+[聲軌車站 Blender 原檔](art/Terminal.blend) · [網頁版 GLB](arcade/terminal.glb) · [建模腳本](art/terminal.py)
+
+這組模型包含車站機台、場景道具與五個新主角。圖鑑裡可以近看音叉、螳螂採礦艇、送燈水獺小潮、彗星跑車和晶簇園丁苔芽。用相同 bpy 環境執行 `python art/terminal.py` 可重建這組模型。
 
 ![Blender Cycles 工作室渲染，展示無人機、飛艇與機甲零件](art/Studio.png)
 
@@ -74,10 +92,16 @@ npm run build:pages
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-開啟 [本機入口](http://127.0.0.1:8000/)。入口原始碼在 [arcade/](arcade/)，Starfall 原始碼在 [public/](public/)，其他三款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
+開啟 [本機入口](http://127.0.0.1:8000/)。入口原始碼在 [arcade/](arcade/)，Starfall 原始碼在 [public/](public/)，其他九款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
+
+### 測試與影片製作
+
+安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。Node 測試也會模擬六款新遊戲的通關路徑。
+
+`python capture.py` 會更新機台螢幕截圖，之後重新執行網頁建置。重製短片需要 FFmpeg、繁中文字型和正在執行的本機網站。執行 `python film/render.py` 將畫面與離線合成的音軌輸出至 docs/history.mp4。一般網頁建置直接保留已提交的影片。
+
+### 圖像與授權
 
 遊戲的軌道站與小行星即時渲染，遙遠行星與星雲使用原創生成圖。視覺參考來自 [NASA 軌道殖民地概念](https://www.nasa.gov/image-article/retrofuturistic-nasa-space-art/)、[Cassini 的土星影像](https://science.nasa.gov/missions/cassini/cassinis-final-images/)和 [Hubble 與 Webb 的創生之柱影像](https://www.esa.int/ESA_Multimedia/Images/2022/10/Hubble_and_Webb_showcase_the_Pillars_of_Creation_Slider)。第三方授權聲明收錄於 [public/](public/)。
 
 如果你想追蹤下一款遊戲，歡迎 [在 GitHub 按 Star](https://github.com/romanticamaj/cinematic-arcade)。
-
-

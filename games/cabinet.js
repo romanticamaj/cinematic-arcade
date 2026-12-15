@@ -4,7 +4,17 @@ import {courier} from './courier.js'
 import {orbit} from './redline.js'
 import {rhythm} from './cloudline.js'
 
+import {archive,journey} from '../arcade/archive.js'
+import {score} from '../arcade/audio.js'
+import {echo,prism} from './court.js'
+import {drift} from './drift.js'
+import {tideway} from './tideway.js'
+import {sunward} from './sunward.js'
+import {bloom} from './bloom.js'
+import {directions} from './terminal.js'
+
 const config = new Map([
+ ...[echo,prism,drift,tideway,sunward,bloom].map(game=>[game.art,{game,keys:directions}]),
  ['night-shift', {game:courier, keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyQ:'turn',KeyV:'map',Space:'pulse',ShiftLeft:'vault',ShiftRight:'vault'}}],
  ['redline-orbit', {game:orbit, keys:{KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',KeyJ:'hit',KeyK:'parry',KeyL:'dodge',Space:'burst'}}],
  ['cloudline', {game:rhythm, keys:{KeyD:'lane0',KeyF:'lane1',KeyJ:'lane2',ArrowLeft:'lane0',ArrowDown:'lane1',ArrowRight:'lane2'}}]
@@ -29,7 +39,15 @@ function cabinet({game,keys}) {
   document.title=game.title+' | Cinematic Arcade'
   document.body.dataset.art=game.art
   document.documentElement.style.setProperty('--accent',game.theme)
-  $('era').textContent=game.era
+  const id=new URLSearchParams(location.search).get('game')
+  const chapter=archive.find(e=>e.id===id)
+  const lesson=journey(id),music=score(game.art)
+  $('era').textContent=chapter.year+' · '+chapter.reference+'　/　'+chapter.genre
+  $('task').textContent='✦ '+chapter.goal
+  $('read').href='./#'+id+'-history'
+  $('next').href='./#'+archive[(archive.indexOf(chapter)+1)%archive.length].id
+  document.querySelector('header a').href='./#'+id
+  if(game.art===id)document.body.style.setProperty('--cover','url('+id+'.jpg)')
   $('title').textContent=game.title
   $('description').textContent=game.description
   $('guide').textContent=game.guide+' 拖曳環視，雙指或滾輪縮放，雙擊復位。'
@@ -43,7 +61,7 @@ function cabinet({game,keys}) {
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
   const keyboard=new Map(), pointers=new Map(), buttons=new Map()
-  let state='ready',audio,muted=false,elapsed=0,previous=performance.now()
+  let state='ready',audio,bus,muted=false,elapsed=0,previous=performance.now()
 
   function changed(id,value) {
     const element=$(id)
@@ -53,6 +71,7 @@ function cabinet({game,keys}) {
   let record=0
   try{record=Number(localStorage.getItem(recordKey))||0}catch{}
   const api={
+    learn:()=>lesson.unlock(),
     stats:text=>changed('stats',text),
     cue:text=>changed('cue',text),
     finish(title,description,score){
@@ -75,7 +94,7 @@ function cabinet({game,keys}) {
       gain.gain.setValueAtTime(0,at)
       gain.gain.linearRampToValueAtTime(volume,at+.008)
       gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
-      oscillator.connect(gain).connect(audio.destination)
+      oscillator.connect(gain).connect(bus)
       oscillator.start(at);oscillator.stop(at+duration+.01)
     }
   }
@@ -112,7 +131,7 @@ function cabinet({game,keys}) {
       return
     }
     view.yaw+=(event.clientX-drag.x)/innerWidth*3
-    if(game.art==='rhythm')view.yaw=T.MathUtils.clamp(view.yaw,-.55,.55)
+    if(!['orbit','courier'].includes(game.art))view.yaw=T.MathUtils.clamp(view.yaw,-.42,.42)
     view.pitch=T.MathUtils.clamp(view.pitch+(event.clientY-drag.y)/innerHeight,-.35,.48)
     drag.x=event.clientX;drag.y=event.clientY
   }
@@ -134,17 +153,22 @@ function cabinet({game,keys}) {
     pause.textContent=next==='pause'?'繼續':'暫停'
     launch.textContent={ready:'開始遊戲',pause:'繼續遊戲',over:'再玩一次'}[next]||'開始遊戲'
     if(next==='pause')changed('title','遊戲暫停')
-    if(next!=='play'){api.cue('');if(audio)audio.suspend().catch(()=>{})}
+    if(next!=='play'){lesson.hide();api.cue('');if(audio)audio.suspend().catch(()=>{})}
   }
   function start(){
     if(state!=='pause'){
       elapsed=0
       Object.assign(view,{yaw:0,pitch:0,zoom:1})
       session.reset()
+      music.reset();lesson.reset()
       api.stats('')
     }
     const Context=window.AudioContext||window.webkitAudioContext
-    if(Context){audio??=new Context();audio.resume().catch(()=>{})}
+    if(Context){
+      if(!audio){audio=new Context();bus=audio.createGain();bus.connect(audio.destination)}
+      bus.gain.value=muted?0:1
+      audio.resume().catch(()=>{})
+    }
     previous=performance.now()
     launch.blur()
     show('play')
@@ -156,12 +180,13 @@ function cabinet({game,keys}) {
   pause.onclick=togglePause
   $('mute').onclick=event=>{
     muted=!muted
+    if(bus)bus.gain.value=muted?0:1
     event.currentTarget.setAttribute('aria-pressed',String(muted))
     event.currentTarget.textContent=muted?'開聲音':'靜音'
   }
 
   const primary=document.createElement('div'), actions=document.createElement('div')
-  primary.className=game.art==='courier'?'pad':game.art==='rhythm'?'cluster rhythm':'cluster'
+  primary.className=game.art==='courier'||game.art==='tideway'?'pad':game.art==='rhythm'?'cluster rhythm':'cluster'
   actions.className='cluster'
   controls.append(primary)
   if(game.art!=='rhythm') controls.append(actions)
@@ -170,7 +195,7 @@ function cabinet({game,keys}) {
     button.textContent=label
     button.setAttribute('aria-label',accessible||label)
     buttons.set(action,button)
-    const movement=['up','left','down','right'].includes(action)
+    const movement=(game.art==='tideway'?['up','left','down','right']:['left','right']).includes(action)
     const group=movement||game.art==='rhythm'?primary:actions
     group.append(button)
     button.addEventListener('pointerdown',event=>{
@@ -192,7 +217,7 @@ function cabinet({game,keys}) {
     })
   }
 
-  if(game.art!=='rhythm'){
+  if(game.art!=='rhythm'&&!game.step){
     const stick=document.createElement('div')
     stick.className='stick'
     stick.innerHTML='<span></span>'
@@ -203,7 +228,7 @@ function cabinet({game,keys}) {
       if(owner!==event.pointerId)return
       const rect=stick.getBoundingClientRect()
       const x=event.clientX-rect.left-rect.width/2
-      const y=game.art==='orbit'?0:event.clientY-rect.top-rect.height/2
+      const y=game.art!=='courier'?0:event.clientY-rect.top-rect.height/2
       const length=Math.hypot(x,y),scale=Math.min(1,34/length)
       knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
       if(length<9){session.throttle=1;pointers.delete(owner);return}
@@ -267,6 +292,7 @@ function cabinet({game,keys}) {
     elapsed+=realDelta
     session.yaw=view.yaw
     session.update(Math.min(.08,realDelta),true,new Set([...keyboard.values(),...pointers.values()]),elapsed)
+    music.tick(audio,bus,elapsed-(game.art==='rhythm'?3:0),session.intensity)
     const pivot=session.pivot
     if(pivot){
       const offset=camera.position.clone().sub(pivot)

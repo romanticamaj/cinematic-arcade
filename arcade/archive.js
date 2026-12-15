@@ -1,0 +1,73 @@
+const entries=[
+ [1972,'Pong','echo','Echo Rally','波形球場','#83ffe0','旋球對決',
+ '把失落的第一聲「嗶」送回軌道站。移動球拍切出斜線，讓回球穿過漂浮的金環。',
+ '一塊球拍，八種角度','Atari 的 Allan Alcorn 把球拍分成八段，邊緣的反射角與中間不同。回合愈久球速愈快，初學者能立刻上手，高手則能瞄準空隙。',
+ 'Alcorn 從同步訊號產生器找到不同音高。這一站把配樂留白，用短方波分辨碰壁、接球和得分。','用拍緣接一次球','試過拍緣後，再用正中間接球。改變落點就能控制對手跑動。','Pong'],
+ [1976,'Breakout','prism','Prism Vault','稜鏡金庫','#ffd37d','折射拆解',
+ '失效的光柵封住金庫。先拆掉外層護片，讓光球鑽進稜鏡背面，再釋放共振。',
+ '從對手變成關卡','設計團隊沿用 Pong 的回球動作，把另一位玩家換成可拆除的牆。原機以彩色透明片覆在黑白螢幕上，讓每層磚塊看來有不同顏色。',
+ '這一站沿用早期街機的事件音。不同層擊破時發出不同音高，連續反彈時由玩家的路線排出旋律。','打碎三片稜鏡','牆上的洞也是通道。把球送到背面，同一次回球就可能拆掉整排。','Breakout_(video_game)'],
+ [1978,'Space Invaders','starfall','Starfall Meridian','子午線防衛','#b4cbff','駕駛艙射擊',
+ '駕駛巡防艇穿過軌道碎片，阻止四排入侵艦隊逼近。三秒內接續擊退敵艦，每三連可維修船體。',
+ '當倒數變成音樂','西角友宏把固定的磚牆換成會下壓的隊列。敵人減少時速度上升，最後幾個目標反而讓人最緊張。',
+ '原作低音用四個音反覆進行，速度跟著敵陣改變。聽這一站的原創四拍訊號，數量減少時拍距一起縮短。','擊退兩艘敵艦','聽低音之間的空白。敵艦越少，聽到的節奏越密。','Space_Invaders'],
+ [1979,'Asteroids','drift','Drift Foundry','失重鑄場','#98dbff','慣性採礦',
+ '駕駛螳螂採礦艇，切開隕石後回收金色礦芯。過度推進會把你送進剛打散的碎片。',
+ '鬆開手，船還在走','Atari 用向量顯示器畫出線框太空。轉向和推力彼此獨立，越過邊界又會從另一側出現，身後也可能是下一個碰撞點。',
+ '原機以硬體電路製造音效，像心跳的節奏逐步加速。這一站以雙音脈搏提示壓力，採礦時另有短促的高頻回音。','擊裂一顆隕石','大塊裂成兩顆更快的碎石。先改變自己的速度，再開採下一顆。','Asteroids_(video_game)'],
+ [1980,'Pac-Man','night-shift','Night Shift','夜班信差','#83ffcd','迷宮追逐',
+ '鈴狐 MICA 要把七枚記憶核心送到出口。紅眼蜂一隻尾隨，一隻抄近路，留住脈衝就能反追。',
+ '追兵也有性格','岩谷徹團隊讓迷宮裡的追兵各有偏好。當玩家可以預測不同敵人的動向，轉角就成了設局的工具。',
+ '甲斐敏夫設計聲響，岩谷曾用嘴模擬吃東西的效果。此處用交替短音刻畫移動，脈衝發動時改變音區。','收下一枚資料核心','看小地圖上的兩個紅點。尾隨者追當下位置，截擊者瞄準前方。','Pac-Man'],
+ [1981,'Frogger','tideway','Tideway','潮汐渡口','#a3f997','跳躍運輸',
+ '帶著水獺 PIP 穿過港區，把三盞燈送回對岸。躲避貨車、搭浮台過河，必要時凍結潮汐。',
+ '相同移動，規則翻轉','Konami 先讓玩家避開移動車輛，再要求玩家主動跳上移動平台。前後兩段只換了接觸規則，操作的意義就反過來。',
+ '原作依照行動切換多首短曲。此處用三聲部晶片式編曲，跨過堤岸時，方波主旋律會換成水上樂句。','登上第一艘浮台','現在要追著移動物走。聽聽河面的旋律和馬路有什麼不同。','Frogger'],
+ [1986,'Out Run','sunward','Sunward','日落公路','#ffac84','分岔競速',
+ '沿著落日運送母帶，左右分流決定下一區的風險。貼車超越可補充渦輪，換台也會改變旅途氣氛。',
+ '終點可以不一樣','鈴木裕團隊讓玩家在檢查點附近選路，原作設有五個終點。路線選擇也成了難度選擇，限時壓力之外多了旅行感。',
+ '川口博史把拉丁與加勒比海音樂的風味帶進可選電台。本作以調頻合成的電鋼琴、切分低音與自製鼓聲提供兩個頻道。','通過首個分岔','左右出口改變後段車流。下次試另一側，也可以換台比較切分音。','Out_Run'],
+ [1990,'Columns','bloom','Mineral Bloom','礦石溫室','#e6b4ff','重力連鎖',
+ '在低重力溫室培養晶簇。翻轉雙生晶種、讓同色的三枚相連，預留落差引發第二次開花。',
+ '掉落也能解題','Jay Geertsen 於 1989 年分享配對遊戲，世嘉於 1990 年推出街機版。原作用直列三顆寶石交換順序，消除後的空位還會讓新組合落下。',
+ '家用 Mega Drive 版由Tokuhiko Uwabo作曲。這一站另寫了調頻鐘琴和分解和弦，利用連鎖次數逐層升高和聲。','開出第一簇晶花','消除後再落下的晶體也能成組。故意留下一格空隙，就有機會連鎖。','Columns_(video_game)'],
+ [1991,'Street Fighter II','redline-orbit','Redline Orbit','赤環擂台','#ff8875','讀招格鬥',
+ '藍隼 TIDE 挑戰赤角 KILN。觀察直拳和重擊的前搖，決定格擋或閃身，再把破綻變成連擊。',
+ '在硬直裡找到節奏','多名可操作角色讓同一場比賽有了不同對局。設計團隊在測試時發現攻擊可以接續，這種時機掌握成了連段的基礎。',
+ '下村陽子負責大多數曲目，阿部功也參與作曲。此處以調頻合成的銅管與打擊節奏對答，分開兩名對手的動機。','成功格擋一次直拳','反擊窗口只開一小段時間。比起一直按，觀察恢復動作更容易接續。','Street_Fighter_II'],
+ [2002,'Dance Dance Revolution Extreme','cloudline','Cloudline','雲海終章','#ffd0ed','節奏飛行',
+ '讓星羽 LYRA 沿著光軌演奏最後的樂章。長尾音符按到末端，讓王冠隨連擊加速。',
+ '把配樂變成規則','1998 年初代讓腳步對上箭頭抵達的瞬間。2002 年日本街機版 Extreme 收錄約 240 首曲目，包含其他音樂遊戲的作品，還提供連續挑戰。',
+ '當音樂本身是關卡，鼓點、判定與畫面就要共用時間基準。本作將自製鼓組取樣、合成低音與三軌譜面鎖在每分鐘 112 拍。','連續命中三個音符','你剛剛把聲音當成了時鐘。從球拍的一聲嗶到用整首歌判定，旅程回到你的手上。','Dance_Dance_Revolution_Extreme']
+]
+export const archive=entries.map(([year,reference,id,title,name,color,genre,story,headline,design,sound,goal,insight,wiki],i)=>({
+ year,reference,id,title,name,color,genre,story,headline,design,sound,goal,insight,
+ source:'https://en.wikipedia.org/wiki/'+wiki,number:String(i+1).padStart(2,'0'),
+ href:id==='starfall'?'starfall.html':'cabinet.html?game='+id
+}))
+export const musicSource='https://en.wikipedia.org/wiki/Video_game_music'
+export const prologue='https://www.bnl.gov/about/history/firstvideo.php'
+export function recovered(id){
+ try{return localStorage.getItem('echo.'+id)==='1'}catch{return false}
+}
+export function journey(id){
+ const entry=archive.find(x=>x.id===id)
+ const banner=document.createElement('div')
+ banner.hidden=true
+ banner.className='lesson'
+ banner.setAttribute('role','status')
+ document.body.append(banner)
+ let done=false,timeout
+ return {
+  reset(){done=false;this.hide()},
+  hide(){clearTimeout(timeout);banner.hidden=true},
+  unlock(){
+    if(done)return
+    done=true
+    try{localStorage.setItem('echo.'+id,'1')}catch{}
+    banner.textContent=entry.year+'　✦ '+entry.insight
+    banner.hidden=false
+    timeout=setTimeout(()=>this.hide(),5500)
+  }
+ }
+}

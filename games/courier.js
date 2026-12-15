@@ -100,7 +100,7 @@ function radar(){
 export const courier = {
   title:'Night Shift', era:'1980 · 迷宮追逐', theme:'#8effd4', art:'courier',
   description:'鈴狐 MICA 是封鎖區最後的信差。帶著七枚核心越過高牆，甩開紅眼蜂 VEX，飛向琥珀色出口。',
-  guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點。',
+  guide:'方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點，縮短 1.5 秒冷卻。',
   keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝　Shift 越牆',
   buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
   create({scene,camera,api}) {
@@ -244,7 +244,7 @@ export const courier = {
         const step=neighbor(player,compass[heading])
         wanted=null
         playerWait=.13/(this.throttle||1)
-        if(floor.has(step)) player=step
+        if(floor.has(step)){player=step;api.tone((stunned>0?810:405)*(1+player%2*.42),.074,'square',0,.02)}
       }
       if(hunterWait<=0&&stunned<=0&&!hunters.some(hunter=>hunter.cell===player)){
         // One hunter follows the trail. The second tries to cut off the next corridor.
@@ -263,6 +263,7 @@ export const courier = {
       if(stunned>0&&cooldown>0)for(const hunter of hunters){
         if(hunter.cell!==player||hunter.cell===hunter.spawn)continue
         hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
+        cooldown=Math.max(0,cooldown-1.5)
         points+=250;signal('反制 +250');api.tone(740,.18)
       }
       if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&air<=0&&stunned<=0){
@@ -275,7 +276,7 @@ export const courier = {
       }
       for(const parcel of parcels){
         if(parcel.object.visible&&parcel.cell===player){
-          parcel.object.visible=false;collected++;chain=Math.min(chain+1,5);deadline=elapsed+6
+          parcel.object.visible=false;collected++;api.learn?.();chain=Math.min(chain+1,5);deadline=elapsed+6
           points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
         }
         parcel.object.rotation.y=elapsed*1.7

@@ -4,8 +4,8 @@ from playwright.sync_api import sync_playwright, expect
 base = sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8000/'
 cases=[
  ('1980','Night Shift','night-shift','Space','脈衝'),
- ('1990','Redline Orbit','redline-orbit','KeyL','閃身'),
- ('2000','Cloudline','cloudline','KeyD','左 · D')
+ ('1991','Redline Orbit','redline-orbit','KeyL','閃身'),
+ ('2002','Cloudline','cloudline','KeyD','左 · D')
 ]
 
 with sync_playwright() as playwright:
@@ -24,7 +24,7 @@ with sync_playwright() as playwright:
    page.locator('#showCast').click()
    page.wait_for_function("document.body.dataset.meshes === 'ready'")
    names=['MICA','VEX','TIDE','KILN','LYRA']
-   start={'1980':0,'1990':2,'2000':4}[era]
+   start={'1980':0,'1991':2,'2002':4}[era]
    for i in range(5 if era=='1980' else 1):
     name=names[(start+i)%5]
     expect(page.locator('#callsign')).to_have_text(name)

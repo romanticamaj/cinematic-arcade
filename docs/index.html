@@ -2,45 +2,42 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="沿著遊戲史的時間軸，探索以 3D 重新演繹的街機遊戲。從 1970 到 2000 年代的四款原創遊戲。">
-<meta name="theme-color" content="#060b15">
-<title>Cinematic Arcade</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="從示波器到節奏街機，十款原創 3D 遊戲、十段街機音樂與設計史。">
+<meta name="theme-color" content="#070e17">
+<title>Cinematic Arcade · 聲軌車站</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="arcade.css">
 </head>
 <body>
-<header class="shell"><a class="brand" href="./"><i aria-hidden="true"></i>CINEMATIC <b>ARCADE</b></a><nav><a href="#timeline">年代時間軸</a><a href="https://github.com/romanticamaj/cinematic-arcade">GitHub ↗</a></nav></header>
-<main class="shell">
-<section class="hero" aria-labelledby="title">
-<div class="hero-art" aria-hidden="true"></div>
-<div class="intro">
-<p class="label">&#9672; &nbsp; NOW PLAYABLE</p>
-<h1 id="title">CINEMATIC<br><em>ARCADE</em></h1>
-<p class="lead">重返街機年代</p>
-<p class="summary">沿著遊戲史的時間軸，探索以 3D 重新演繹的街機遊戲。四個年代，四種不同的操作與視角。</p>
-<a class="play" href="starfall.html">&#9654; &nbsp; 玩 Starfall Meridian <span>↗</span></a>
+<main>
+<section class="terminal">
+<header><a class="brand" href="./"><i></i>CINEMATIC <b>ARCADE</b></a><nav><a href="#history">街機發展史</a><button id="passport">✦ <span id="count"></span></button></nav></header>
+<div class="hero">
+<div id="machine"><img alt="" id="fallback"><canvas id="orbit" aria-hidden="true"></canvas><span>↔　拖曳旋轉機台</span></div>
+<div class="intro" id="era-info" aria-live="polite">
+<div class="eyebrow"><span id="chapter"></span><span id="genre"></span></div>
+<h1 id="title"></h1>
+<div id="subtitle"></div>
+<p id="story"></p>
+<div class="actions"><a id="era-play">▶　開始遊戲</a><button id="listen">♫　試聽年代聲響</button></div>
+<a id="read"></a>　<a id="watch" href="#film">▶ 街機史短片　01:50</a>
 </div>
-<div class="caption"><span>01 / PLAYABLE</span><strong>STARFALL MERIDIAN</strong></div>
+</div>
+<div class="rail"><div class="line"><strong>聲軌車站　<span>TIME LINE</span></strong><small>1972　—　2002</small><div><button id="previous" aria-label="上一站">←</button><button id="next" aria-label="下一站">→</button></div></div>
+<div id="timeline" role="tablist" aria-label="選擇街機年代"></div></div>
 </section>
-<section id="timeline" aria-labelledby="timeline-title">
-<div class="timeline-heading"><div><p class="label">THE ARCADE TIMELINE</p><h2 id="timeline-title">沿著年代選擇遊戲</h2></div><p>選一個年代，看看當時的街機代表作。</p></div>
-<div class="rail">
-<canvas id="orbit" aria-hidden="true"></canvas>
-<div class="tabs" role="tablist" aria-label="街機年代">
-<button id="era-1970" role="tab" aria-selected="true" aria-controls="era-info">1970<span>年代</span></button>
-<button id="era-1980" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1980<span>年代</span></button>
-<button id="era-1990" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">1990<span>年代</span></button>
-<button id="era-2000" role="tab" aria-selected="false" aria-controls="era-info" tabindex="-1">2000<span>年代</span></button>
-</div></div>
-<div id="era-info" class="selection" role="tabpanel" aria-labelledby="era-1970" tabindex="0">
-<div><p id="era-note" class="label">1970 年代 · 代表作 Space Invaders</p><h3 id="game-title">Starfall Meridian</h3><p id="game-description">穿過小行星帶，迎戰四排逐步逼近的艦隊。用掩體擋住炮火，切換駕駛艙與追尾視角。</p></div>
-<a id="era-play" href="starfall.html">開始遊戲 ↗</a>
-</div>
+<section id="history">
+<div class="eyebrow">THE PLAYABLE ARCHIVE　 /　1958 — 2002</div>
+<h2>用一雙手，聽見街機史。</h2>
+<p class="lead">末班車駛離後，軌道站只剩十台失去聲音的機台。你是今晚的修復師。從一次擊球開始，找回十段聲音，讓列車重新出發。</p>
+<video id="film" src="history.mp4" controls playsinline preload="none" poster="history.jpg" aria-label="一段可以玩的街機史，繁中字幕與原創音樂"><a href="history.mp4">下載影片</a></video>
+<article class="prologue"><strong>1958</strong><div><h3>序章　示波器上的拋物線</h3><p>布魯克海文國家實驗室的 William Higinbotham 用類比電腦和示波器做出 Tennis for Two。兩名訪客從側面看球越過球網，隔年還能選擇月球或木星的重力。十四年後，電子乒乓進入投幣街機的舞台。</p><a href="https://www.bnl.gov/about/history/firstvideo.php" target="_blank" rel="noopener">實驗室史料 ↗</a></div></article>
+<div id="chapters"></div>
+<footer>原創演繹　·　年分標示歷史參考作的街機版本。試聽以現代合成重現設計手法，旋律與角色皆為新作。<br><a href="https://en.wikipedia.org/wiki/Video_game_music">遊戲音樂史 ↗</a>　<a href="https://github.com/romanticamaj/cinematic-arcade">GitHub ↗</a>　<a href="#timeline">回到時間軸 ↑</a></footer>
 </section>
 </main>
-<footer class="shell"><a class="brand" href="./">CINEMATIC <b>ARCADE</b></a><a href="https://github.com/romanticamaj/cinematic-arcade">在 GitHub 追蹤專案 ↗</a></footer>
+<dialog><button id="close" aria-label="關閉">×</button><div class="eyebrow">SOUND PASSPORT</div><h2 id="stampTitle"></h2><p id="stampIntro"></p><div id="stamps"></div><button id="encore" hidden>▶　播放終章</button></dialog>
 <script type="module" src="arcade.js"></script>
 </body>
 </html>
-

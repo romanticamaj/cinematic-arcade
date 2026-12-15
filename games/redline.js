@@ -8,7 +8,7 @@ const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angl
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
  description:'操控藍隼 TIDE 對決赤角 KILN。看清牛角壓低的瞬間，閃過重擊，再用連拳反擊。',
- guide:'A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
+ guide:'A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
  create({scene,camera,api}){
@@ -105,7 +105,10 @@ export const orbit = {
          else if(phase==='windup'&&timer<=0){
            const counter=heavy?evade>0&&range()<.88:guard>0&&range()<=.56
            if(counter){
-             phase='open';timer=1.14;energy=Math.min(2,energy+1);combo=0;score+=150
+             if(!heavy)api.learn?.()
+             const perfect=heavy?evade>=.19:guard>=.19
+             if(perfect){score+=220;cooldown=0}
+             phase='open';timer=perfect?1.42:1.14;energy=Math.min(2,energy+1);combo=0;score+=150
              if(heavy)enemy=angle+Math.sign(wrap(enemy-angle)||1)*.32
              api.tone(610,.3,'sine')
            }
