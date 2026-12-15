@@ -33,8 +33,18 @@
 用滑鼠、觸控或鍵盤選擇年代。Three.js 繪製時間軸，年代與遊戲入口也可在缺少 WebGL 的環境下瀏覽。
 
 - **Night Shift** · 旋轉視角、切換俯瞰與脈衝，穿過有追兵的 3D 迷宮。
-- **Redline Orbit** · 追尾視角的環形格鬥，讀招格擋、閃身再反擊。
+- **Redline Orbit** · 雙人跟拍視角的環形格鬥，讀招格擋、閃身再反擊。
 - **Cloudline** · 追隨滑板傾斜的鏡頭，在雲端光道打出連擊。採用即時合成的原創節拍。
+
+拖曳畫面改變鏡頭角度，雙指或滑鼠滾輪調整距離，雙擊回到預設視角。手機上以左手搖桿移動無人機或繞場，右手觸控出招。Cloudline 使用三個獨立的節奏鍵。
+
+### 美術設定
+
+| [雨夜都市](games/courier.png) | [赤岩擂台](games/orbit.png) | [雲上光道](games/rhythm.png) |
+|---|---|---|
+| ![Night Shift 概念圖](games/courier.png) | ![Redline Orbit 概念圖](games/orbit.png) | ![Cloudline 概念圖](games/rhythm.png) |
+
+開場圖與[環景遠景](games/horizons.png)使用生成美術。場內角色、場地、關節動畫、鏡面反射和跟拍鏡頭由 Three.js 即時渲染。
 
 ## 本機開發
 

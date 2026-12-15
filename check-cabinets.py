@@ -14,6 +14,7 @@ with sync_playwright() as playwright:
   page=browser.new_page(viewport={'width':390,'height':844} if mobile else {'width':1366,'height':768},has_touch=mobile,is_mobile=mobile)
   errors=[]
   page.on('pageerror',lambda error: errors.append(str(error)))
+  page.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' else None)
   for era,title,slug,control,touch in cases:
    page.goto(base)
    page.locator('#era-'+era).click()
@@ -31,6 +32,16 @@ with sync_playwright() as playwright:
    if slug=='night-shift':
     expect(page.locator('#stats')).to_contain_text('7s')
    page.screenshot(path=f'{slug}-{"touch" if mobile else "desktop"}.png')
+   if mobile and slug!='cloudline':
+    stick=page.locator('.stick')
+    box=stick.bounding_box()
+    stick.tap(position={'x':box['width']-8,'y':box['height']/2})
+   page.mouse.move(170,310)
+   page.mouse.down()
+   page.mouse.move(240,330,steps=3)
+   page.mouse.up()
+   page.mouse.wheel(0,-100)
+   page.mouse.dblclick(230,310)
    page.locator('#pause').click()
    expect(page.locator('#title')).to_have_text('遊戲暫停')
    page.locator('#start').click()

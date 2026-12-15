@@ -31,13 +31,15 @@ function cabinet({game,keys}) {
   $('era').textContent=game.era
   $('title').textContent=game.title
   $('description').textContent=game.description
-  $('guide').textContent=game.guide
+  $('guide').textContent=game.guide+' 拖曳環視，雙指或滾輪縮放，雙擊復位。'
   $('keys').textContent=game.keys
   const pause=$('pause'), controls=$('controls'), menu=$('menu')
   const renderer=new T.WebGLRenderer({canvas:$('field'),antialias:true,alpha:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.6))
   renderer.toneMapping=T.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.15
+  renderer.toneMappingExposure=1.12
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
   const keyboard=new Map(), pointers=new Map(), buttons=new Map()
   let state='ready',audio,muted=false,elapsed=0,previous=performance.now()
@@ -68,11 +70,41 @@ function cabinet({game,keys}) {
     }
   }
   const session=game.create({scene,camera,api})
-  scene.background=null
+  const view={yaw:0,pitch:0,zoom:1}
+  const surface=renderer.domElement
+  const touches=new Map()
+  const span=()=>{
+    const [a,b]=touches.values()
+    return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
+  }
+  surface.onpointerdown=event=>{
+    if(state!=='play'||touches.size>=2)return
+    surface.setPointerCapture(event.pointerId)
+    touches.set(event.pointerId,{x:event.clientX,y:event.clientY})
+  }
+  surface.onpointermove=event=>{
+    const drag=touches.get(event.pointerId)
+    if(!drag)return
+    if(touches.size===2){
+      const old=span()
+      drag.x=event.clientX;drag.y=event.clientY
+      view.zoom=T.MathUtils.clamp(view.zoom*old/span(),.7,1.25)
+      return
+    }
+    view.yaw+=(event.clientX-drag.x)/innerWidth*3
+    if(game.art==='rhythm')view.yaw=T.MathUtils.clamp(view.yaw,-.55,.55)
+    view.pitch=T.MathUtils.clamp(view.pitch+(event.clientY-drag.y)/innerHeight,-.35,.48)
+    drag.x=event.clientX;drag.y=event.clientY
+  }
+  surface.onlostpointercapture=event=>touches.delete(event.pointerId)
+  surface.onwheel=event=>{
+    view.zoom=T.MathUtils.clamp(view.zoom+event.deltaY*.001,.7,1.25)
+  }
+  surface.ondblclick=()=>Object.assign(view,{yaw:0,pitch:0,zoom:1})
 
   function show(next){
     state=next
-    keyboard.clear();pointers.clear()
+    keyboard.clear();pointers.clear();touches.clear()
     for(const button of buttons.values())delete button.dataset.held
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
@@ -86,6 +118,7 @@ function cabinet({game,keys}) {
   function start(){
     if(state!=='pause'){
       elapsed=0
+      Object.assign(view,{yaw:0,pitch:0,zoom:1})
       session.reset()
       api.stats('')
     }
@@ -138,6 +171,41 @@ function cabinet({game,keys}) {
     })
   }
 
+  if(game.art!=='rhythm'){
+    const stick=document.createElement('div')
+    stick.className='stick'
+    stick.innerHTML='<span></span>'
+    primary.replaceChildren(stick)
+    const knob=stick.firstChild
+    let owner=null
+    function steer(event){
+      if(owner!==event.pointerId)return
+      const rect=stick.getBoundingClientRect()
+      const x=event.clientX-rect.left-rect.width/2
+      const y=game.art==='orbit'?0:event.clientY-rect.top-rect.height/2
+      const length=Math.hypot(x,y),scale=Math.min(1,34/length)
+      knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
+      if(length<9){session.throttle=1;pointers.delete(owner);return}
+      session.throttle=.32+.68*Math.min(1,(length-9)/25)
+      const direction=Math.abs(x)>Math.abs(y)?(x>0?'right':'left'):(y>0?'down':'up')
+      if(pointers.get(owner)!==direction)session.press(direction)
+      pointers.set(owner,direction)
+    }
+    stick.onpointerdown=event=>{
+      if(owner!==null)return
+      owner=event.pointerId
+      stick.setPointerCapture(owner)
+      steer(event)
+    }
+    stick.onpointermove=steer
+    stick.onlostpointercapture=event=>{
+      if(owner!==event.pointerId)return
+      pointers.delete(owner)
+      session.throttle=1
+      owner=null
+      knob.style.transform=''
+    }
+  }
   addEventListener('keydown',event=>{
     if(event.altKey||event.ctrlKey||event.metaKey)return
     if(event.code==='Escape'||event.code==='KeyP'){
@@ -167,8 +235,21 @@ function cabinet({game,keys}) {
   renderer.setAnimationLoop(now=>{
     const realDelta=Math.max(0,(now-previous)/1000)
     previous=now
-    if(state==='play')elapsed+=realDelta
-    session.update(Math.min(.08,realDelta),state==='play',new Set([...keyboard.values(),...pointers.values()]),elapsed)
+    if(state!=='play')return
+    elapsed+=realDelta
+    session.yaw=view.yaw
+    session.update(Math.min(.08,realDelta),true,new Set([...keyboard.values(),...pointers.values()]),elapsed)
+    const pivot=session.pivot
+    if(pivot){
+      const offset=camera.position.clone().sub(pivot)
+      const orbit=new T.Spherical().setFromVector3(offset)
+      orbit.theta+=view.yaw
+      orbit.phi=T.MathUtils.clamp(orbit.phi+view.pitch,.09,1.49)
+      orbit.radius*=view.zoom
+      camera.position.setFromSpherical(orbit).add(pivot)
+      camera.lookAt(pivot)
+      camera.rotateZ(session.bank||0)
+    }
     renderer.render(scene,camera)
   })
 }

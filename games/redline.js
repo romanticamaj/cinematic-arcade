@@ -1,29 +1,9 @@
-import {T, box, ring, mesh, material, illuminate} from './stage.js'
+import {android} from './android.js'
+import {atmosphere,wetFloor,neon,alloy,glow,weld} from './cinema.js'
+import {T, box, ring} from './stage.js'
 const radius=3.15
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a))
 const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angle)*r)
-
-function fighter(scene,shell,glow){
-  const model=new T.Group()
-  scene.add(model)
-  mesh(model,new T.CapsuleGeometry(.23,.55,4,12),shell,0,.84,0)
-  mesh(model,new T.IcosahedronGeometry(.21,1),glow,0,1.37,0)
-  box(model,shell,-.29,.89,.01,.19,.47,.26)
-  box(model,shell,.29,.89,.01,.19,.47,.26)
-  box(model,glow,.41,.72,-.1,.14,.3,.31)
-  for(const side of [-1,1]){
-    box(model,shell,side*.13,.27,0,.21,.52,.29)
-    box(model,glow,side*.13,.09,.08,.24,.16,.43)
-  }
-  for(const side of [-1,1]){
-    mesh(model,new T.IcosahedronGeometry(.16,0),shell,side*.29,1.08,-.03)
-    box(model,glow,side*.16,1.43,.15,.1,.047,.035)
-    box(model,shell,side*.25,.55,-.086,.11,.27,.12)
-  }
-  box(model,shell,0,1.39,.11,.34,.13,.19)
-  box(model,glow,0,.98,.15,.3,.07,.05)
-  return model
-}
 
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
@@ -32,24 +12,31 @@ export const orbit = {
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身']],
  create({scene,camera,api}){
-   scene.background=new T.Color(0x2f111d)
-   scene.fog=new T.FogExp2(0x2f111d,.045)
-   illuminate(scene,0xf46873)
-   const floor=material(0x481b27), brass=material(0xaa6354,.26), hot=material(0xff5374,2), cold=material(0xb6fffb,1.8)
-   mesh(scene,new T.CylinderGeometry(4.2,4.4,.48,80),floor,0,-.28,0)
-   for(const [scale,light] of [[4.18,hot],[3.15,brass],[1.4,brass]]){
-     ring(scene,light,scale,.025,0,.008,0).rotation.x=Math.PI/2
+   atmosphere(scene,'orbit')
+   scene.fog=new T.FogExp2(0xa44936,.025)
+   const hot=neon(0xff2206,5),cold=neon(0x52ffed,4),metal=alloy(0x26232d)
+   wetFloor(scene,new T.CircleGeometry(5.2,100),0x311720,0)
+   const architecture=new T.Group()
+   scene.add(architecture)
+   for(const r of [4.94,4.86,3.15,1.96]){
+     ring(architecture,r>4?hot:metal,r,r>4?.022:.01,0,.014,0).rotation.x=Math.PI/2
    }
-   for(let i=0;i<48;i++){
-     const a=i*Math.PI/24,p=position(a,3.7)
-     box(scene,brass,p.x,.012,p.z,i%4===0?.2:.07,.03,.09).rotation.y=-a
+   for(let i=0;i<96;i++){
+     const a=i*Math.PI/48,p=position(a,4.55)
+     box(architecture,i%4?metal:hot,p.x,.01,p.z,.018,.02,i%4?.06:.21).rotation.y=a
+     const c=position(a,11)
+     box(architecture,metal,c.x,-1.35,c.z,.6,2,.6)
+     if(i%4===0){
+       box(architecture,hot,c.x,.76,c.z,.04,2.22,.04)
+       glow(scene,0xff2208,2,c.x,1.7,c.z)
+     }
    }
-   for(let i=0;i<28;i++){
-     const p=position(i*Math.PI/14,5.8)
-     box(scene,floor,p.x,-.5,p.z,.24,2+(i%4)*.5,.24)
-     box(scene,hot,p.x,.5+(i%4)*.25,p.z,.12,.08,.12)
+   for(let i=0;i<3;i++){
+     ring(architecture,i===1?metal:hot,5.7+i*.25,i===1?.22:.035,0,4,-15)
    }
-   const player=fighter(scene,material(0xa1c6cf),cold), rival=fighter(scene,material(0x893f47),hot)
+   weld(architecture)
+   const player=android(scene,false),rival=android(scene,true)
+   const pivot=new T.Vector3()
    const marker=ring(scene,hot,.52,.045,0,.05,0)
    marker.rotation.x=-Math.PI/2
    let angle,enemy,cam,health,hp,wins,losses,phase,timer,guard,evade,cooldown,attack,impact,roundTime,round
@@ -85,7 +72,7 @@ export const orbit = {
        }else{
          roundTime+=dt
          cooldown-=dt;evade-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
-         angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35
+         angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35*(this.throttle||1)
          const delta=wrap(angle-enemy)
          if(phase==='approach'&&Math.abs(delta)>.31)enemy+=Math.sign(delta)*dt*(1.5+round*.12)
          if(phase==='approach'&&timer<=0&&range()<.42){phase='windup';timer=Math.max(.48,.91-round*.08)}
@@ -108,23 +95,29 @@ export const orbit = {
        api.cue(tell)
        api.stats('你 '+health+'%　對手 '+hp+'%　回合 '+wins+' : '+losses+'　'+Math.max(0,Math.ceil(60-roundTime))+'s')
      }
-     cam+=wrap(angle-cam)*Math.min(1,dt*7)
-     camera.position.copy(position(cam-.24, camera.aspect<1 ? 9.6 : 8.2))
-     camera.position.y=camera.aspect<1?3.7:3.25
-     camera.lookAt(position(cam+.25,2.45).add(new T.Vector3(0,.93,0)))
-     player.position.copy(position(angle,attack>0?radius+.11:radius))
+     cam+=wrap(angle+wrap(enemy-angle)*.5-cam)*Math.min(1,dt*9)
+     player.position.copy(position(angle))
      rival.position.copy(position(enemy))
+     const windup=phase==='windup'
+     const strike=windup?Math.max(0,1-timer*7):Math.max(0,impact/.3)
+     const punch=Math.max(0,Math.sin(Math.PI*attack/.2))*(attack>0?1:0)
      player.lookAt(rival.position);rival.lookAt(player.position)
-     player.rotateZ(evade>0 ? -.22 : guard>0 ? .18 : 0)
-     player.position.y=impact>0 ? impact*.48 : 0
-     rival.position.y=phase==='windup' ? .08+Math.sin(timer*18)*.04 : 0
+     player.translateZ(punch*.17)
+     player.rotateZ(evade>0?-.36:0)
+     rival.rotateX(phase==='open'?-.24:windup?-.1:0)
+     player.userData.pose(roundTime,punch,guard>0?1:0,held.size?1:0)
+     rival.userData.pose(roundTime,strike,windup?.65:0,phase==='approach'?.6:0)
+     pivot.copy(player.position).lerp(rival.position,.5)
+     pivot.y=.92
+     const distance=Math.max(3.1,1.8/camera.aspect,range()*2.3/camera.aspect)
+     camera.position.copy(position(cam,distance)).add(pivot)
+     camera.position.y=1.28+Math.max(0,impact)*.23
+     camera.lookAt(pivot)
      marker.position.copy(rival.position);marker.position.y=.035
-     if(active&&attack>0)player.children[4].position.z=.08+attack*1.8
-    else player.children[4].position.z=.08
-    marker.visible=phase==='windup'||phase==='open'
+     marker.visible=phase==='windup'||phase==='open'
      marker.material=phase==='open'?cold:hot
      marker.scale.setScalar(phase==='windup'?1+timer:.9)
    }
-   return {reset,press,update}
+   return {reset,press,update,pivot}
  }
 }

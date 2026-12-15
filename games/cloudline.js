@@ -1,4 +1,5 @@
-import {T, box, ring, mesh, material, illuminate, random} from './stage.js'
+import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
+import {T, box, ring, mesh, random} from './stage.js'
 const beat=60/112
 const lead=2.25
 const opening=3
@@ -23,33 +24,54 @@ export const rhythm={
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
-  scene.background=new T.Color(0x392453)
-  scene.fog=new T.FogExp2(0x392453,.038)
-  illuminate(scene,0xc272ff)
-  const road=material(0x201532),rim=material(0x8b61b3,.4),line=material(0xffdfa5,1.7)
-  const surfaces=colors.map(color=>material(color,1.1))
-  box(scene,road,0,-.21,-16,7.05,.36,47)
-  for(const x of [-3.5,-1.08,1.08,3.5]) box(scene,rim,x,.025,-16,.085,.045,47)
-  box(scene,line,0,.03,hitZ,6.95,.055,.13)
-  const strips=Array.from({length:28},(_,i)=>box(scene,rim,0,.012,-36+i*1.55,6.98,.022,.035))
-  const portals=Array.from({length:6},(_,i)=>ring(scene,material(i%2?0xfd7dd4:0x8677ed,.55),5.5,.047,0,.05,-8-i*7))
-  const rng=random(2780)
-  const vapor=material(0xb78cd5,.15)
-  for(let i=0;i<48;i++){
-    const geometry=new T.SphereGeometry(1,9,6)
-    const cloud=mesh(scene,geometry,vapor,(i%2?1:-1)*(5+rng()*20),-2-rng()*5,-40+rng()*45)
-    cloud.scale.set(2+rng()*6,.45+rng(),1+rng()*5)
+  atmosphere(scene,'rhythm')
+  scene.fog=new T.FogExp2(0xf8aabb,.026)
+  const pivot=new T.Vector3()
+  const rim=alloy(0x9581b4),line=neon(0xffdfa5),pearl=alloy(0xfff6ed,.56,.2),carbon=alloy(0x16152e)
+  const surfaces=colors.map(color=>neon(color,1.6))
+  wetFloor(scene,new T.PlaneGeometry(7.1,58),0x241932,0,-18)
+  const city=new T.Group()
+  scene.add(city)
+  for(const x of [-3.5,-1.08,1.08,3.5]){
+    box(city,rim,x,.025,-16,.085,.045,47)
+    box(city,line,x,.052,-16,.018,.012,47)
   }
+  box(city,line,0,.03,hitZ,6.95,.055,.13)
+  const strips=Array.from({length:28},(_,i)=>box(scene,rim,0,.012,-36+i*1.55,6.98,.022,.035))
+  const portals=Array.from({length:6},(_,i)=>{
+    const hoop=new T.Group()
+    scene.add(hoop)
+    ring(hoop,pearl,5.45,.148,0,0,0)
+    ring(hoop,surfaces[i%3],5.28,.042,0,0,0)
+    for(let j=0;j<25;j++){
+      const a=j*Math.PI/24
+      box(hoop,carbon,5.45*Math.cos(a),5.45*Math.sin(a),0,.42,.09,.41).rotation.z=a
+    }
+    weld(hoop)
+    for(const side of [-1,1])glow(hoop,colors[i%3],3,side*5,1.74,.2)
+    return hoop
+  })
+  const rng=random(2780)
+  for(let i=0;i<36;i++){
+    const x=(i%2?1:-1)*(7+rng()*23),z=-46+rng()*55,y=rng()*9-9,r=.3+rng()
+    mesh(city,new T.CylinderGeometry(r*.25,r,18,12),rim,x,y-9,z)
+    ring(city,line,r*.33,.035,x,y-1,z).rotation.x=Math.PI/2
+    box(city,line,x,y,z,.029,1.8,.029)
+  }
+  weld(city)
   const runner=new T.Group()
   scene.add(runner)
-  const jet=mesh(runner,new T.ConeGeometry(.38,1.34,4),material(0xefffff,.3),0,.24,0)
-  jet.rotation.x=-Math.PI/2
-  for (const side of [-1,1]){
-    const wing=box(runner,material(0xe8b4fb,.38),side*.28,.2,.14,.43,.11,.35)
-    wing.rotation.y=side*.47
-    box(runner,line,side*.26,.18,.47,.13,.09,.42)
+  mesh(runner,new T.SphereGeometry(1,40,20),pearl,0,.27,0).scale.set(.52,.17,1.14)
+  mesh(runner,new T.SphereGeometry(1,32,20),carbon,0,.38,-.18).scale.set(.27,.16,.61)
+  for(const side of [-1,1]){
+    const x=side*.47
+    mesh(runner,new T.SphereGeometry(1,32,16),pearl,x,.27,.22).scale.set(.14,.145,.68)
+    mesh(runner,new T.CylinderGeometry(.107,.152,.39,32),carbon,x,.26,.78).rotation.x=Math.PI/2
+    ring(runner,line,.094,.025,x,.26,.98)
+    glow(runner,0xff8833,1.7,x,.26,1.12,1)
+    box(runner,rim,x,.42,.48,.045,.28,.39).rotation.z=-side*.54
   }
-  box(runner,line,0,.18,.55,.55,.05,.08)
+  weld(runner)
   const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.69,.27,.51),done:false}))
   let time,lane,combo,best,score,hits,message,until,nextBeat
   function reset(){
@@ -75,8 +97,11 @@ export const rhythm={
   function update(dt,active,held,clock){
     const bob=Math.sin(time*3)*.08
     runner.position.x+=(lanes[lane]-runner.position.x)*Math.min(1,dt*14)
-    camera.position.set(runner.position.x*.29, camera.aspect<1?6.15:4.75+bob, camera.aspect<1?13:10)
-    camera.lookAt(runner.position.x*.08,.14,-4.1)
+    runner.rotation.z=(runner.position.x-lanes[lane])*.14
+    runner.position.y=bob
+    pivot.set(runner.position.x*.08,.34,-3)
+    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?13:9)
+    camera.lookAt(pivot)
     camera.rotateZ(runner.position.x*.022)
     if(!active)return
     time=clock
@@ -95,7 +120,7 @@ export const rhythm={
       note.object.visible=!note.done&&remaining<=lead
       if(note.object.visible){
         note.object.position.z=hitZ-remaining*velocity
-        note.object.scale.y=.26+Math.max(0,.15-Math.abs(remaining))*.9
+        note.object.scale.y=.86+Math.max(0,.15-Math.abs(remaining))*.9
       }
     }
     strips.forEach((strip,i)=>strip.position.z=-36+(i*1.55+time*velocity)%43)
@@ -106,6 +131,6 @@ export const rhythm={
       api.finish('滑道完成','命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分')
     }
   }
-  return {reset,press,update}
+  return {reset,press,update,pivot,get bank(){return runner.position.x*.022}}
  }
 }
