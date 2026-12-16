@@ -86,7 +86,7 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
  let collected,refill
  let lift=0,x,n,jump,origin,waiting,cool,ice,life,delivered,clock,time,penalty
  function home(){
-   x=n=jump=lift=0;waiting=null;pip.position.set(0,.08,6);origin=pip.position.clone()
+   x=n=jump=lift=0;waiting=null;pip.rotation.set(-.28,0,0);pip.position.set(0,.08,6);origin=pip.position.clone()
  }
  function reset(){home();collected=refill=0;charm.visible=true;life=4;delivered=clock=penalty=cool=ice=0;time=90}
  reset()
@@ -94,10 +94,12 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    if(key==='action'&&cool<=0){ice=1.85;cool=7;api.tone(921,.24)}
    if(['up','left','right','down'].includes(key))waiting=key
  }
- function update(dt,active,h){
+ function follow(){
    pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-2.99))
    camera.position.set(x*.8,3.88,Math.max(-5.8,pip.position.z-2.99)+(camera.aspect<1?7.05:6.1))
    camera.lookAt(pivot)
+ }
+ function update(dt,active,h){
    if(!active)dt=0
    refill-=dt
    charm.position.x=delivered===1?-2:2
@@ -119,7 +121,7 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      if(lane.river)o.position.y=.39+.39*Math.sin(clock*2.4+lane.n*1.03)
    })
    lights.forEach((o,i)=>{o.visible=i===delivered;o.rotation.y=.47*Math.sin(clock*2);o.position.y=.62+.1*Math.sin(time*4)})
-   if(!active)return
+   if(!active){follow();return}
    const landed=jump>0
    jump-=dt
    if(!landed&&jump<=0&&penalty<=0&&waiting){
@@ -129,7 +131,7 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      if(Math.abs(x+a)<=5.6&&n+b>=0&&n+b<=12){
        const next=lanes.find(l=>l.river&&l.n===n+b)
        if(next&&next.pieces[0].position.y>lift+.59){api.cue('等浮台下降');api.tone(144,.07);return}
-       n+=b;x+=a;jump=.17;pip.rotation.y=-a*.67;api.tone(411+n*26,.071,'square')
+       n+=b;x+=a;jump=.17;pip.rotation.y=a*.67;api.tone(411+n*26,.071,'square')
      }
    }
    let danger=false
@@ -155,6 +157,7 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    }else if(n===12&&jump<=0&&Math.abs(x-route[delivered])<.68){
      delivered++;charm.visible=true;api.tone(1046,.31);home();cool=0
    }
+   follow()
    api.stats('送達 '+delivered+'/3　命 '+life+'　凝時 '+(cool>0?Math.ceil(cool)+'s':'就緒')+'　'+Math.ceil(time)+'s')
    api.cue(refill>0?'凝時恢復　加 120 分':penalty>0?'重新出發':ice>0?'潮汐暫停':n===12?'移到金環下方':n>=5&&n<10&&lanes.find(l=>l.n===n+1).pieces[0].position.y>lift+.59?'等浮台下降':n===5&&charm.visible?'取粉燈恢復凝時':'')
    if(delivered===3||life<=0||time<=0){

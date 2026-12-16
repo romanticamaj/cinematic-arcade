@@ -214,6 +214,7 @@ export class World{
       }
       if(external){cam.position.add(offset);cam.rotateX(-.075)}
     }
+    if(!external)cam.rotateZ(game.roll)
     const base=Math.max(67,Math.min(105,T.MathUtils.radToDeg(2*Math.atan(.59/cam.aspect))))
     cam.fov+=((base+(game.boost?16:0))-cam.fov)*(1-Math.exp(-dt*6))
     cam.updateProjectionMatrix()
@@ -234,7 +235,7 @@ export class World{
     if(external){
       this.jet.position.copy(game.pos)
       this.jet.quaternion.copy(game.q)
-      this.jet.rotateZ(-bank*.32)
+      this.jet.rotateZ(game.roll-bank*.32)
       for(const plume of this.jet.children.slice(0,2)){
         plume.scale.y=(game.boost?13:3+game.vel.length()*.025)*(1+Math.sin(t*40)*.1)
         plume.position.z=7.6+plume.scale.y*.5

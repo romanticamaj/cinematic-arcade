@@ -28,20 +28,24 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    const z=-39-44*i,sign=i%2?-1:1
    const group=new T.Group();group.position.z=z;geo.add(group)
    const x=sign*(2+i%3)
+   const cargo=new T.Group()
+   group.add(cargo)
    for(let j=-3;j<=3;j++){
-     box(group,rust,j*3.45,0,0,3.37,3.4,3.5)
-     for(let k=-1;k<=1;k++)box(group,steel,j*3.45+k*1.46,0,1.8,.11,3.32,.18)
+     box(cargo,rust,j*3.45,0,0,3.37,3.4,3.5)
+     for(let k=-1;k<=1;k++)box(cargo,steel,j*3.45+k*1.46,0,1.8,.11,3.32,.18)
      for(let rib=-3;rib<=3;rib+=3){
-       box(group,steel,j*3.45+rib*.347,0,1.755,.118,2.88,.05)
+       box(cargo,steel,j*3.45+rib*.347,0,1.755,.118,2.88,.05)
      }
      for(const s of [-1,1]){
-       box(group,gold,j*3.45+s*1.41,0,1.95,.073,2.94,.083)
-       box(group,steel,j*3.45,s*1.46,1.93,3.2,.17,.12)
-       box(group,hot,j*3.45+s*1.12,1.25,1.84,.51,.116,.045)
+       box(cargo,gold,j*3.45+s*1.41,0,1.95,.073,2.94,.083)
+       box(cargo,steel,j*3.45,s*1.46,1.93,3.2,.17,.12)
+       box(cargo,hot,j*3.45+s*1.12,1.25,1.84,.51,.116,.045)
      }
-     box(group,gold,j*3.45,0,1.91,.15,4.2,.09).rotation.z=.72
-     for(const side of [-1,1])box(group,side===sign?hot:mint,j*3.45,side*1.7,1.84,2.7,.087,.12)
+     box(cargo,gold,j*3.45,0,1.91,.15,4.2,.09).rotation.z=.72
+     for(const side of [-1,1])box(cargo,side===sign?hot:mint,j*3.45,side*1.7,1.84,2.7,.087,.12)
    }
+   weld(cargo)
+   for(const m of cargo.children)m.material=m.material.clone()
    for(let j=0;j<4;j++){
      for(let i=0;i<32;i++){
        const a=i*Math.PI/16
@@ -69,13 +73,14 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    mesh(ore,new T.IcosahedronGeometry(.88,0),new T.MeshBasicMaterial({color:0xffed8c,wireframe:true}),0,0,0)
    glow(ore,0xffa52d,5,0,0,0)
    const repair=ring(scene,mint,1.43,.11,-x,-4*sign,z-2)
-   checkpoints.push({group,pin,ore,z,hook,repair,used:false})
+   checkpoints.push({group,cargo,pin,ore,z,hook,repair,used:false})
  }
  let velocity,life,count,t,idx,invincible,tension,linked,restored
  const p=ship.position
  function reset(){
    p.set(0,0,0);velocity=V(0,0,-10);life=5;restored=count=t=idx=invincible=tension=0;linked=null
-   for(const c of checkpoints){c.ore.visible=true;c.used=false}
+   cable.visible=false
+   for(const c of checkpoints){c.ore.visible=true;c.ore.rotation.y=0;c.used=false}
  }
  reset()
  function press(a){if(a==='action')api.tone(300,.16)}
@@ -94,11 +99,23 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
      velocity.z+=((braking?-4:-10)-velocity.z)*dt*3
      velocity.x*=Math.exp(-dt*(braking?6:3.3));velocity.y*=Math.exp(-dt*(braking?6:3.3))
      tension=linked?sling(p,velocity,linked.hook,dt):0
+     const oldZ=p.z,oldY=p.y
      p.addScaledVector(velocity,dt)
      p.x=clamp(p.x,-8,8);p.y=clamp(p.y,-6.4,6.4)
      if(gate){
-       if(Math.abs(gate.z-p.z)<2.2&&Math.abs(p.y)<2.19&&invincible<=0){
-         life--;invincible=1;p.y=p.y>=0?2.75:-2.75;velocity.y=0;api.tone(79,.29,'sawtooth')
+       // Invulnerability only prevents another debit. Keep collision solid
+       // while sliding along either the front face or the top/bottom face.
+       if(Math.abs(gate.z-p.z)<2.82&&Math.abs(p.y)<2.19){
+         if(invincible<=0){
+           life--;invincible=1;api.tone(79,.29,'sawtooth')
+         }
+         if(oldZ>=gate.z+2.82){
+           p.z=gate.z+2.82;velocity.z=0
+           const side=dy||Math.sign(p.y)||1
+           velocity.y=side*Math.max(6,Math.abs(velocity.y))
+         }else{
+           p.y=(Math.sign(oldY)||1)*2.19;velocity.y=0
+         }
        }
        if(gate.ore.visible&&reach(gate.ore.position,p,2.45)){
          gate.ore.visible=false;count++;api.learn();api.tone(913,.24)
@@ -116,6 +133,7 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
      const show=p.z-c.z<96&&p.z-c.z> -44
      c.group.visible=c.pin.visible=show
      c.repair.visible=show&&!c.used&&life<5
+     if(p.z-c.z< -44)c.ore.visible=false
      c.ore.rotation.y+=dt
      c.pin.material=c===linked?hot:mint
    }
@@ -129,8 +147,18 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    camera.fov=portrait?78:64;camera.updateProjectionMatrix()
    camera.position.set(p.x*.85,p.y*.84+1.7,p.z+(portrait?7.6:4.7))
    camera.lookAt(p.x*.7,p.y*.75+.51,p.z-8)
-   // Reveal the exit as the camera follows the tug through the cargo gap.
-   for(const c of checkpoints)if(p.z<c.z-1.8&&camera.position.z>c.z-2)c.group.visible=false
+   // Fade only the obstacle behind the tug, never the entire tunnel.
+   for(const c of checkpoints)if(c.group.visible){
+     const alpha=T.MathUtils.smoothstep(p.z-c.z,-2.6,.6)
+     c.cargo.visible=alpha>0
+     for(const part of c.cargo.children){
+       const m=part.material
+       if(m.transparent!==(alpha<1)){
+         m.transparent=alpha<1;m.depthWrite=alpha===1;m.needsUpdate=true
+       }
+       m.opacity=alpha
+     }
+   }
  }
  return {press,reset,update,get intensity(){return tension/44}}
 })

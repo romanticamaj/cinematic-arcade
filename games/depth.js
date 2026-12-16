@@ -52,11 +52,12 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
  ring(target,new T.MeshBasicMaterial({color:0xffe6ac}),.71,.036,0,0,.01)
  let charges,focus
  let angle,goal,depth,z,hits,life,started,forward,points,early,flash
- function reset(){charges=2;focus=false;angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
+ let launchDepth=0
+ function reset(){launchDepth=0;charges=2;focus=false;angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
  reset()
  function press(a){
    if(a!=='action')return
-   if(!started){started=true;api.tone(440,.12)}
+   if(!started){goal=angle;launchDepth=z=depth;started=true;api.tone(440,.12)}
    else if(!forward&&!focus&&charges){focus=true;charges--;api.tone(210,.23)}
  }
  function update(dt,active,h){
@@ -78,7 +79,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
            if(early)charges=Math.min(3,charges+1)
            focus=false
            if(offset>.22)api.learn()
-           flash=.55;forward=true;z=depth;goal=angle
+           flash=.55;forward=true;launchDepth=z=depth;goal+=depth*.084
            api.tone(610+offset*300,.1,'square')
          }else if(z>=0){life--;focus=false;started=false;forward=true;z=0;goal=angle;api.tone(84,.24)}
        }
@@ -93,8 +94,9 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
    const a=goal+depth*.084
    target.position.set(3.8*sin(a),-3.8*cos(a),depth)
    target.visible=!forward
-   target.scale.setScalar(.78+clamp((depth-z)/20,0,1)*1.38)
-   const f=clamp(1+z/20,0,1),b=forward?goal:goal+z*.084
+   target.scale.setScalar(.78+clamp((depth-z)/20,0,1)*.92)
+   if(!started){goal=angle;launchDepth=z=depth}
+   const f=clamp((20+z)/(forward?20+launchDepth:20),0,1),b=forward?goal:goal+z*.084
    const r=forward?3.8*f:3.8*Math.min(1,f*1.3)
    ball.position.set(r*sin(b),-r*cos(b),z-.32)
    lens.rotation.z+=dt*.15
@@ -176,9 +178,12 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  }
  weld(tower)
  const beam=box(scene,cyan,0,0,0,.1,.1,1)
+ beam.name='Prism ray'
  let previous,pierce,bonus,flash
  let angle,y,layer,cool,time,hits,tiles
+ let endpoint=null
  function reset(){
+   beam.visible=false;endpoint=null
    previous=-1;pierce=false;bonus=flash=0
    angle=layer=hits=tiles=cool=0;y=-1.42;time=60
    panels.forEach(p=>{p.tile.visible=true;p.gem.visible=p.marked})
@@ -191,9 +196,7 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
    cool=.23
    const through=pierce&&p.tile.visible&&p.gem.visible
    const shellOnly=p.tile.visible&&!through
-   const end=shellOnly?p.tile.position:p.gem.position
-   beam.position.copy(seat.position).lerp(end,.5);beam.scale.z=seat.position.distanceTo(end)
-   beam.lookAt(end)
+   endpoint=shellOnly?p.tile.position:p.gem.position
    if(p.tile.visible){p.tile.visible=false;tiles++;if(tiles>=3)api.learn();api.tone(425,.14)}
    if(shellOnly)return
    if(p.gem.visible){
@@ -218,7 +221,12 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
      if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',bonus+hits*300+tiles*50+Math.max(0,Math.floor(time)*6))
    }
    seat.position.set(7*sin(angle),y-.48,7*cos(angle));seat.rotation.y=angle
-   beam.visible=cool>.095
+   beam.visible=!!endpoint&&cool>.095
+   if(beam.visible){
+     beam.position.copy(seat.position).lerp(endpoint,.5)
+     beam.scale.z=seat.position.distanceTo(endpoint)
+     beam.lookAt(endpoint)
+   }
    panels.forEach(({gem})=>gem.rotation.y+=dt)
    const d=camera.aspect<1?19.6:14.9
    camera.position.set(d*sin(angle),y+2.32,d*cos(angle))

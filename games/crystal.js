@@ -76,6 +76,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  halo.rotation.x=PI/2
  const preview=[new T.Group(),new T.Group()]
  preview.forEach(g=>{scene.add(g);forms.forEach((geo,i)=>mesh(g,geo,surfaces[i],0,0,0))})
+ const blooming=[]
  let previous,relay
  let stacks,idx,level,current,next,total,time,points,flash,combo,timer
  const pick=()=>Math.floor(Math.random()*4)
@@ -88,6 +89,10 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    stacks[l][j].push({color,obj})
  }
  function reset(){
+   for(const {obj} of blooming)obj.removeFromParent()
+   blooming.length=0
+   pivot.rotation.y=0
+   pools.forEach(g=>g.rotation.y=0)
    if(stacks)for(const c of stacks.flat(2))c.obj.removeFromParent()
    stacks=pools.map(()=>Array.from({length:8},()=>[]))
    previous=-1;relay=false
@@ -103,7 +108,11 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    for(;;){
      const cleared=clearCrystal(row)
      if(!cleared.size)break
-     for(const c of cleared)c.obj.removeFromParent()
+     // Resolve the board now, but keep each winning stone until the
+     // falling seed touches its stack. Cascade waves open in sequence.
+     row.forEach(col=>col.forEach((cell,i)=>{
+       if(cleared.has(cell))blooming.push({obj:cell.obj,y:.45+i*.95,t:-combo*.13})
+     }))
      row.forEach((col,k)=>row[k]=col.filter(c=>!cleared.has(c)))
      if(combo===0){
        relay=previous>=0&&previous!==level
@@ -131,6 +140,18 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
      api.stats('開花 '+total+'/24　'+(level?'外環':'內環')+'　'+Math.ceil(time)+'s')
      api.cue(flash>0?(relay?'雙環開花　加 4 秒':'晶花 ×'+combo):timer<2?'自動落下 '+Math.ceil(timer):previous>=0?(previous?'內環雙倍':'外環雙倍'):'')
      if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points)
+   }
+   for(let k=blooming.length-1;k>=0;k--){
+     const b=blooming[k],obj=b.obj
+     b.t+=dt
+     obj.position.y+=(b.y-obj.position.y)*Math.min(1,dt*22)
+     obj.rotation.y+=dt*3
+     if(b.t>.18){
+       const t=Math.min(1,(b.t-.18)/.22)
+       obj.scale.setScalar((1-t)*(1+1.4*Math.sin(t*Math.PI)))
+       obj.children[0].visible=true
+       if(t===1){obj.removeFromParent();blooming.splice(k,1)}
+     }
    }
    pivot.rotation.y+=(-idx*PI/4-pivot.rotation.y)*Math.min(1,dt*14)
    for(let l=0;l<2;l++){

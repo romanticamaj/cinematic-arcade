@@ -106,15 +106,31 @@ for i in range(13):
     a=(i-6)*.023
     flowing(hair if i%5 else cream,[(a*.69,1.416,-.457,.042,.044),(a,1.397,-.305,.051,.062),(a*1.07-.032,1.357,-.16,.043,.048),(a-.142,1.315+.063*sin(i),.059,.037,.038),(a-.29,1.353+.044*cos(i),.18+.037*sin(i),.002,.002)],n=9)
 oval(wax,0,1.113,-.271,.213,.094,.197)
+def joint(name,pivot,existing):
+    # Retain shoulder and hip pivots when the runtime batches the torso.
+    obj=bpy.data.objects.new(name,None)
+    scene.collection.objects.link(obj)
+    obj.parent=group
+    x,y,z=pivot
+    obj.location=(x,-z,y)
+    for piece in list(group.children):
+        if piece!=obj and piece not in existing:
+            piece.parent=obj
+            piece.location-=obj.location
+
 for s in sides:
+    suffix='L' if s<0 else 'R'
     # Elbow and forearm
+    existing=set(group.children)
     elbow=(s*.398,1.058+.16*s,-.119)
     wrist=(s*.641,1.149+.25*s,.019)
     flowing(navy,[(s*.168,1.037,-.253,.085,.091),(*elbow,.061,.07),(*wrist,.044,.047)],(0,1,0))
     stroke(wax,[(s*.171,1.105,-.196),(elbow[0],elbow[1]+.023,elbow[2]+.059),(wrist[0],wrist[1]+.026,wrist[2]+.032)],.014)
     oval(cream,*wrist,.056,.054,.051)
     flowing(pitch,[(*wrist,.051,.04),(s*.708,wrist[1]+.031,.097,.044,.034),(s*.785,wrist[1]+.074,.11,.009,.021)],(0,1,0))
+    joint('Arm'+suffix,(s*.168,1.037,-.253),existing)
     stroke(wax,[(s*.15,1.03,-.128),(.047,.877,.038),(s*.123,.68,.197)],.016)
+    existing=set(group.children)
     knee=(s*.177,.424,-.223 if s>0 else .136)
     ankle=(s*.248,.124,.004 if s>0 else .476)
     flowing(navy,[(s*.091,.648,.113,.111,.122),(*knee,.086,.091),(*ankle,.054,.06)])
@@ -125,6 +141,7 @@ for s in sides:
     plate(ion,x,-z+.047,.02,.036,.48,.021)
     oval(orange,x,.121,z+.086,.066,.073,.041)
     oval(sun,x,.127,z+.122,.038,.031,.011)
+    joint('Leg'+suffix,(s*.091,.648,.113),existing)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'art'/'Silks.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(root/'games'/'silks.glb'),export_format='GLB',export_apply=True,export_yup=True)

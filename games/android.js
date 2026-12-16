@@ -8,7 +8,17 @@ function shell(group,mat,x,y,z,a,b,c){
   part.scale.set(a,b,c)
   return part
 }
-const up=new T.Vector3(0,1,0)
+const up=new T.Vector3(0,1,0),forward=new T.Vector3(0,0,1)
+// Equal-length rigid links. Project the bend pole onto the plane normal
+// to the target ray so elbows stay out and knees flex forward.
+function hinge(start,end,pole,length,joint,axis){
+  axis.subVectors(end,start)
+  const span=Math.min(axis.length(),2*length-.001)
+  axis.normalize()
+  end.copy(start).addScaledVector(axis,span)
+  pole.addScaledVector(axis,-pole.dot(axis)).normalize()
+  joint.copy(start).lerp(end,.5).addScaledVector(pole,Math.sqrt(length*length-span*span*.25))
+}
 export function android(scene,red){
   const root=new T.Group(),torso=new T.Group()
   scene.add(root)
@@ -35,13 +45,15 @@ export function android(scene,red){
   ring(torso,light,.046,.007,0,.395,.203)
   weld(torso)
   const character=red?'Kiln':'Tide'
+  root.name=character+'Rig'
+  torso.name='Chest'
   fit(torso,character)
   glow(torso,red?0xff2914:0x44ffff,.42,0,.729,.22)
   if(red)torso.scale.set(1.13,1,1.11)
   const limbs=[]
-  function segment(width){
+  function segment(width,name){
     const part=new T.Group()
-    root.add(part)
+    part.name=name;root.add(part)
     mesh(part,new T.CylinderGeometry(width*.86,width*.62,1,16),inner,0,.5,0)
     shell(part,metal,0,.47,0,width,.43,width*.97)
     for(const t of [.15,.84,.91])mesh(part,new T.CylinderGeometry(width*.8,width*.8,.042,16),t===.91?light:silver,0,t,0)
@@ -50,8 +62,9 @@ export function android(scene,red){
       for(let j=0;j<3;j++)box(part,silver,side*width,.38+j*.086,0,.018,.036,width*.64)
     }
     weld(part)
+    const direction=new T.Vector3()
     return (a,b)=>{
-      const direction=b.clone().sub(a)
+      direction.subVectors(b,a)
       part.position.copy(a)
       part.scale.y=direction.length()
       part.quaternion.setFromUnitVectors(up,direction.normalize())
@@ -75,29 +88,45 @@ export function android(scene,red){
     root.add(foot)
     shell(foot,inner,0,0,0,.119,.085,.221)
     fit(foot,character+'Boot')
-    const upper=segment(.098),lower=segment(.103),thigh=segment(.134),shin=segment(.112)
-    limbs.push((t,punch,guard,walk)=>{
+    const sign=side===1?'Lead':'Rear'
+    shoulder.name=sign+'Shoulder';elbow.name=sign+'Elbow';fist.name=sign+'Glove'
+    knee.name=sign+'Knee';foot.name=sign+'Foot'
+    const upper=segment(.098,sign+'Arm'),lower=segment(.103,sign+'Forearm')
+    const thigh=segment(.134,sign+'Thigh'),shin=segment(.112,sign+'Shin')
+    const base=new T.Vector3(),ankle=new T.Vector3(),axis=new T.Vector3(),pole=new T.Vector3()
+    const knuckles=new T.Group()
+    knuckles.name=sign+'Contact'
+    knuckles.position.z=.1745
+    fist.add(knuckles)
+    limbs.push((stride,walk,punch,guard)=>{
       const lead=side===1?punch:0
-      const step=Math.sin(t*12)*walk*side
-      const base=new T.Vector3(side*.135,.88,0)
-      const ankle=new T.Vector3(side*.23,.11+Math.max(0,step)*.11,side*.27+step*.17)
-      knee.position.set(side*.215,.51,.17+side*.12+step*.12)
-      foot.position.copy(ankle);foot.position.y-=.037;foot.position.z+=.075
-      thigh(base,knee.position);shin(knee.position,ankle)
-      shoulder.position.set(side*(red ? .365 : .32),1.35,lead*.21)
-      shoulder.rotation.x=-lead*.41+guard*.24
-      fist.rotation.z=side*(.28+lead*.8)
-      fist.rotation.x=guard*.55
+      const step=Math.sin(stride)*walk*side
+      base.set(side*.135,0,0).applyMatrix4(torso.matrix)
+      // Both exported boots have sole minY = -.079 and ankle centre behind the toe.
+      foot.position.set(side*.23,.079+Math.max(0,step)*.11,side*.225+.055+Math.cos(stride)*walk*side*.115)
       foot.rotation.y=side*.18
-      elbow.position.set(side*.346,1.06+lead*.3+guard*.17,.18+lead*.36)
-      fist.position.set(side*(.21-guard*.11),1.34+guard*.21,.41+lead*.52)
+      ankle.set(0,.081,-.055).applyQuaternion(foot.quaternion).add(foot.position)
+      hinge(base,ankle,pole.set(side*.28,0,1),.48,knee.position,axis)
+      thigh(base,knee.position);shin(knee.position,ankle)
+      shoulder.position.set(side*.326,.436,.01).applyMatrix4(torso.matrix)
+      const width=red ? .286 : .221
+      fist.position.set(side*(width-lead*.14),1.345+guard*.19,.412+lead*.558+guard*.102)
+      hinge(shoulder.position,fist.position,pole.set(side*.51,-1,-.5),.389,elbow.position,axis)
       upper(shoulder.position,elbow.position);lower(elbow.position,fist.position)
+      axis.subVectors(elbow.position,shoulder.position).normalize()
+      shoulder.quaternion.copy(torso.quaternion)
+      shoulder.rotateX(-.42*axis.z)
+      axis.subVectors(fist.position,elbow.position).normalize()
+      fist.quaternion.setFromUnitVectors(forward,axis)
+      fist.rotateZ(side*(.12+lead*.62))
     })
   }
-  root.userData.pose=(t,punch,guard,walk)=>{
-    torso.position.y=.905+Math.sin(t*4)*.018
-    torso.rotation.set(.07+punch*.17,-punch*.42,(red ? .025 : .062)*Math.sin(t*3))
-    for(const move of limbs)move(t,punch,guard,walk)
+  root.userData.pose=(stride,punch,guard,walk,pitch=0,roll=0,t=stride)=>{
+    torso.position.y=.89+Math.sin(t*4)*.013-.031*walk-.027*guard
+    torso.rotation.set(.07+punch*.137+pitch,-punch*.42,roll+(red ? .025 : .04)*Math.sin(t*3))
+    torso.updateMatrix()
+    for(const move of limbs)move(stride,walk,punch,guard*(1-punch))
   }
+  root.userData.pose(0,0,0,0)
   return root
 }

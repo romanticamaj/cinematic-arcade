@@ -42,15 +42,24 @@ export const orbit = {
    }
    weld(architecture)
    const player=android(scene,false),rival=android(scene,true)
+   // Mirror Tide's stance so the striking arm faces the ringside camera.
+   player.scale.x=-1
    const pivot=new T.Vector3()
    const marker=ring(scene,hot,.52,.045,0,.05,0)
    marker.rotation.x=-Math.PI/2
+   let sightBias=0
    let angle,enemy,cam,health,hp,wins,losses,phase,timer,guard,evade,cooldown,attack,impact,roundTime,round
    const amber=neon(0xffa018,4)
    const flash=glow(scene,0xffbc64,2,0,0,0)
    const shock=ring(scene,cold,1,.022,0,.14,0)
    shock.rotation.x=-Math.PI/2
    let radiusShift=0
+   const knuckles=player.getObjectByName('LeadContact')
+   const contact=new T.Vector3()
+   flash.name='KnuckleFlash'
+   const towardLens=new T.Vector3()
+   let dodgeDirection,recoil,connected
+   let pending,stepA,stepB,motionA,motionB
    let repaired
    let cycle,heavy,energy,combo,flare,shockTime,score
    const sparks=new T.Group()
@@ -62,8 +71,9 @@ export const orbit = {
    }
    weld(sparks)
    function roundReset(){
+     dodgeDirection=recoil=0;pending=connected=false;stepA=stepB=motionA=motionB=0
      repaired=0;radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
-     angle=cam=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
+     angle=cam=sightBias=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
      guard=evade=cooldown=attack=impact=roundTime=0
      round++
    }
@@ -80,36 +90,46 @@ export const orbit = {
        return
      }
      if(action==='burst'&&energy>=2){
-       energy=0;shockTime=.52;attack=.23;cooldown=.36
+       energy=0;shockTime=.52;pending=false;connected=true;attack=.26;cooldown=.36
        hp=Math.max(0,hp-32);phase='open';timer=.94;combo=0;score+=400
        api.tone(52,.4,'sawtooth');api.tone(156,.3,'triangle',.09)
      }
      if(action==='hit'&&cooldown<=0){
-       cooldown=.34;attack=.2
-       const vulnerable=phase==='open'
-       if(range()<.54){
-         combo=vulnerable?combo+1:0
-         const damage=(vulnerable?12+combo*3:4)+(radiusShift<-.4?5:0)
-         hp=Math.max(0,hp-damage);score+=damage*5;flare=.16
-         api.tone(vulnerable?153:97,.16,'triangle')
-       }else api.tone(74,.09)
+       cooldown=.34;attack=.30;connected=false
+       pending=true
      }
      if(action==='parry'&&guard<=-.22&&evade<=0) guard=.3
      if(action==='dodge'&&cooldown<=0&&guard<=0){
        evade=.3;cooldown=.44
-       angle-=Math.sign(wrap(enemy-angle)||1)*.32
+       dodgeDirection=-Math.sign(wrap(enemy-angle)||1)
        api.tone(210,.11)
      }
    }
    function update(dt,active,held){
+     const lastA=angle,lastB=enemy,lastShift=radiusShift
+     let landed=false
      if(active){
        if(phase==='round'){
          if((timer-=dt)<=0) roundReset()
        }else{
          roundTime+=dt;flare-=dt;shockTime-=dt
-         cooldown-=dt;evade-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
+         // Integrate the same angular distance at every frame rate.
+         const slide=t=>T.MathUtils.smoothstep(.3-t,0,.15)
+         angle+=dodgeDirection*.32*(slide(evade-dt)-slide(evade))
+         cooldown-=dt;evade-=dt;recoil-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
          if(phase==='recover'&&timer<=0){phase='approach';timer=.38}
          if(phase==='open'&&held.has('hit')&&cooldown<=0)press('hit')
+         if(pending&&attack<=.20){
+           pending=false
+           const vulnerable=phase==='open'
+           if(range()<.54){
+             combo=vulnerable?combo+1:0
+             const damage=(vulnerable?12+combo*3:4)+(radiusShift<-.4?5:0)
+             hp=Math.max(0,hp-damage);score+=damage*5;flare=.16
+             landed=connected=true
+             api.tone(vulnerable?153:97,.16,'triangle')
+           }else api.tone(74,.09)
+         }
          const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
          radiusShift+=(depth-radiusShift)*Math.min(1,dt*10)
          angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35*(this.throttle||1)
@@ -122,13 +142,14 @@ export const orbit = {
            api.tone(heavy?110:260,.14)
          }
          else if(phase==='windup'&&timer<=0){
+           recoil=.21
            const counter=heavy?evade>0&&range()<.88:guard>0&&range()<=.56
            if(counter){
              if(!heavy)api.learn?.()
              const perfect=heavy?evade>=.19:guard>=.19
              if(perfect){score+=220;cooldown=0}
              phase='open';timer=perfect?1.42:1.14;energy=Math.min(2,energy+1);combo=0;score+=150
-             if(heavy)enemy=angle+Math.sign(wrap(enemy-angle)||1)*.32
+             if(heavy){dodgeDirection=0;enemy=angle+Math.sign(wrap(enemy-angle)||1)*.32}
              api.tone(610,.3,'sine')
            }
            else{
@@ -152,37 +173,63 @@ export const orbit = {
      player.position.copy(position(angle,radius+radiusShift))
      rival.position.copy(position(enemy))
      const windup=phase==='windup'
-     const strike=windup?Math.max(0,1-timer*7):Math.max(0,impact/.3)
-     const punch=Math.max(0,Math.sin(Math.PI*attack/.2))*(attack>0?1:0)
+     if(active){
+       const travelA=Math.hypot(wrap(angle-lastA)*radius,radiusShift-lastShift)
+       const travelB=Math.abs(wrap(enemy-lastB))*radius
+       const smooth=Math.min(1,dt*16)
+       motionA+=(Math.min(1,travelA/(dt*3||1))-motionA)*smooth
+       motionB+=(Math.min(1,travelB/(dt*3||1))-motionB)*smooth
+       stepA+=Math.min(.42,travelA*3.6)
+       stepB+=Math.min(.42,travelB*3.6)
+     }
+     // Hold the contact pose for one complete 80 ms update before retraction.
+     const smooth=T.MathUtils.smoothstep
+     const strike=windup?1-smooth(timer,0,.15):smooth(recoil,0,.14)
+     const punch=smooth(.30-attack,0,.10)*smooth(attack,0,.12)
      player.lookAt(rival.position);rival.lookAt(player.position)
-     player.translateZ(punch*.17)
-     player.rotateZ(evade>0?-.36:0)
-     rival.rotateX(phase==='open'?-.24:windup?-.1:0)
-     if(windup&&heavy)rival.rotateZ(.32*Math.min(1,timer*5))
-     player.userData.pose(roundTime,punch,guard>0?1:0,held.size?1:0)
-     rival.userData.pose(roundTime,strike,windup?.65:0,phase==='approach'?.6:0)
+     // Reserve space for both gloves. Close only the gap beyond full reach,
+     // so a long-range miss stays visibly short of the opponent.
+     const gap=player.position.distanceTo(rival.position)
+     const separation=Math.max(0,1.31-gap)*.5
+     const extension=landed?1:punch
+     const lunge=Math.max(0,gap-1.32)
+     player.translateZ(-separation+extension*Math.min(connected?.49:.13,lunge))
+     rival.translateZ(-separation+strike*(1-extension)*Math.min(heavy?1.24:.49,lunge))
+     player.userData.pose(stepA,extension,guard>0?1:0,motionA,-Math.max(0,impact)*.48,evade>0?-.36:0,roundTime)
+     rival.userData.pose(stepB,strike,windup?.65:0,motionB,
+       (phase==='open'?-.12:windup?-.08:0)-Math.max(0,flare)*.72,
+       windup&&heavy?.32*Math.min(1,timer*5):0,roundTime)
+     if(landed)knuckles.getWorldPosition(contact)
      pivot.copy(player.position).lerp(rival.position,.5)
      pivot.y=1.02
      const span=player.position.distanceTo(rival.position)
      const distance=Math.max(3.62,(span+1.02)*1.16/camera.aspect)
      const shoulder=player.position.clone().sub(rival.position).normalize()
-     camera.position.copy(position(cam,distance*1.08)).add(pivot).addScaledVector(shoulder,distance*.15)
+     // Keep the silhouettes apart when a guard moves onto the outer lane.
+     // Use the nearer broadside, with a bounded correction when fighters pass.
+     const broadside=Math.atan2(shoulder.z,-shoulder.x)
+     const error=wrap(broadside-cam)
+     const bias=wrap(error+(Math.abs(error)>Math.PI/2?Math.PI:0))
+     const guardView=radiusShift>0?T.MathUtils.clamp(bias,-.48,.48):0
+     sightBias+=T.MathUtils.clamp((guardView-sightBias)*(1-Math.exp(-dt*8)),-dt*2,dt*2)
+     camera.position.copy(position(cam+sightBias,distance*1.08)).add(pivot).addScaledVector(shoulder,distance*.15)
      camera.position.y=1.78+Math.max(0,impact)*.23
      camera.lookAt(pivot)
      marker.position.copy(rival.position);marker.position.y=.035
      marker.visible=phase==='windup'||phase==='open'
      marker.material=phase==='open'?cold:heavy?amber:hot
      flash.visible=flare>0
-     flash.position.copy(player.position).lerp(rival.position,.76);flash.position.y=1.38
-     flash.material.opacity=Math.max(0,flare*6)
+     // Lift the flare clear of the gauntlets, leaving it anchored to the impact.
+     towardLens.subVectors(camera.position,contact).normalize()
+     flash.position.copy(contact).addScaledVector(towardLens,.46)
+     flash.material.opacity=Math.max(0,flare*4.3)
      sparks.position.copy(flash.position)
      sparks.visible=flare>0
-     sparks.rotation.y=cam
-     sparks.scale.setScalar(.08+(.16-Math.max(0,flare))*3.4)
+     sparks.rotation.y=cam+sightBias
+     sparks.scale.setScalar(.18+(.16-Math.max(0,flare))*3.4)
      shock.visible=shockTime>0
      shock.position.copy(player.position);shock.position.y=.12
      shock.scale.setScalar(.2+(.52-shockTime)*8)
-     if(flare>0)rival.rotateX(-flare*1.7)
      marker.scale.setScalar(phase==='windup'?1+timer:.9)
    }
    return {reset,press,update,pivot}

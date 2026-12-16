@@ -11,6 +11,10 @@
 
 從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
 
+## 動作校正紀錄
+
+[36 項瑕疵、修法與十款逐格回放](art/Motion.md) · [渦輪與煞車](art/motion/sunward.jpg) · [雙機交手](art/motion/redline-orbit.jpg) · [換軌與翻轉](art/motion/cloudline.jpg)
+
 ## 從畫框走進遊戲
 
 [![十款橫向觸控實景](art/Touch-landscape.jpg)](https://romanticamaj.github.io/cinematic-arcade/)

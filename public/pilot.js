@@ -93,11 +93,10 @@ export class Pilot{
       aim.setFromRotationMatrix(new T.Matrix4().lookAt(pos,target.p,up))
       q.rotateTowards(aim,dt*2.8)
     }else{
-      const spin=Math.min(dt*10,this.roll)
-      this.roll-=spin
-      rotation.set((input.pitch||0)*dt*1.65,-(input.yaw||0)*dt*1.9,(input.roll||0)*dt*2.4-spin,'YXZ')
+      rotation.set((input.pitch||0)*dt*1.65,-(input.yaw||0)*dt*1.9,(input.roll||0)*dt*2.4,'YXZ')
       q.multiply(aim.setFromEuler(rotation)).normalize()
     }
+    this.roll=Math.max(0,this.roll-dt*10)
     const speed=active?340:128
     direction.set(input.side||0,input.lift||0,active?-1:-(input.thrust||0)).clampLength(0,1).applyQuaternion(q)
     if(input.drift&&!input.brake&&!this.route)vel.addScaledVector(direction,dt*230).clampLength(0,speed)

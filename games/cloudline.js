@@ -38,7 +38,8 @@ export const rhythm={
     box(city,line,x,.052,-16,.018,.012,47)
   }
   box(city,carbon,0,.04,hitZ,6.95,.068,.59)
-  box(city,neon(0xffdd5a,2.8),0,.09,hitZ,6.95,.064,.127)
+  const baseRail=neon(0xffdd5a,2.8)
+  box(city,baseRail,0,.09,hitZ,6.95,.064,.127)
   for(const x of lanes)for(const s of [-1,1])box(city,line,x+s*.87,.11,hitZ,.082,.05,.61)
   const strips=Array.from({length:28},(_,i)=>box(scene,rim,0,.012,-36+i*1.55,6.98,.022,.035))
   const portals=Array.from({length:6},(_,i)=>{
@@ -63,7 +64,22 @@ export const rhythm={
   }
   weld(city)
   const runner=new T.Group()
-  scene.add(runner)
+  const hips=new T.Group()
+  hips.name='LyraPivot'
+  scene.add(hips)
+  hips.add(runner)
+  runner.position.y=-.68
+  const reverseRail=new T.Group()
+  scene.add(reverseRail)
+  reverseRail.name='UpperRail'
+  const tick=neon(0xffdd5a,2.8)
+  tick.transparent=true;tick.depthWrite=false
+  for(const x of lanes)for(const side of [-1,1]){
+    box(reverseRail,tick,x+side*.87,2.18,hitZ,.06,.04,.5)
+    box(reverseRail,tick,x+side*.705,2.18,hitZ,.36,.031,.09)
+  }
+  weld(reverseRail)
+  reverseRail.visible=false
   mesh(runner,new T.SphereGeometry(1,40,20),pearl,0,.27,0).scale.set(.52,.17,1.14)
   mesh(runner,new T.SphereGeometry(1,32,20),carbon,0,.38,-.18).scale.set(.27,.16,.61)
   for(const side of [-1,1]){
@@ -71,7 +87,6 @@ export const rhythm={
     mesh(runner,new T.SphereGeometry(1,32,16),pearl,x,.27,.22).scale.set(.14,.145,.68)
     mesh(runner,new T.CylinderGeometry(.107,.152,.39,32),carbon,x,.26,.78).rotation.x=Math.PI/2
     ring(runner,line,.094,.025,x,.26,.98)
-    glow(runner,0x68eaff,.89,side*.328,.22,.78,.43)
     box(runner,rim,x,.42,.48,.045,.28,.39).rotation.z=-side*.54
   }
   weld(runner)
@@ -91,12 +106,12 @@ export const rhythm={
     strip.frustumCulled=false
     return geo
   })
-  function wind(t,bank){
+  function wind(t,drift,spin){
     for(const [j,g] of ribbons.entries()){
       for(let k=0;k<=26;k++){
         const u=k/26,phase=u*9-t*6+j
-        const x=.05+u*(.95+.22*j+bank*.8)+Math.sin(phase)*u*.18
-        const y=1.12+(.31-.26*j)*Math.sin(u*3)+u*.19*Math.sin(phase*.81)
+        const x=.05+u*(.63+.19*j-drift*u)+Math.sin(phase)*u*.18
+        const y=1.12+(.25-.25*j)*Math.sin(u*3)+u*.12*Math.sin(phase*.81)-spin*u*u*.39
         const z=-.23+(j?1.65:2.13)*u
         for(let s=0;s<=3;s++){
           const w=[-1,-.84,.1,1][s]*(j?.065:.095)*(1+.26*Math.sin(phase))
@@ -106,19 +121,27 @@ export const rhythm={
       g.attributes.position.needsUpdate=true;g.computeVertexNormals()
     }
   }
+  // Leave a print where the note was struck until the skates arrive.
+  const prints=lanes.map((x,i)=>{
+    const ink=neon(colors[i],2)
+    ink.transparent=true;ink.depthWrite=false;ink.side=T.DoubleSide
+    const mark=mesh(scene,new T.RingGeometry(.56,.68,32),ink,x,0,hitZ)
+    mark.rotation.x=-Math.PI/2;mark.name='Print'+i
+    return {mark,at:-1,duration:0}
+  })
   const graphite=alloy(0x090a13,.08,.72)
   const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.78,.27,.79),done:false}))
   for(const note of cues){
     const body=note.object
-    body.material=graphite
+    body.name='Beat';body.material=graphite
     const radiance=surfaces[note.lane]
-    box(body,radiance,0,.51,0,.78,.06,.67)
+    note.face=box(body,radiance,0,.51,0,.78,.06,.67)
     box(body,radiance,0,0,.52,.81,.57,.09)
     for(const sign of [-1,1]){
       box(body,carbon,sign*.49,.05,0,.05,1.09,1.1)
       box(body,carbon,sign*.09,.02,.586,.21,.2,.046).rotation.z=sign*.71
     }
-    glow(body,colors[note.lane],1.31,0,.44,.41,.22)
+    note.halo=glow(body,colors[note.lane],1.31,0,.44,.41,.22)
   }
   // Each phrase closes with one choice. Both markers share a single timing window.
   for(const note of cues){
@@ -138,10 +161,57 @@ export const rhythm={
     const flame=mesh(runner,new T.ConeGeometry(.079,1,16),new T.MeshBasicMaterial({
       color:0x77faff,transparent:true,opacity:.65,blending:T.AdditiveBlending,depthWrite:false
     }),side*.248,.111,.59)
-    flame.rotation.x=Math.PI/2
+    flame.rotation.x=-Math.PI/2
     return flame
   })
-  const aura=glow(runner,0x50eeff,1.8,0,.08,.5)
+  const skates=[-1,1].map((side,i)=>{
+    const foot=new T.Group()
+    runner.add(foot)
+    foot.position.set(side*.248,.124,side>0?.004:.476)
+    foot.add(exhaust[i])
+    glow(foot,0x68eaff,.85,0,.01,.15,.39)
+    return foot
+  })
+  const limbs=[]
+  function bindLimbs(){
+    if(limbs.length||!runner.getObjectByName('LegL'))return
+    for(const [i,suffix] of ['L','R'].entries()){
+      const arm=runner.getObjectByName('Arm'+suffix),leg=runner.getObjectByName('Leg'+suffix)
+      weld(arm);weld(leg)
+      const foot=skates[i]
+      foot.position.sub(leg.position)
+      leg.add(foot)
+      limbs.push({arm,leg,side:i?1:-1})
+    }
+  }
+  // Curve the held ribbon out of the moving skate midpoint. The last
+  // vertex follows the same clock and scrolling speed as the unheld tail.
+  const ribbon=new T.PlaneGeometry(1,1,1,16)
+  const link=mesh(scene,ribbon,new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.78,depthWrite:false}),0,0,0)
+  link.name='HeldRibbon';link.frustumCulled=false
+  const anchor=new T.Vector3(),other=new T.Vector3()
+  function drawHold(height){
+    link.visible=!!hold
+    if(!hold)return
+    skates[0].getWorldPosition(anchor)
+    anchor.lerp(skates[1].getWorldPosition(other),.5)
+    link.material.color.setHex(colors[hold.lane])
+    const pos=ribbon.attributes.position
+    for(let i=0;i<=16;i++){
+      const u=i/16,k=ease(u*1.8),width=.08+.25*k
+      const x=T.MathUtils.lerp(anchor.x,lanes[hold.lane],k)
+      const y=T.MathUtils.lerp(anchor.y,height,k)
+      const z=T.MathUtils.lerp(anchor.z,hitZ-(hold.end-time)*velocity,u)
+      pos.setXYZ(i*2,x-width,y,z);pos.setXYZ(i*2+1,x+width,y,z)
+    }
+    pos.needsUpdate=true
+  }
+  const aura=glow(runner,0x50eeff,1.1,0,.08,.25)
+  let startX,startFlip,turnAt,flipAt
+  const ease=v=>T.MathUtils.smootherstep(v,0,1)
+  const travel=()=>ease((time-turnAt)/.17)
+  const laneX=()=>T.MathUtils.lerp(startX,lanes[lane],travel())
+  const inversion=()=>T.MathUtils.lerp(startFlip,Number(ceiling),ease((time-flipAt)/.24))
   let ceiling=false,altitude=0,skyHits=0
   let time,lane,combo,best,score,hits,message,until,nextBeat,hold,perfects,shields
   function miss(text){
@@ -153,16 +223,20 @@ export const rhythm={
   function reset(){
     ceiling=false;altitude=skyHits=0;hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
     cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.safe)note.safe.visible=note.gold.visible=false;if(note.tail)note.tail.visible=false})
-    runner.position.set(0,0,hitZ+1.91)
+    startX=startFlip=0;turnAt=flipAt=-1
+    hips.position.set(0,.81,hitZ-.2)
+    hips.rotation.set(0,0,0)
+    reverseRail.visible=link.visible=false
+    for(const print of prints){print.at=-1;print.mark.visible=false}
   }
   reset()
   function press(action){
     if(!action.startsWith('lane'))return
 
-    lane=Number(action.at(-1))
+    const requested=Number(action.at(-1))
     let closest
     for(const note of cues){
-      if((note.lane===lane||note.alternate===lane)&&!note.done&&Math.abs(note.time-time)<=.165&&
+      if((note.lane===requested||note.alternate===requested)&&!note.done&&Math.abs(note.time-time)<=.165&&
         (!closest||Math.abs(note.time-time)<Math.abs(closest.time-time)))closest=note
     }
     if(!closest){
@@ -172,7 +246,12 @@ export const rhythm={
       }
       return
     }
-    if(action==='lane1')ceiling=!ceiling
+    // Retarget from the current pose, including overlapping half-beats.
+    startX=laneX();turnAt=time;lane=requested
+    if(lane===1){startFlip=inversion();flipAt=time;ceiling=!ceiling}
+    const print=prints[lane]
+    print.at=time;print.duration=lane===1?.24:.17
+    print.mark.position.y=ceiling?2.14:.164
     const perfect=Math.abs(closest.time-time)<.076
     closest.done=true;combo++;hits++;best=Math.max(best,combo);score+=(perfect?100:65)*multiplier()
     if(combo>=3)api.learn?.()
@@ -187,24 +266,51 @@ export const rhythm={
     api.tone([440,550,660][lane],.09,'sine',0,.035)
   }
   function update(dt,active,held,clock){
-    const bob=Math.sin(time*3)*.08
-    runner.position.x+=(lanes[lane]-runner.position.x)*Math.min(1,dt*14)
-    runner.rotation.z=T.MathUtils.clamp((runner.position.x-lanes[lane])*.11,-.18,.18)
-    wind(time,runner.rotation.z)
-    runner.rotation.y=.22*Math.sin(time*2)+.27*runner.rotation.z
-    altitude+=((ceiling?2.15:0)-altitude)*Math.min(1,dt*7)
-    runner.position.y=.07+bob+altitude
-    runner.rotation.z+=Math.PI*altitude/2.15
-    pivot.set(runner.position.x*.08,.34+altitude*.29,-3)
-    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.98+bob, camera.aspect<1?14.5:11.2)
+    if(active)time=clock
+    bindLimbs()
+    const flip=inversion(),sweep=Math.sin(flip*Math.PI)
+    const turn=4*travel()*(1-travel())
+    const direction=(lanes[lane]-startX)/4.3
+    const lean=direction*turn
+    const spin=ceiling?sweep:-sweep
+    const phase=(time-opening)*Math.PI/beat
+    const glide=Math.sin(phase)
+    const facing=Math.cos(flip*Math.PI)
+    const railY=T.MathUtils.lerp(.125,2.18,flip)
+    altitude=flip*1.5
+    tick.opacity=ease((flip-.75)*4)
+    reverseRail.visible=tick.opacity>0
+    baseRail.color.setHex(0xffdd5a).multiplyScalar(2.8-2.53*flip)
+    for(const {mark,at,duration} of prints){
+      const age=time-at
+      mark.visible=at>=0&&age<duration+.1
+      if(!mark.visible)continue
+      mark.scale.setScalar(1.32-.77*ease(age/duration)+.48*ease((age-duration)/.1))
+      mark.material.opacity=1-ease((age-duration)/.1)
+    }
+    const bank=(.26*lean+.041*glide)*facing
+    hips.rotation.set(0,-.17*lean-.065*glide,Math.PI*flip-bank,'YXZ')
+    // The figure turns about its hips. Lift the inner skate during a cut
+    // and clear the lower rail with the outside blade throughout the roll.
+    const lift=.30*Math.abs(bank)+.06*turn+.11*sweep
+    hips.position.set(laneX(),railY+(.676+lift)*facing+.16*sweep,hitZ-.2)
+    for(const {arm,leg,side} of limbs){
+      const push=Math.max(0,side*(glide*.37-lean*facing))
+      arm.rotation.z=side*(.12*Math.cos(phase)+.57*sweep)-lean*facing*.52
+      arm.rotation.y=side*(.33*glide+.35*turn)
+      leg.rotation.z=side*(.33*push+.19*sweep)
+      leg.rotation.x=-side*.14*push
+    }
+    wind(time,1.63*direction*facing*Math.sin(Math.PI*ease((time-turnAt)/.34)),spin)
+    pivot.set(hips.position.x*.08,.34+altitude*.29,-3)
+    camera.position.set(hips.position.x*.32,camera.aspect<1?5.4:3.98,camera.aspect<1?14.5:11.2)
     camera.lookAt(pivot)
     if(!active)return
-    time=clock
     for(const flame of exhaust){
       flame.scale.y=.19*multiplier()+(hold ? .49 : 0)+.06*Math.sin(time*45)
-      flame.position.z=(flame.position.x>0?.18:.685)+flame.scale.y/2
+      flame.position.set(0,0,.12+flame.scale.y/2)
     }
-    aura.material.opacity=.17*multiplier()+.16*Math.cos(time*Math.PI*2/beat)
+    aura.material.opacity=.11*multiplier()+.09*Math.cos(phase*2)
     if(hold){
       if(time>=hold.end-.04){
         shields=1;score+=120*multiplier();message='延音 +'+120*multiplier();until=time+.25
@@ -224,6 +330,7 @@ export const rhythm={
       if(n>=32)api.tone(523.25*2**(melody[n%16]/12),beat*.27,'sine',delay+beat*.75,.018)
       if(n%2===1)api.tone(2750,.027,'triangle',delay+beat/2,.017)
     }
+    drawHold(railY+.18*facing)
     let choosing=false
     for(const note of cues){
       const remaining=note.time-time
@@ -231,9 +338,11 @@ export const rhythm={
         note.done=true;miss('MISS')
       }
       note.object.visible=!note.done&&remaining<=lead
+      const noteY=railY+.18*facing
       if(note.tail){
-        note.tail.visible=note.object.visible||hold===note
-        const start=hold===note?0:remaining
+        note.tail.position.y=noteY
+        note.tail.visible=note.object.visible
+        const start=remaining
         const duration=Math.max(.001,note.end-time-start)
         note.tail.scale.z=duration*velocity
         note.tail.position.z=hitZ-(start+duration/2)*velocity
@@ -242,15 +351,16 @@ export const rhythm={
         note.safe.visible=note.gold.visible=note.object.visible
         note.object.visible=false
         const z=hitZ-remaining*velocity
-        note.safe.position.set(lanes[note.alternate],.56+altitude,z)
-        note.gold.position.set(lanes[note.lane],.56+altitude,z)
+        note.safe.position.set(lanes[note.alternate],railY+.57*facing,z)
+        note.gold.position.set(lanes[note.lane],railY+.57*facing,z)
         if(note.safe.visible&&remaining<1.1)choosing=true
       }
       if(note.object.visible){
-        note.object.position.y=.21+(note.lane===1?.1:altitude)
-        if(note.tail)note.tail.position.y=note.object.position.y
+        note.object.position.y=noteY
         note.object.position.z=hitZ-remaining*velocity
-        note.object.scale.y=.86+Math.max(0,.15-Math.abs(remaining))*.9
+        note.object.scale.y=.27*(.86+Math.max(0,.15-Math.abs(remaining))*.9)
+        note.face.position.y=.51*facing
+        note.halo.position.y=.44*facing
       }
     }
     strips.forEach((strip,i)=>strip.position.z=-36+(i*1.55+time*velocity)%43)
@@ -266,6 +376,6 @@ export const rhythm={
       api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)
     }
   }
-  return {reset,press,update,pivot,get bank(){return runner.position.x*.022}}
+  return {reset,press,update,pivot,get bank(){return hips.position.x*.022}}
  }
 }

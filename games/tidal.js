@@ -1,4 +1,5 @@
-import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,glow,weld} from './terminal.js'
+import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,weld} from './terminal.js'
+import {wake} from './wake.js'
 import {cloudBank} from './cinema.js'
 
 const {sin,cos,abs,max,min}=Math, V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
@@ -13,16 +14,35 @@ export function surface(d,u){
  const y=1.7*sin(.021*d)+(a?25*(1-cos(a))/bank:0)
  return V(x,y,-d)
 }
+export function rideHeight(d,u,normal){
+ const p=surface(d,u)
+ let h=0
+ for(const x of [-.97,.97])for(const z of [-1.28,1.33]){
+   h+=surface(d-z,u+x).sub(p).dot(normal)
+ }
+ return .0025+h*.25
+}
+export function replaySample(samples,time){
+ const n=time*10,i=Math.floor(n),a=samples[i],b=samples[i+1]
+ if(!a||!b)return a
+ return [a[0]+(b[0]-a[0])*(n-i),a[1]+(b[1]-a[1])*(n-i)]
+}
 export function drive(s,steer,brake,dt){
- const t=s.d%600,wall=t>165&&t<510
+ const t=s.d%600
  s.boost=max(0,s.boost-dt)
  const speed=brake?13:s.boost?54:s.u>14?41:s.u< -6?27:34
  s.speed+=(speed-s.speed)*(1-Math.exp(-dt*2.4))
  const slope=max(0,s.u)/25*smooth(t,165,290)*(1-smooth(t,385,510))
  const slip=sin(slope)*max(0,44-s.speed)*1.4
  s.dx+=(steer*16-slip-s.dx)*min(1,9*dt)
- s.u=clamp(s.u+s.dx*dt,width(s.d,-1)+1.15,width(s.d,1)-1.15)
+ const start=s.u
  s.d+=s.speed*dt
+ const margin=1.19+abs(s.yaw||0)*1.93
+ s.u=clamp(start+s.dx*dt,width(s.d,-1)+margin,width(s.d,1)-margin)
+ s.lateral=(s.u-start)/dt
+ const yaw=clamp(-Math.atan2(s.lateral,s.speed),-.27,.27)
+ s.yaw=((s.yaw||0)-yaw)*Math.exp(-dt*10)+yaw
+ if(abs(s.lateral)<.01)s.dx=0
  if(s.u>17&&slope>.55)s.high+=dt
 }
 function width(d,side){
@@ -51,23 +71,26 @@ function road(scene){
  for(let section=-1;section<19;section++){
    const g=new T.Group();root.add(g)
    const vertices=[],indices=[]
-   for(let i=0;i<=25;i++){
-     const d=section*100+i*4
-     for(let j=0;j<=20;j++){
-       const u=j<7?width(d,-1)*(7-j)/7:width(d,1)*(j-7)/13
+   // Denser asphalt under tyres on transition curves. Keep barrier and
+   // marking intervals unchanged.
+   for(let i=0;i<=50;i++){
+     const d=section*100+i*2
+     for(let j=0;j<=36;j++){
+       const u=j<7?width(d,-1)*(7-j)/7:width(d,1)*(j-7)/29
        vertices.push(...surface(d,u).toArray())
-       if(j&&i){const k=i*21+j;indices.push(k-22,k-21,k,k,k-1,k-22)}
+       if(j&&i){const k=i*37+j;indices.push(k-38,k-37,k,k,k-1,k-38)}
      }
+     if(i%2)continue
      for(const side of [-1,1]){
        const a=surface(d,width(d,side)),b=surface(d+4,width(d+4,side)),mid=a.clone().lerp(b,.5)
-       if(i<25){
+       if(i<50){
          for(const [h,y,m] of [[.24,.08,iron],[.15,.31,nickel],[.055,.422,side<0?amber:mint],[.047,.62,nickel]]){
            const rail=box(g,m,mid.x,mid.y+y,mid.z,.18,h,a.distanceTo(b)+.09)
            rail.lookAt(b.x,b.y+y,b.z)
          }
          box(g,iron,a.x,a.y+.29,a.z,.12,.76,.17)
-         if(i%2===0){
-           if(Math.abs(width(d,side))>11){
+         if(i%4===0){
+           if(Math.abs(width(d,side))>(side>0?18.4:10)){
              const stripePoint=surface(d,side*(side>0?18:9.5))
              const post=box(g,side>0?mint:amber,stripePoint.x,stripePoint.y+.08,stripePoint.z,.26,.13,2.6)
              post.lookAt(surface(d+4,side*(side>0?18:9.5)))
@@ -104,7 +127,7 @@ function road(scene){
          box(g,nickel,q.x-side*.4,q.y+5.84,-d,.1,1.16,.13).rotation.z=side*.71
          box(g,side>0?mint:amber,q.x,q.y+6,-d,.34,1.1,.35)
        }
-       if(t>510&&t<550){
+       if(t===0&&d>0){
          for(const side of [-1,1])box(g,iron,p.x+side*10,2,-d,1.2,29,1.8)
          box(g,nickel,p.x,10,-d,26,2,2)
          for(const side of [-1,1]){
@@ -239,11 +262,11 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
  }
  weld(coastworks)
  coastworks.traverse(m=>{m.castShadow=false})
- const car=artifact(scene,'Vector'),thrusters=[-1,1].map(s=>glow(car,0x5bffff,2,s*.68,.32,2.3))
+ const car=artifact(scene,'Vector'),exhaust=wake(scene,car)
  const tail=new T.PointLight(0xff3414,1.13,3.6)
  tail.position.set(0,.55,2.5);car.add(tail)
  const spoiler=box(car,alloy(0x1f2732),0,1,1.86,2,.065,.38)
- const shadow=mesh(car,new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x070f19,opacity:.65,transparent:true}),0,-.06,0)
+ const shadow=mesh(scene,new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x070f19,opacity:.53,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}),0,0,0)
  shadow.scale.set(1.045,2.05,1);shadow.rotation.x=-Math.PI/2
  const traffic=Array.from({length:6},(_,i)=>({obj:artifact(scene,'Comet',0,0,0,1.56),lane:[-4,0,4,0,-4,4][i]}))
  const ghost=artifact(scene,'Vector')
@@ -271,7 +294,9 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
  let cleared,gatePoints
  let radio,clock,battery,bonus,pass,delay,notice,section,acc,tape,finished
  function reset(){
-   Object.assign(s,{speed:23,d:0,u:0,dx:0,boost:0,high:0})
+   Object.assign(s,{speed:23,d:0,u:0,dx:0,lateral:0,yaw:0,boost:0,high:0,brake:0})
+   exhaust.reset()
+   ghost.visible=false
    cleared=gatePoints=0
    clock=pass=delay=section=bonus=radio=acc=0;battery=70;notice='';finished=false;tape=[]
    traffic.forEach((o,i)=>{o.at=58+i*47;o.past=false})
@@ -282,11 +307,13 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
    if(a==='action'&&!s.boost&&battery>=30){battery-=30;s.boost=1.52;api.tone(123,.25,'sawtooth')}
  }
  function pose(o,d,u){
-   const p=surface(d,u),f=surface(d+1,u).sub(p).normalize()
-   const side=surface(d,u+.01).sub(p).normalize()
+   const p=surface(d,u),f=surface(d+1.28,u).sub(surface(d-1.33,u)).normalize()
+   const side=surface(d,u+.97).sub(surface(d,u-.97)).normalize()
    normal.crossVectors(side,f).normalize()
    ahead.copy(f)
-   o.position.copy(p).addScaledVector(normal,.13)
+   // Align the wheelbase with the secant through both axles. The tyres
+   // in Vector extend 2.5 mm below its local origin.
+   o.position.copy(p).addScaledVector(normal,o===car||o===ghost?rideHeight(d,u,normal):o.name==='Comet' ? .0078 : .13)
    o.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(f.clone().cross(normal),normal,f.clone().negate()))
  }
  function update(dt,active,h){
@@ -326,7 +353,7 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
        else if(gap<0&&dx<3.75){pass++;battery=min(100,battery+26);delay=.7;notice='擦身充電';o.past=true;api.tone(632,.1)}
      }
    })
-   const old=best[Math.floor(clock*10)]
+   const old=replaySample(best,clock)
    ghost.visible=!!(active&&old&&ghost.userData.ready&&abs(s.d-old[0])<80&&abs(old[0]-s.d)+abs(s.u-old[1])>2)
    if(ghost.visible){
      if(!ghost.userData.tinted){
@@ -339,17 +366,22 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
    sea.position.z=-s.d
    for(const g of track.children)g.visible=g.userData.d>s.d-140&&g.userData.d<s.d+260
    pose(car,s.d,s.u)
-   car.rotateY(-s.dx*.012)
-   spoiler.rotation.x=h.has('down')?-.55:-.12
-   thrusters.forEach(o=>o.scale.setScalar(s.boost?2.95:.72))
+   car.rotateY(s.yaw)
+   shadow.position.copy(surface(s.d,s.u)).addScaledVector(normal,.012)
+   shadow.quaternion.copy(car.quaternion);shadow.rotateX(-Math.PI/2)
+   const brake=active&&h.has('down')
+   s.brake+=(Number(brake)-s.brake)*(1-Math.exp(-dt*12))
+   spoiler.rotation.x=-.12-.43*s.brake
+   tail.intensity=1.13+3.8*s.brake
+   const flow=exhaust.update(active?dt:0,s,brake,normal)
    const portrait=camera.aspect<1
-   const eye=car.position.clone().addScaledVector(ahead,portrait?-8.74:-6.65).addScaledVector(normal,1.5).addScaledVector(up,1.58)
+   const eye=car.position.clone().addScaledVector(ahead,portrait?-8.74:-7.03).addScaledVector(normal,1.5).addScaledVector(up,1.58)
    if(!active&&!finished)eye.add(portrait?V(0,1,0):V(-4.4,.4,-1))
    camera.position.copy(eye)
    sun.position.copy(car.position).add(V(-19,23,-16));sun.target.position.copy(car.position)
    camera.up.copy(up).lerp(normal,.18).normalize()
-   camera.fov=(portrait?77:61)+(s.boost?7:0);camera.updateProjectionMatrix()
-   camera.lookAt(surface(s.d+10,s.u).add(V(0,.15,0)))
+   camera.fov=(portrait?77:61)+7*smooth(flow,.17,1);camera.updateProjectionMatrix()
+   camera.lookAt(surface(s.d+10,s.u).add(V(0,portrait ? .15 : -.34,0)))
    if(!active&&portrait)camera.lookAt(car.position.clone().add(V(0,-2.4,-1)))
    if(!active)return
    const time=63-clock+bonus

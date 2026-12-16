@@ -238,19 +238,19 @@ export const courier = {
       ring(skyrails,cyan,.41,.033,p.x,.09,p.z).rotation.x=Math.PI/2
       ring(skyrails,amber,.31,.019,p.x,1.72,p.z).rotation.x=Math.PI/2
     }
-    let flight=0
+    let flight=0,landingCell=null
     let heading,launch,air,vaultDelay,chain,deadline,points,notice,noticeEnd
     const compass=[[0,-1],[1,0],[0,1],[-1,0]]
     function signal(text){notice=text;noticeEnd=elapsed+.85}
     function place(object,cell){const pos=world(cell);object.position.x=pos.x;object.position.z=pos.z}
     function reset(){
-      flight=0;heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
+      landingCell=null;flight=0;heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
       player=start;wanted=null;facing=0;angle=0;overview=false;zoom=0
       elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=3;last=''
       rush=null;rushUntil=0;urgent.visible=false
       for(const parcel of parcels){parcel.object.visible=true;parcel.rush=false}
       for(const hunter of hunters){hunter.cell=hunter.spawn;place(hunter.object,hunter.cell)}
-      place(courierBody,player)
+      place(courierBody,player);courierBody.position.y=.79
       courierBody.visible=true
       pulseRing.visible=false
     }
@@ -282,6 +282,11 @@ export const courier = {
       elapsed+=dt;playerWait-=dt;hunterWait-=dt;cooldown-=dt;stunned-=dt;invincible-=dt
       const dir=['up','right','down','left']
       flight-=dt;air-=dt;vaultDelay-=dt
+      if(landingCell!==null&&air<=0){
+        player=landingCell;landingCell=null
+        place(courierBody,player);courierBody.position.y=.79
+        playerWait=.03
+      }
       if(elapsed>deadline)chain=0
       if(rush&&elapsed>rushUntil){rush.rush=false;rush=null}
       const input=dir.find(key=>held.has(key))||wanted
@@ -294,7 +299,7 @@ export const courier = {
           flight=2.4;vaultDelay=3;signal('升空 · 可越過牆面');api.tone(888,.17)
         }else if(!floor.has(wallCell)&&floor.has(landing)){
           takeoff.copy(courierBody.position)
-          player=landing;air=.34;vaultDelay=3;playerWait=.34;wanted=null
+          landingCell=landing;air=.34;vaultDelay=3;playerWait=.34;wanted=null
           api.tone(650,.18);signal('越牆')
         }else signal('朝向一道薄牆')
       }
@@ -323,7 +328,7 @@ export const courier = {
         hunterWait=Math.max(.28,.92-elapsed*.006)
       }
       if(stunned>0&&cooldown>0)for(const hunter of hunters){
-        if(flight>0||hunter.cell!==player||hunter.cell===hunter.spawn)continue
+        if(air>0||flight>0||hunter.cell!==player||hunter.cell===hunter.spawn)continue
         hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
         cooldown=Math.max(0,cooldown-1.5)
         points+=250;signal('反制 +250');api.tone(740,.18)
@@ -333,11 +338,16 @@ export const courier = {
         lives--
         api.tone(88,.25,'sawtooth')
         if(lives===0){api.finish('通訊中斷', '回收 '+collected+'/7 · '+points+' 分',points);return}
-        player=start;invincible=3;stunned=1.5;cooldown=0
-        hunters.forEach(hunter=>hunter.cell=hunter.spawn)
+        player=start;invincible=3;stunned=1.5;cooldown=playerWait=air=flight=0
+        wanted=landingCell=null;launch=false;heading=1;vaultDelay=0
+        pulseRing.visible=false
+        place(courierBody,player);courierBody.position.y=.79
+        for(const hunter of hunters){
+          hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
+        }
       }
       for(const parcel of parcels){
-        if(flight<=0&&parcel.object.visible&&parcel.cell===player){
+        if(air<=0&&flight<=0&&parcel.object.visible&&parcel.cell===player){
           parcel.object.visible=false;collected++;api.learn?.();chain=Math.min(chain+1,5);deadline=elapsed+6
           points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
           if(parcel===rush){points+=300;cooldown=0;signal('急件 +300 · 脈衝就緒');api.tone(942,.16)}
@@ -352,19 +362,25 @@ export const courier = {
         urgent.quaternion.copy(camera.quaternion)
         urgent.scale.setScalar(1+.15*Math.sin(elapsed*9))
       }
-      if(player===exit&&collected===parcels.length){
+      if(air<=0&&flight<=0&&player===exit&&collected===parcels.length){
         points+=Math.max(0,1200-Math.floor(elapsed*10))+lives*150
         api.finish('配送完成', points+' 分 · ' + elapsed.toFixed(1) + ' 秒',points);return
       }
       shower.position.y=-(elapsed*4%2)
       courierBody.position.lerp(world(player).setY(.79+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
-      if(flight>0)courierBody.position.y=2.12+.12*Math.sin(elapsed*5)
+      if(flight>0){
+        const rise=T.MathUtils.smoothstep(2.4-flight,0,.17)*T.MathUtils.smoothstep(flight,0,.17)
+        courierBody.position.y=T.MathUtils.lerp(.79,2.12+.12*Math.sin(elapsed*5),rise)
+      }
       if(air>0){
-        courierBody.position.lerpVectors(takeoff,world(player),1-air/.34)
-        courierBody.position.y=.62+Math.sin(air/.34*Math.PI)*.97
+        const progress=1-air/.34
+        courierBody.position.lerpVectors(takeoff,world(landingCell).setY(.79),progress)
+        courierBody.position.y+=Math.sin(progress*Math.PI)*.97
       }
       // The gimbal keeps Mica's face readable as the pilot pans the camera.
       const sway=Math.sin(viewAngle+heading*Math.PI/2)
+      const focus=courierBody.position.clone().multiplyScalar(1-zoom).setY(pivot.y)
+      camera.position.add(focus.clone().sub(pivot));pivot.copy(focus)
       courierBody.rotation.set(-.46-.18*zoom,viewAngle+sway*.48+.08*Math.sin(elapsed*2),-.15*sway)
       courierBody.rotation.order='YXZ'
       courierBody.userData.tails.forEach((tail,i)=>{

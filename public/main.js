@@ -56,7 +56,7 @@ function menu(next){
 }
 function start(){
   sound()
-  if(state==='over'){music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=0}
+  if(state==='over'){music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
   document.activeElement.blur();menu('play');tone(250,900,.4)
 }
 $('#start').onclick=start
