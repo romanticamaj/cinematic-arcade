@@ -1,10 +1,12 @@
-﻿export class TouchFlight {
+﻿import {Inputs} from '../arcade/inputs.js'
+export class TouchFlight {
   constructor(isPlaying, roll) {
     this.controls = document.querySelector('#touch-controls')
     this.stick = document.querySelector('#joystick')
     this.lockButton = document.querySelector('#touch-lock')
     this.buttons = [...this.controls.querySelectorAll('[data-action]')]
     this.pressed = new Map()
+    this.inputs = new Inputs()
     this.reset()
 
     this.stick.addEventListener('pointerdown', event => {
@@ -20,22 +22,34 @@
 
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
       this.stick.addEventListener(type, event => {
-        if (this.pointer === event.pointerId) this.neutral()
+        if (this.pointer === event.pointerId) {
+          if(type==='pointerup' && this.steering && this.unsampled)
+            this.flick={yaw:this.yaw,pitch:this.pitch}
+          this.neutral()
+        }
       })
     }
 
     for (const button of this.buttons) {
+      button.addEventListener('click', e=>{
+        if(e.detail||!isPlaying())return
+        if(button.dataset.action==='roll')roll()
+        else {this.inputs.down(button,button.dataset.action);this.inputs.up(button)}
+      })
       button.addEventListener('pointerdown', event => {
         if (!isPlaying() || event.button !== 0) return
         event.preventDefault()
         button.setPointerCapture(event.pointerId)
+        this.inputs.down(event.pointerId,button.dataset.action)
         this.pressed.set(event.pointerId, button)
         button.dataset.held = ''
         if (button.dataset.action === 'roll') roll()
       })
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
         button.addEventListener(type, event => {
-          this.pressed.delete(event.pointerId)
+          if(!this.pressed.delete(event.pointerId))return
+          if(type==='pointerup')this.inputs.up(event.pointerId)
+          else this.inputs.cancel(event.pointerId)
           if (![...this.pressed.values()].includes(button)) delete button.dataset.held
         })
       }
@@ -57,6 +71,7 @@
   }
 
   updateStick(event) {
+    this.unsampled=true;this.flick=null
     const bounds = this.stick.getBoundingClientRect()
     const radius = bounds.width * .31
     const dx = (event.clientX - bounds.left - bounds.width / 2) / radius
@@ -85,6 +100,7 @@
 
   reset() {
     this.neutral()
+    this.inputs.reset();this.flick=null
     this.pressed.clear()
     for (const button of this.buttons) delete button.dataset.held
     this.locked = false

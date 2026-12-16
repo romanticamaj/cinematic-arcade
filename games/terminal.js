@@ -5,7 +5,7 @@ import {archive} from '../arcade/archive.js'
 export {T,box,ring,mesh,random,clamp,alloy,neon,glow,weld,artifact}
 export const axis=h=>Number(h.has('right'))-Number(h.has('left'))
 export const mod=(n,m)=>((n%m)+m)%m
-export const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'action',ShiftLeft:'alt',KeyX:'alt'}
+export const directions={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',Space:'action',ShiftLeft:'alt',ShiftRight:'alt',KeyX:'alt'}
 export function game(id,guide,keys,buttons,create,step=false){
  const entry=archive.find(x=>x.id===id)
  return {title:entry.title,era:entry.year+' · '+entry.genre,description:entry.story,theme:entry.color,art:id,guide,keys,buttons,create,step}

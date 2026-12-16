@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {T,box,mesh,glow,weld,ring,neon,alloy,clamp,mod,artifact,axis,game,stage} from './terminal.js'
 export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。擦身超車補能，空白鍵渦輪，X 換電台。每 600 公尺左行走海岸、右行闖山道賺加分。','← → 轉向　↓ 煞車　Space 渦輪　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
  const field=stage(scene,'sunward',12,72),pivot=new T.Vector3()
@@ -52,7 +53,7 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
  }
  reset()
  function press(a){
-   if(a==='action'&&charge>=30&&boost<=0){charge-=30;boost=1.62;api.tone(134,.27,'sawtooth')}
+   if(a==='action'&&!blocked(api,'boost',{active:boost>0,low:charge<30})){charge-=30;boost=1.62;api.tone(134,.27,'sawtooth')}
    if(a==='alt'){radio=1-radio;api.tone(817,.087)}
  }
  function update(dt,active,h){

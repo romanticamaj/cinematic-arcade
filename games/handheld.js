@@ -1,5 +1,5 @@
 // Direction and action pointers are independent, so one thumb can steer while the other fires.
-export function handheld(root,game,session,pointers,playing){
+export function handheld(root,game,session,pointers,playing,input){
  const cross=game.step||game.art==='courier'
  const rhythm=game.art==='rhythm'
  const thrust=game.art==='drift'
@@ -21,16 +21,19 @@ export function handheld(root,game,session,pointers,playing){
    button.setAttribute('aria-label',label||text)
    buttons.set(key,button)
    parent.append(button)
-   button.onclick=e=>{if(!e.detail&&playing())session.press(key)}
+   button.onclick=e=>{if(!e.detail&&playing()){input.down(button,key);input.up(button);session.press(key)}}
    return button
  }
  function highlight(key){
    if(!buttons.has(key))return
    buttons.get(key).toggleAttribute('data-held',[...pointers.values()].includes(key))
  }
- function set(id,key){
+ function set(id,key,released=false){
    const old=pointers.get(id)
    if(old===key)return
+   if(key)input.down(id,key)
+   else if(released)input.up(id)
+   else input.cancel(id)
    if(key)pointers.set(id,key)
    else pointers.delete(id)
    highlight(old);highlight(key)
@@ -46,7 +49,7 @@ export function handheld(root,game,session,pointers,playing){
      button.setPointerCapture(e.pointerId)
      set(e.pointerId,key)
    }
-   for(const type of releases)button.addEventListener(type,e=>set(e.pointerId))
+   for(const type of releases)button.addEventListener(type,e=>set(e.pointerId,undefined,type==='pointerup'))
  })
  let owner=null,repeat=0,knob
  if(!rhythm){
@@ -55,7 +58,7 @@ export function handheld(root,game,session,pointers,playing){
    if(cross){
      directions.forEach((key,i)=>{
        const label=game.buttons.find(([k])=>k===key)
-       keycap(primary,key,['左','右','上','下'][i],label?.[2]||label?.[1])
+       keycap(primary,key,game.art==='bloom'&&i>=2?label[1]:['左','右','上','下'][i],label?.[2]||label?.[1])
      })
    }else{
      knob=document.createElement('span')
@@ -90,18 +93,18 @@ export function handheld(root,game,session,pointers,playing){
    primary.onpointermove=move
    for(const type of releases)primary.addEventListener(type,e=>{
      if(owner!==e.pointerId)return
-     set(owner)
-     release()
+     set(owner,undefined,type==='pointerup')
+     release(type==='pointerup')
    })
  }
- function release(){
-   if(thrust)set('thrust')
+ function release(released=false){
+   if(thrust)set('thrust',undefined,released)
    session.throttle=1
    owner=null
    if(knob)knob.style.transform=''
  }
  return {
-   reset(){release();pointers.clear();for(const key of buttons.keys())highlight(key)},
+   reset(){release();input.reset();pointers.clear();for(const key of buttons.keys())highlight(key)},
    tick(dt){
      const key=pointers.get(owner)
      if(!key||!game.step)return

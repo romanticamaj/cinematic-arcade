@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {android} from './android.js'
 import {atmosphere,wetFloor,neon,alloy,glow,weld} from './cinema.js'
 import {T, box, ring} from './stage.js'
@@ -74,7 +75,7 @@ export const orbit = {
      dodgeDirection=recoil=0;pending=connected=false;stepA=stepB=motionA=motionB=0
      repaired=0;radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
      angle=cam=sightBias=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
-     guard=evade=cooldown=attack=impact=roundTime=0
+     guard=-.22;evade=cooldown=attack=impact=roundTime=0
      round++
    }
    function reset(){score=wins=losses=round=0;roundReset()}
@@ -89,17 +90,21 @@ export const orbit = {
        api.tone(480,.2);api.tone(720,.21,'sine',.1)
        return
      }
-     if(action==='burst'&&energy>=2){
+     if(action==='burst'&&blocked(api,'burst',{low:energy<2}))return
+     if(action==='parry'&&blocked(api,'parry',{recover:guard>-.22,evading:evade>0}))return
+     if(action==='dodge'&&blocked(api,'dodge',{cool:cooldown>0,guarding:guard>0}))return
+     if(action==='hit'&&blocked(api,'hit',{cool:cooldown>0}))return
+     if(action==='burst'){
        energy=0;shockTime=.52;pending=false;connected=true;attack=.26;cooldown=.36
        hp=Math.max(0,hp-32);phase='open';timer=.94;combo=0;score+=400
        api.tone(52,.4,'sawtooth');api.tone(156,.3,'triangle',.09)
      }
-     if(action==='hit'&&cooldown<=0){
+     if(action==='hit'){
        cooldown=.34;attack=.30;connected=false
        pending=true
      }
-     if(action==='parry'&&guard<=-.22&&evade<=0) guard=.3
-     if(action==='dodge'&&cooldown<=0&&guard<=0){
+     if(action==='parry') guard=.3
+     if(action==='dodge'){
        evade=.3;cooldown=.44
        dodgeDirection=-Math.sign(wrap(enemy-angle)||1)
        api.tone(210,.11)

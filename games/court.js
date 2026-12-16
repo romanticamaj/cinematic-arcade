@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {T,box,mesh,ring,glow,alloy,neon,clamp,artifact,axis,game,stage,overhead} from './terminal.js'
 export const echo=game('echo','左右移動底線的球拍，按空白鍵發球。金環可充能一次，接球前按 X 打出加速曲球。先得 5 分獲勝。','← → 移動　Space 發球　X 曲球',[['action','發球'],['alt','曲球']],ctx=>court(ctx,false))
 export const prism=game('prism','左右移動，空白鍵發球。擊破四片可按 X 釋放穿透球，霓虹核心會震碎相鄰護片。三次失誤前清空兩層。','← → 移動　Space 發球　X 穿透',[['action','發球'],['alt','穿透']],ctx=>court(ctx,true))
@@ -40,11 +41,11 @@ function court({scene,camera,api},bricks){
  }
  reset()
  function press(a){
-   if(a==='action'&&waiting){
+   if(a==='action'&&!blocked(api,'serve',{flying:!waiting})){
      waiting=false;vx=clamp(-bat.position.x*1.4+1.3,-5,5);vz=-8-level
      api.tone(440,.065,'square')
    }
-   if(a==='alt'&&charge>=(bricks?4:1)){
+   if(a==='alt'&&!blocked(api,'spin',{low:charge<(bricks?4:1)})){
      charge=0;spin=bricks?3.5:5;api.tone(900,.16,'square')
    }
  }

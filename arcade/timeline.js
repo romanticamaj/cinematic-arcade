@@ -1,3 +1,4 @@
+import {wrapIndex} from './inputs.js'
 import './glass.js'
 import {hangar} from './hangar.js'
 import {archive,recovered} from './archive.js'
@@ -84,7 +85,7 @@ const tabs=archive.map((e,i)=>{
 })
 function select(i,save=true){
  stop()
- active=(i+archive.length)%archive.length
+ active=wrapIndex(i,archive.length)
  const entry=archive[active],node=tabs[active]
  tabs.forEach((t,j)=>{t.tabIndex=j===active?0:-1;t.setAttribute('aria-selected',String(j===active))})
  document.documentElement.style.setProperty('--accent',entry.color)

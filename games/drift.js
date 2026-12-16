@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {T,mesh,ring,glow,neon,alloy,clamp,mod,artifact,axis,game,stage,overhead} from './terminal.js'
 
 export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿可斜推，同時加速轉向。按住空白鍵採礦，X 開磁場牽引礦芯。集齊 8 枚即可返航。','← → 轉向　↑ 推進　↓ 煞車　Space 採礦　X 磁場',[['action','採礦'],['up','推進'],['down','煞車'],['alt','磁場']],({scene,camera,api})=>{
@@ -42,7 +43,7 @@ export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿
  }
  reset()
  function press(a){
-   if(a==='alt'&&delay<=0){magnet=2.1;delay=6;api.tone(180,.4,'sawtooth')}
+   if(a==='alt'&&!blocked(api,'magnet',{cool:delay>0})){magnet=2.1;delay=6;api.tone(180,.4,'sawtooth')}
    if(a==='action'&&cool<=0){
      cool=.19
      add('shot',ship.position.x,ship.position.z,-Math.sin(theta)*11+vx,-Math.cos(theta)*11+vz,.1)

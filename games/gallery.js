@@ -1,3 +1,4 @@
+import {wrapIndex} from '../arcade/inputs.js'
 import {artifact} from '../arcade/artifact.js'
 import {T} from './stage.js'
 import {android} from './android.js'
@@ -48,7 +49,7 @@ export function gallery(renderer,gameScene,theme){
   backdrop.renderOrder=-100
   scene.add(backdrop)
   function select(index){
-    current=(index+cast.length)%cast.length
+    current=wrapIndex(index,cast.length)
     const [name,alias,role,reference,color,,pitch]=cast[current]
     if(subject)subject.visible=false
     if(!models.has(name)){

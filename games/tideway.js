@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {fit} from './models.js'
 import {T,weld,mesh,glow,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
 
@@ -91,7 +92,7 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
  function reset(){home();collected=refill=0;charm.visible=true;life=4;delivered=clock=penalty=cool=ice=0;time=90}
  reset()
  function press(key){
-   if(key==='action'&&cool<=0){ice=1.85;cool=7;api.tone(921,.24)}
+   if(key==='action'&&!blocked(api,'freeze',{cool:cool>0})){ice=1.85;cool=7;api.tone(921,.24)}
    if(['up','left','right','down'].includes(key))waiting=key
  }
  function follow(){
@@ -130,9 +131,9 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      const a=Number(key==='right')-Number(key==='left'),b=Number(key==='up')-Number(key==='down')
      if(Math.abs(x+a)<=5.6&&n+b>=0&&n+b<=12){
        const next=lanes.find(l=>l.river&&l.n===n+b)
-       if(next&&next.pieces[0].position.y>lift+.59){api.cue('等浮台下降');api.tone(144,.07);return}
+       if(next&&next.pieces[0].position.y>lift+.59){api.feedback?.('等浮台下降');api.tone(144,.07);return}
        n+=b;x+=a;jump=.17;pip.rotation.y=a*.67;api.tone(411+n*26,.071,'square')
-     }
+     }else api.feedback?.('已到邊界')
    }
    let danger=false
    const lane=lanes.find(l=>l.n===n)
@@ -165,5 +166,5 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      api.finish(delivered===3?'燈塔點亮':'錯過船班',delivered+' 盞 · '+score+' 分',score)
    }
  }
- return {reset,press,update,pivot,get intensity(){return n>=6?1:0}}
+ return {reset,press,update,pivot,cancelInput(){waiting=null},get intensity(){return n>=6?1:0}}
 },true)

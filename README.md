@@ -9,7 +9,7 @@
 
 **[逛畫展](https://romanticamaj.github.io/cinematic-arcade/)　·　[3D 機庫](https://romanticamaj.github.io/cinematic-arcade/archive.html)　·　[街機史與試聽](https://romanticamaj.github.io/cinematic-arcade/archive.html#history)**
 
-從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
+從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[逐鍵操作表](formal/BUTTONS.md) · [TLA+ 驗證與修正紀錄](formal/README.md) · [十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
 
 ## 動作校正紀錄
 

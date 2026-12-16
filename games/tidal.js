@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,weld} from './terminal.js'
 import {wake} from './wake.js'
 import {cloudBank} from './cinema.js'
@@ -304,7 +305,7 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
  reset()
  function press(a){
    if(a==='alt'){radio=1-radio;api.tone(670,.1)}
-   if(a==='action'&&!s.boost&&battery>=30){battery-=30;s.boost=1.52;api.tone(123,.25,'sawtooth')}
+   if(a==='action'&&!blocked(api,'boost',{active:s.boost>0,low:battery<30})){battery-=30;s.boost=1.52;api.tone(123,.25,'sawtooth')}
  }
  function pose(o,d,u){
    const p=surface(d,u),f=surface(d+1.28,u).sub(surface(d-1.33,u)).normalize()

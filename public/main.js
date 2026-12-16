@@ -1,3 +1,6 @@
+import {flight,flightAxes} from '../arcade/flight-input.js'
+import {locks} from '../arcade/locks.js'
+import {Inputs,phaseAfter} from '../arcade/inputs.js'
 import {handlePlayFocus} from '../arcade/play-focus.js'
 import '../arcade/glass.js'
 import {journey} from '../arcade/archive.js'
@@ -8,7 +11,9 @@ import {Pilot} from './pilot.js'
 import {World} from './world.js'
 import {TouchFlight} from './touch-flight.js'
 const $=s=>document.querySelector(s)
-const world=new World(),keys=new Set(),glass=$('#glass'),g=instruments(glass)
+const flightKeys=new Inputs()
+let keys=new Set()
+const world=new World(),glass=$('#glass'),g=instruments(glass)
 const touch=new TouchFlight(() => state==='play', () => { flip=true })
 let state='ready',game=new Pilot(effect),best=0,muted=false,audio,mix,engine,hum
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
@@ -38,7 +43,7 @@ function effect(type,p){
   if(type==='end')menu('over')
 }
 function menu(next){
-  keys.clear();drag=null;flip=false;state=next
+  flightKeys.reset();keys.clear();drag=null;flip=false;state=next
   touch.show(next==='play')
   $('main').hidden=next==='play'
   $('main').dataset.phase=next
@@ -56,8 +61,8 @@ function menu(next){
 }
 function start(){
   sound()
-  if(state==='over'){music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
-  document.activeElement.blur();menu('play');tone(250,900,.4)
+  if(state==='over'){inputHintUntil=0;music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
+  document.activeElement.blur();menu(phaseAfter(state,'start'));tone(250,900,.4)
 }
 $('#start').onclick=start
 $('#pause').onclick=()=>state==='pause'?start():menu('pause')
@@ -81,7 +86,10 @@ $('#help').onclick=()=>{
   $('dialog').showModal()
 }
 $('#close').onclick=()=>$('dialog').close()
-$('dialog').onclose=()=>{if(resume)start()}
+$('dialog').onclose=()=>{if(resume&&!document.hidden)start();resume=false}
+document.addEventListener('click',e=>{
+  if(e.detail&&e.target.closest('button'))e.target.closest('button').blur()
+})
 onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
@@ -91,13 +99,14 @@ onkeydown=e=>{
   if(e.repeat)return
   const action={KeyV:'view',KeyP:'pause',Escape:'pause',KeyF:'full',KeyH:'help',KeyM:'sound'}[k]
   if(action){$('#'+action).click();return}
-  if((k==='Enter'||k==='Space')&&state!=='play')start()
-  if(state==='play'){keys.add(k);if(k==='KeyB')flip=true}
+  if((k==='Enter'||k==='Space')&&state!=='play'){start();return}
+  if(state==='play'&&flight[k]){flightKeys.down(k,flight[k]);if(flight[k]==='roll')flip=true}
 }
-onkeyup=e=>keys.delete(e.code)
+onkeyup=e=>flightKeys.up(e.code)
 handlePlayFocus(touch.controls,()=>{
-  if(state==='play')menu('pause')
-},()=>{keys.clear();drag=null;flip=false})
+  resume=false
+  if(state==='play')menu(phaseAfter(state,'hide'))
+},()=>{flightKeys.reset();keys.clear();drag=null;flip=false})
 $('#game').onpointerdown=e=>{
   if(state!=='play'||e.pointerType==='touch'||drag)return
   e.target.setPointerCapture(e.pointerId)
@@ -110,12 +119,12 @@ $('#game').onpointermove=e=>{
 }
 $('#game').onlostpointercapture=e=>{if(e.pointerId===drag?.id)drag=null}
 const key=k=>Number(keys.has(k))
-function controls(){
-  const stick=touch.steering ? touch : drag
-  return {side:key('KeyD')-key('KeyA'),lift:key('KeyR')-key('KeyC'),thrust:key('KeyW')-key('KeyS'),
-    roll:key('KeyQ')-key('KeyE'),pitch:stick?.pitch??(key('ArrowUp')-key('ArrowDown')),
-    yaw:stick?.yaw??(key('ArrowRight')-key('ArrowLeft')),fire:key('Space')||touch.fire,boost:key('ShiftLeft')||key('ShiftRight')||touch.boost,
-    brake:key('KeyX'),track:key('KeyT')||(touch.locked&&!touch.steering),center:key('KeyG'),drift:key('KeyZ'),flip}
+function controls(dt){
+  keys=flightKeys.sample(dt)
+  const buttons=touch.inputs.sample(dt)
+  const stick=touch.steering ? touch : touch.flick||drag
+  if(dt>0){touch.unsampled=false;touch.flick=null}
+  return flightAxes(keys,buttons,stick,touch.locked,flip)
 }
 function resize(){
   w=glass.clientWidth;h=glass.clientHeight
@@ -125,6 +134,7 @@ function resize(){
 }
 new ResizeObserver(resize).observe(glass)
 matchMedia('(orientation: portrait)').addEventListener('change',()=>{
+  flightKeys.reset();keys.clear()
   const lock=touch.locked
   touch.reset();touch.locked=lock;touch.updateLock()
   drag=null;flip=false
@@ -171,7 +181,7 @@ function hud(){
       }
     }
     const edge=Math.abs(game.pos.x)>1260||Math.abs(game.pos.z)>1500||Math.abs(game.pos.y-160)>920
-    const mode=edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':(key('KeyT')||touch.locked&&!touch.steering)?'追蹤':game.boost?'衝刺':key('KeyZ')?'漂移':''
+    const mode=inputHintUntil>game.time?inputHint:edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':(key('lock')||touch.locked&&!touch.steering)?'追蹤':game.boost?'衝刺':key('drift')?'漂移':''
     if(mode)text(mode,mid,h*.29,amber)
   }
   const y=h*.692
@@ -194,11 +204,15 @@ function hud(){
   if(game.hit>0)g.rect(0,0,w,h,'#ff3700',game.hit*.36)
   g.flush()
 }
+let inputHint='',inputHintUntil=0
 function frame(now){
   const dt=Math.min(.09,(now-prev)/1000);prev=now
   if(state==='play'){
-    const input=controls()
     acc+=dt
+    const input=controls(Math.floor(acc*120)/120)
+    const reason=(input.flip&&locks.roll({cool:game.dash>0}))||
+      (input.boost&&locks.thrust({empty:game.energy<=0,exhausted:game.exhausted}))
+    if(reason){inputHint=reason;inputHintUntil=game.time+.6}
     while(acc>=1/120){
       game.step(1/120,input);flip=input.flip=false;acc-=1/120
     }

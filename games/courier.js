@@ -1,3 +1,5 @@
+import {blocked} from '../arcade/locks.js'
+import {screenHeading} from '../arcade/inputs.js'
 import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
 import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
@@ -256,10 +258,10 @@ export const courier = {
     }
     reset()
     function press(action){
-      if(action==='vault'&&vaultDelay<=0)launch=true
+      if(action==='vault'&&!blocked(api,'vault',{cool:vaultDelay>0}))launch=true
       if(action==='turn') facing++
       if(action==='map') overview=!overview
-      if(action==='pulse'&&cooldown<=0){
+      if(action==='pulse'&&!blocked(api,'pulse',{cool:cooldown>0})){
         cooldown=7;stunned=2.4
         place(pulseRing,player)
         api.tone(230,.35,'sine')
@@ -289,8 +291,8 @@ export const courier = {
       }
       if(elapsed>deadline)chain=0
       if(rush&&elapsed>rushUntil){rush.rush=false;rush=null}
-      const input=dir.find(key=>held.has(key))||wanted
-      if(input)heading=(dir.indexOf(input)-(facing+Math.round((this.yaw||0)*2/Math.PI))%4+4)%4
+      const input=wanted||dir.find(key=>held.has(key))
+      if(input)heading=screenHeading(dir.indexOf(input),viewAngle)
       if(launch){
         launch=false
         const wallCell=neighbor(player,compass[heading])
@@ -406,6 +408,6 @@ export const courier = {
       if(hud!==last){api.stats(hud);last=hud}
       api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':rush?'青環急件 '+Math.ceil(rushUntil-elapsed)+'s · +300':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
     }
-    return {reset,press,update,pivot}
+    return {reset,press,update,pivot,cancelInput(){wanted=null;launch=false}}
   }
 }

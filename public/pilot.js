@@ -1,3 +1,4 @@
+import {locks} from '../arcade/locks.js'
 import * as T from 'three'
 const V=T.Vector3
 const clamp=T.MathUtils.clamp
@@ -68,12 +69,12 @@ export class Pilot{
     if(this.window<=0)this.streak=0
     this.hit=Math.max(0,this.hit-dt*2)
     this.immune-=dt;this.cool-=dt;this.dash-=dt
-    const active=input.boost&&this.energy>0&&!this.exhausted
+    const active=input.boost&&!locks.thrust({empty:this.energy<=0,exhausted:this.exhausted})
     this.boost=!!active
     this.energy=clamp(this.energy+dt*(active?-30:15),0,100)
     if(!this.energy)this.exhausted=true
     if(this.energy>18)this.exhausted=false
-    if(input.flip&&this.dash<=0){
+    if(input.flip&&!locks.roll({cool:this.dash>0})){
       this.dash=1.2;this.roll=Math.PI*2
       vel.addScaledVector(axis.set(input.side<0?-1:1,0,0).applyQuaternion(q),130)
       this.event('dash',pos)

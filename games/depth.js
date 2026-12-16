@@ -1,3 +1,4 @@
+import {blocked} from '../arcade/locks.js'
 import {T,mesh,box,ring,alloy,neon,glow,weld,game,axis,artifact,clamp} from './terminal.js'
 import {atmosphere} from './cinema.js'
 const {sin,cos,abs,PI}=Math,tau=PI*2
@@ -58,7 +59,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
  function press(a){
    if(a!=='action')return
    if(!started){goal=angle;launchDepth=z=depth;started=true;api.tone(440,.12)}
-   else if(!forward&&!focus&&charges){focus=true;charges--;api.tone(210,.23)}
+   else if(!blocked(api,'echo',{forward,focus,empty:!charges})){focus=true;charges--;api.tone(210,.23)}
  }
  function update(dt,active,h){
    if(active){
@@ -116,7 +117,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
  }
  return {update,reset,press}
 })
-export const vault=game('prism','左右繞塔，放開會吸附到最近一面。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。交替上下層取得核心可讓下一顆一擊貫穿。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
+export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。交替上下層取得核心可讓下一顆一擊貫穿。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
  atmosphere(scene,'orbit','prism')
  const bronze=alloy(0x9b592b),lava=neon(0xff9135),cyan=neon(0x60fff5)
  const seat=artifact(scene,'Baton')
@@ -180,18 +181,24 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  const beam=box(scene,cyan,0,0,0,.1,.1,1)
  beam.name='Prism ray'
  let previous,pierce,bonus,flash
+ let targetFace,repeat,turning
  let angle,y,layer,cool,time,hits,tiles
  let endpoint=null
  function reset(){
    beam.visible=false;endpoint=null
    previous=-1;pierce=false;bonus=flash=0
-   angle=layer=hits=tiles=cool=0;y=-1.42;time=60
+   targetFace=repeat=turning=angle=layer=hits=tiles=cool=0;y=-1.42;time=60
    panels.forEach(p=>{p.tile.visible=true;p.gem.visible=p.marked})
  }
  const index=()=>((Math.round(angle*4/PI)%8+8)%8)+layer*8
  function press(a){
+   if(a==='left'||a==='right'){
+     turning=a==='right'?1:-1
+     targetFace+=turning;repeat=.33
+   }
    if(a==='alt'){layer=1-layer;api.tone(520,.1)}
-   if(a!=='action'||cool>0||abs(y-(layer?1.42:-1.42))>.38)return
+   if(a!=='action')return
+   if(blocked(api,'launch',{cool:cool>0,moving:abs(y-(layer?1.42:-1.42))>.38}))return
    const p=panels[index()]
    cool=.23
    const through=pierce&&p.tile.visible&&p.gem.visible
@@ -211,8 +218,11 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  function update(dt,active,h){
    if(active){
      const turn=axis(h)
-     if(turn)angle+=turn*dt*2.4*(this.throttle||1)
-     else angle+=(Math.round(angle*4/PI)*PI/4-angle)*Math.min(1,dt*12)
+     if(!turn)turning=0
+     else if(turn!==turning||(repeat-=dt*(this.throttle||1))<=0){
+       targetFace+=turn;turning=turn;repeat=.33
+     }
+     angle+=(targetFace*PI/4-angle)*(1-Math.exp(-dt*15))
      y+=((layer?1.42:-1.42)-y)*Math.min(1,dt*10)
      time-=dt;cool-=dt;flash-=dt
      const p=panels[index()]

@@ -83,7 +83,11 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    for(const c of checkpoints){c.ore.visible=true;c.ore.rotation.y=0;c.used=false}
  }
  reset()
- function press(a){if(a==='action')api.tone(300,.16)}
+ function press(a){if(a==='action'){
+   const gate=checkpoints[idx]
+   if(gate&&p.z-gate.hook.z>=22)api.feedback?.('按住磁索，進入範圍自動連接')
+   api.tone(300,.16)
+ }}
  function update(dt,active,h){
    lights[0].position.set(-3,-4,p.z-6)
    lights[1].position.set(4,6,p.z-1)

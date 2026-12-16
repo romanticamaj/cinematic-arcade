@@ -240,6 +240,7 @@ export const rhythm={
         (!closest||Math.abs(note.time-time)<Math.abs(closest.time-time)))closest=note
     }
     if(!closest){
+      if(time<opening-.165)api.feedback?.('跟著倒數，光環到線再按')
       if(time>=opening-.165&&time<chart.at(-1).time+.165){
         score=Math.max(0,score-50)
         miss('錯拍 −50')

@@ -1,3 +1,4 @@
+import {Inputs, phaseAfter} from '../arcade/inputs.js'
 import {handlePlayFocus} from '../arcade/play-focus.js'
 import {echo as oldEcho,prism as oldPrism} from './court.js'
 import {drift as oldDrift} from './drift.js'
@@ -19,13 +20,13 @@ import {foundry as drift} from './foundry.js'
 import {tideway} from './tideway.js'
 import {tidal as sunward} from './tidal.js'
 import {crystal as bloom} from './crystal.js'
-import {directions} from './terminal.js'
+import {bindings} from './bindings.js'
 
 const config = new Map([
- ...[echo,prism,drift,tideway,sunward,bloom].map(game=>[game.art,{game,keys:directions}]),
- ['night-shift', {game:courier, keys:{ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',KeyQ:'turn',KeyV:'map',Space:'pulse',ShiftLeft:'vault',ShiftRight:'vault'}}],
- ['redline-orbit', {game:orbit, keys:{KeyA:'left',KeyD:'right',ArrowLeft:'left',ArrowRight:'right',KeyJ:'hit',KeyK:'parry',KeyL:'dodge',Space:'burst'}}],
- ['cloudline', {game:rhythm, keys:{KeyD:'lane0',KeyF:'lane1',KeyJ:'lane2',ArrowLeft:'lane0',ArrowDown:'lane1',ArrowRight:'lane2'}}]
+ ...[echo,prism,drift,tideway,sunward,bloom].map(game=>[game.art,{game,keys:bindings.directions}]),
+ ['night-shift', {game:courier, keys:bindings['night-shift']}],
+ ['redline-orbit', {game:orbit, keys:bindings['redline-orbit']}],
+ ['cloudline', {game:rhythm, keys:bindings['cloudline']}],
 ])
 const $ = id => document.getElementById(id)
 const params=new URLSearchParams(location.search)
@@ -50,6 +51,7 @@ if (!chosen) {
 function cabinet({game,keys}) {
   document.title=game.title+' | Cinematic Arcade'
   document.body.dataset.art=game.art
+  document.body.toggleAttribute('data-classic',!!backup)
   document.documentElement.style.setProperty('--accent',game.theme)
   const id=new URLSearchParams(location.search).get('game')
   const chapter=archive.find(e=>e.id===id)
@@ -93,7 +95,8 @@ function cabinet({game,keys}) {
   renderer.shadowMap.type=T.PCFSoftShadowMap
   const draw=lens(renderer)
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
-  const keyboard=new Map(), pointers=new Map()
+  const keyboard=new Inputs(), touchInput=new Inputs(), pointers=new Map()
+  let hint='',hintUntil=0
   let state='ready',audio,bus,muted=false,elapsed=0,previous=performance.now()
 
   function changed(id,value) {
@@ -122,7 +125,8 @@ function cabinet({game,keys}) {
         action.setAttribute('aria-label',value)
       }
     },
-    cue:text=>changed('cue',text),
+    feedback(text){hint=text;hintUntil=elapsed+.75;changed('cue',text)},
+    cue:text=>changed('cue',elapsed<hintUntil?hint:text),
     finish(title,description,score){
       if(Number.isFinite(score)){
         const improved=score>record
@@ -130,7 +134,7 @@ function cabinet({game,keys}) {
         try{localStorage.setItem(recordKey,String(record))}catch{}
         description+=' · '+(improved?'新紀錄':'最佳')+' '+record
       }
-      show('over')
+      show(phaseAfter(state,'finish'))
       changed('title',title)
       changed('description',description)
     },
@@ -151,10 +155,12 @@ function cabinet({game,keys}) {
   const cast=gallery(renderer,scene,game.art)
   $('showCast').onclick=()=>{
     menu.hidden=true
+    pause.disabled=true
     cast.open()
   }
   $('closeCast').onclick=()=>{
     cast.close()
+    pause.disabled=state!=='pause'
     menu.hidden=false
     $('showCast').focus()
   }
@@ -180,7 +186,7 @@ function cabinet({game,keys}) {
       return
     }
     view.yaw+=(event.clientX-drag.x)/innerWidth*3
-    if(!['orbit','courier'].includes(game.art))view.yaw=T.MathUtils.clamp(view.yaw,-.42,.42)
+    if(game.art!=='courier')view.yaw=T.MathUtils.clamp(view.yaw,-.42,.42)
     view.pitch=T.MathUtils.clamp(view.pitch+(event.clientY-drag.y)/innerHeight,-.35,.48)
     drag.x=event.clientX;drag.y=event.clientY
   }
@@ -197,7 +203,8 @@ function cabinet({game,keys}) {
     $('notes').open=false
     menu.scrollTop=0
     if(next==='pause')changed('description',$('stats').dataset.value||game.description)
-    keyboard.clear();pad.reset();touches.clear()
+    session.cancelInput?.()
+    hintUntil=0;keyboard.reset();pad.reset();touches.clear()
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
     $('keys').hidden=next!=='play'
@@ -223,11 +230,14 @@ function cabinet({game,keys}) {
     }
     previous=performance.now()
     launch.blur()
-    show('play')
+    show(phaseAfter(state,'start'))
   }
 
-  function togglePause(){if(state==='play')show('pause');else if(state==='pause')start()}
+  function togglePause(){if(state==='play')show(phaseAfter(state,'pause'));else if(state==='pause')start()}
   launch.disabled=false
+  document.addEventListener('click',e=>{
+    if(e.detail)e.target.closest('button')?.blur()
+  })
   launch.onclick=start
   pause.onclick=togglePause
   $('mute').onclick=event=>{
@@ -237,7 +247,10 @@ function cabinet({game,keys}) {
     event.currentTarget.textContent=muted?'開聲音':'靜音'
   }
 
-  const pad=handheld(controls,game,session,pointers,()=>state==='play')
+  const available=new Set(game.buttons.map(([key])=>key))
+  if(game.art!=='rhythm'){available.add('left');available.add('right')}
+  if(game.art==='drift'){available.add('up');available.add('down')}
+  const pad=handheld(controls,game,session,pointers,()=>state==='play',touchInput)
   addEventListener('keydown',event=>{
     if(cast.visible){
       if(event.code==='Escape')$('closeCast').click()
@@ -251,18 +264,19 @@ function cabinet({game,keys}) {
       return
     }
     if(state!=='play')return
+    if(event.code==='Space'&&document.activeElement.matches('button,summary,a'))return
     const action=keys[event.code]
-    if(!action)return
+    if(!action||!available.has(action))return
     event.preventDefault()
-    if(!keyboard.has(event.code)){
-      keyboard.set(event.code,action)
+    if(!event.repeat){
+      keyboard.down(event.code,action)
       session.press(action)
     }
   })
-  addEventListener('keyup',event=>keyboard.delete(event.code))
+  addEventListener('keyup',event=>keyboard.up(event.code))
   handlePlayFocus(controls,()=>{
-    if(state==='play')show('pause')
-  },()=>keyboard.clear())
+    if(state==='play')show(phaseAfter(state,'pause'))
+  },()=>keyboard.reset())
   function resize(){
     const w=surface.clientWidth,h=surface.clientHeight
     if(!w||!h)return
@@ -272,7 +286,8 @@ function cabinet({game,keys}) {
   }
   new ResizeObserver(resize).observe(surface)
   matchMedia('(orientation: portrait)').addEventListener('change',()=>{
-    pad.reset();touches.clear()
+    session.cancelInput?.()
+    keyboard.reset();pad.reset();touches.clear()
   })
   resize()
   show('ready')
@@ -284,7 +299,8 @@ function cabinet({game,keys}) {
     elapsed+=realDelta
     pad.tick(Math.min(.08,realDelta))
     session.yaw=view.yaw
-    session.update(Math.min(.08,realDelta),true,new Set([...keyboard.values(),...pointers.values()]),elapsed)
+    const dt=Math.min(.08,realDelta)
+    session.update(dt,true,new Set([...keyboard.sample(dt),...touchInput.sample(dt)]),elapsed)
     music.tick(audio,bus,elapsed-(game.art==='rhythm'?3:0),session.intensity)
     const pivot=session.pivot
     if(pivot){
