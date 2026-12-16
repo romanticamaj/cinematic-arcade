@@ -52,7 +52,7 @@ function play(button,ids){
    if(cursor<ids.length)handle=setTimeout(next,3400)
  }
  next()
- cancel=()=>{release();clearTimeout(handle);out.disconnect()}
+ cancel=()=>{release();clearTimeout(handle);setTimeout(()=>out.disconnect(),130)}
  timeout=setTimeout(stop,(ids.length-1)*3400+8550)
 }
 const tabs=archive.map((e,i)=>{
@@ -150,6 +150,7 @@ addEventListener('keydown',e=>{
 })
 addEventListener('hashchange',locate)
 addEventListener('pagehide',()=>{film.pause();stop()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){film.pause();stop()}})
 addEventListener('pageshow',passport)
 select(location.hash?0:6,false);locate();passport()
 

@@ -101,7 +101,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  }
  function drop(){
    const row=stacks[level],j=slot(idx)
-   if(row[j].length>=6){time-=3;timer=5;api.tone(90,.13);return}
+   if(row[j].length>=6){time-=3;timer=5;api.sound?.('empty');return}
    add(level,j,current)
    row[j].at(-1).obj.position.y=6.2
    current=next;next=pick();timer=5;combo=0;flash=0
@@ -116,15 +116,20 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
      row.forEach((col,k)=>row[k]=col.filter(c=>!cleared.has(c)))
      if(combo===0){
        relay=previous>=0&&previous!==level
+       if(relay)api.sound?.('relay')
        if(relay)time+=4
        previous=level
      }
      combo++;total+=cleared.size;points+=combo*cleared.size*(relay?200:100);flash=.8
-     api.learn();api.tone(550+combo*121,.28,'sine',.09*combo)
+     api.learn();api.sound?.('flower',0,1+combo*.11,.09*combo)
    }
-   api.tone(302,.1)
+   api.sound?.('seed')
  }
  function press(a){
+   if(a==='left'||a==='right')api.sound?.('facet',a==='left'?-.45:.45)
+   if(a==='up'&&level===1)api.sound?.('inner')
+   if(a==='down'&&level===0)api.sound?.('outer')
+   if(a==='alt')api.sound?.('swap')
    if(a==='left')idx--
    if(a==='right')idx++
    if(a==='up')level=0
@@ -139,7 +144,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
      if(timer<=0)drop()
      api.stats('開花 '+total+'/24　'+(level?'外環':'內環')+'　'+Math.ceil(time)+'s')
      api.cue(flash>0?(relay?'雙環開花　加 4 秒':'晶花 ×'+combo):timer<2?'自動落下 '+Math.ceil(timer):previous>=0?(previous?'內環雙倍':'外環雙倍'):'')
-     if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points)
+     if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points,total>=24)
    }
    for(let k=blooming.length-1;k>=0;k--){
      const b=blooming[k],obj=b.obj

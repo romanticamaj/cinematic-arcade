@@ -1,111 +1,172 @@
-// Original phrases. Short event tones, pulse voices, FM pairs and a tiny PCM drum bank.
-const pitch=m=>440*2**((m-69)/12)
-const kits=new WeakMap()
-function kit(ac){
- if(kits.has(ac))return kits.get(ac)
- const samples=[.23,.17,.065].map((duration,voice)=>{
-   const b=ac.createBuffer(1,Math.floor(duration*22050),22050),data=b.getChannelData(0)
-   let phase=0,seed=3271,previous=0
-   for(let i=0;i<data.length;i++){
-     const t=i/22050
-     phase+=(48+142*Math.exp(-t*48))*Math.PI*2/22050
-     const noise=(seed=seed*16807%2147483647)/1073741824-1
-     const signal=[Math.sin(phase),noise*.68+.32*Math.sin(t*1120),(noise-previous)*.46][voice]
-     data[i]=Math.round(signal*Math.exp(-5*t/duration)*127)/127
-     previous=noise
-   }
-   return b
- })
- kits.set(ac,samples)
- return samples
+import album from '../soundtrack/album.json' with {type:'json'}
+import {effects} from './foley.js'
+
+const ids={'night-shift':'courier','redline-orbit':'orbit',cloudline:'rhythm'}
+const clamp=n=>Math.min(1,Math.max(0,n||0))
+const ramp=(param,value,ac,duration=.024)=>param.setTargetAtTime(value,ac.currentTime,duration)
+function bus(ac,out,volume=1){
+ const g=ac.createGain()
+ g.gain.value=volume;g.connect(out)
+ return g
 }
-function note(ac,out,at,m,duration,wave,volume){
- const env=ac.createGain()
- const source=typeof wave==='number'?ac.createBufferSource():ac.createOscillator()
- if(typeof wave==='number')source.buffer=kit(ac)[wave]
- else{
-   const hz=pitch(m)
-   source.frequency.value=hz
-   if(wave==='fm'){
-     const mod=ac.createOscillator(),depth=ac.createGain()
-     mod.frequency.value=hz*2
-     depth.gain.setValueAtTime(hz*1.5,at)
-     depth.gain.exponentialRampToValueAtTime(1,at+duration)
-     mod.connect(depth).connect(source.frequency)
-     mod.start(at);mod.stop(at+duration)
-   }else source.type=wave
- }
- env.gain.setValueAtTime(0,at)
- env.gain.linearRampToValueAtTime(volume,at+.004)
- env.gain.exponentialRampToValueAtTime(.0001,at+duration)
- source.connect(env).connect(out);source.start(at);source.stop(at+duration+.01)
+async function load(ac,key,signal){
+ const uri=key==='starfall'&&globalThis.__starfallMusic||'music/'+key+'.mp3'
+ const response=await fetch(uri,{signal})
+ if(!response.ok)throw Error(response.status)
+ return ac.decodeAudioData(await response.arrayBuffer())
 }
-const patterns={
- tideway:[0,4,7,9,7,4,2,7,5,9,12,14,12,9,5,2],
- river:[12,9,4,2,5,4,2,-3,0,4,9,7,4,2,-1,2],
- sunward:[7,11,14,16,14,9,12,11,7,6,9,14,16,14,11,4],
- coast:[12,7,3,5,10,12,7,5,3,7,10,15,14,10,7,5],
- bloom:[0,7,12,15,19,15,12,7,3,10,14,17,22,17,14,10],
- orbit:[0,0,7,3,0,10,7,6,12,12,7,6,5,3,2,-2],
- rhythm:[0,7,3,10,0,12,7,15,2,9,5,12,2,14,9,17]
+function stop(ac,track,fade=.08){
+ if(!track)return
+ ramp(track.fade.gain,0,ac,fade/4)
+ track.src.stop(ac.currentTime+fade)
 }
-export function score(id){
- let step=0,next=0
- return {
-  reset(){step=next=0},
-  tick(ac,out,time,level=0){
-   if(!ac||!out||time<0)return
-   const rate={tideway:126,sunward:level?132:114,bloom:94,orbit:142,rhythm:112}[id]
-   if(!rate&&id!=='drift'&&id!=='starfall')return
-   const interval=rate?30/rate:id==='starfall' ? .68-.46*level : .61-.37*level
-   if(next<time-.18){
-     const skipped=Math.ceil((time-next)/interval)
-     step+=skipped;next+=skipped*interval
-   }
-   while(next<time+.105){
-     const at=ac.currentTime+Math.max(0,next-time),n=step++,i=n%16
-     next+=interval
-     const play=(m,d,w,v)=>note(ac,out,at,m,d,w,v)
-     if(id==='drift'||id==='starfall'){
-       play(id==='drift'?[40,35][n%2]:[41,34,38,31][n%4],interval*.59,'square',.031)
-       continue
-     }
-     const tune=id==='tideway'&&level?'river':id==='sunward'&&level?'coast':id
-     const p=patterns[tune][i],root=[0,-5,3,-2][Math.floor(n/16)%4]
-     if(id==='tideway'){
-       play(69+p+root,.135,'square',.025)
-       if(i%2===0)play(45+root+(i%4?7:0),.21,'triangle',.066)
-       if(i%4===3)play(81+root+p,.055,'square',.013)
-     }else if(id==='bloom'){
-       play(59+p+root,.53,'fm',.058)
-       if(i%4===0)play(35+root,.94,'triangle',.092)
-     }else{
-       if(id!=='rhythm'){
-         if(i%4!==1)play(62+p+root,id==='orbit' ? .18 : .34,'fm',.062)
-         if([0,3,6,8,11,14].includes(i))play(38+root+(i===6?7:0),.28,'triangle',.113)
-         if(i%4===3)for(const k of [0,7,10])play(53+k+root,.18,'fm',.029)
-       }
-       if(i%4===0||i===7)play(0,.23,0,.145)
-       if(i%4===2)play(0,.17,1,.085)
-       if(i%2)play(0,.063,2,.046)
-     }
-   }
-  }
- }
+function startTrack(ac,out,key,buffer,seconds,preview=false){
+ const duration=3840/album[key][1],loop=key!=='rhythm'||preview
+ if(!loop&&seconds>=duration)return null
+ const src=ac.createBufferSource(),fade=bus(ac,out,0)
+ src.buffer=buffer;src.loop=loop;src.loopEnd=Math.min(duration,buffer.duration)
+ const at=ac.currentTime+Math.max(0,-seconds)
+ fade.gain.setTargetAtTime(1,at,preview?.08:.025)
+ src.connect(fade)
+ src.start(at,Math.max(0,seconds)%duration)
+ return {src,fade}
 }
+
 export function preview(id,ac,out){
- id=({'night-shift':'courier','redline-orbit':'orbit',cloudline:'rhythm'})[id]||id
- const sound=score(id)
- if(['echo','prism','courier'].includes(id)){
-   const seq={echo:[76,57,76,67],prism:[57,61,66,69,76,81],courier:[71,79,71,79,76,72,67,83]}[id]
-   seq.forEach((m,i)=>note(ac,out,ac.currentTime+i*(id==='echo'?.39:.17),m,.119,'square',.048))
+ const key=ids[id]||id,request=new AbortController()
+ const level=bus(ac,out,.76)
+ let track
+ load(ac,key,request.signal).then(buffer=>{
+   if(!request.signal.aborted)track=startTrack(ac,level,key,buffer,960/album[key][1],true)
+ }).catch(err=>{if(!request.signal.aborted)console.warn('Preview unavailable',err)})
+ return ()=>{request.abort();stop(ac,track)}
+}
+
+export function score(id){
+ let ac,master,duck,filter,fx,room,engine,bed,track,request,selected
+ let playing=false,origin=0,muted=false,previous={},clock=0,pulse=0,beat=0,retryAt=0
+ const decoded=new Map()
+ const rhythm=id==='rhythm'
+ const time=(fallback=clock)=>ac?.state==='running'?ac.currentTime-origin:fallback
+ function init(){
+   const Context=globalThis.AudioContext||globalThis.webkitAudioContext
+   if(!Context)return false
+   if(!ac){
+     try{ac=new Context({latencyHint:'interactive'})}catch{return false}
+     master=bus(ac,ac.destination,muted?0:.92)
+     const limiter=ac.createDynamicsCompressor()
+     limiter.threshold.value=-9;limiter.knee.value=8;limiter.ratio.value=10
+     limiter.attack.value=.004;limiter.release.value=.14;limiter.connect(master)
+     fx=effects(ac,limiter)
+     filter=ac.createBiquadFilter();filter.frequency.value=17000;filter.connect(limiter)
+     duck=bus(ac,filter,rhythm?.78:.57)
+     room=bus(ac,limiter,0)
+     engine=ac.createOscillator();engine.type='triangle';engine.connect(room);engine.start()
+     const noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate)
+     const data=noise.getChannelData(0)
+     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+     const wind=ac.createBufferSource()
+     wind.loop=true;wind.buffer=noise;bed=ac.createBiquadFilter();bed.type='bandpass'
+     bed.Q.value=.61;wind.connect(bed).connect(room);wind.start()
+     addEventListener('pagehide',()=>{silence();ac.suspend().catch(()=>{})})
+   }
+   ac.resume().catch(()=>{})
+   return true
  }
- if(id==='rhythm')patterns.rhythm.forEach((p,i)=>note(ac,out,ac.currentTime+i*60/112,48+p,.24,'triangle',.09))
- const start=ac.currentTime
- const timer=setInterval(()=>{
-   const t=ac.currentTime-start
-   if(t>8.4){clearInterval(timer);return}
-   sound.tick(ac,out,t,['drift','starfall'].includes(id)?t/9:Number(t>4))
- },28)
- return ()=>clearInterval(timer)
+ function choose(key){
+   if(key===selected)return
+   selected=key
+   request?.abort()
+   const job=request=new AbortController()
+   function attach(buffer){
+     if(job.signal.aborted||!playing)return
+     decoded.set(key,buffer)
+     const next=startTrack(ac,duck,key,buffer,time()-(rhythm?3:0))
+     stop(ac,track,.18);track=next
+   }
+   if(decoded.has(key))attach(decoded.get(key))
+   else load(ac,key,job.signal).then(attach).catch(error=>{
+     if(!job.signal.aborted){selected=null;console.warn('Music unavailable',error)}
+   })
+ }
+ function cue(name,pan,pitch,wait){
+   if(!ac||muted||document.hidden)return
+   const vol=fx.play(name,pan,pitch,wait)
+   if(vol>=.21&&!rhythm){
+     const g=duck.gain
+     g.cancelScheduledValues(ac.currentTime)
+     ramp(g,.275,ac,.013)
+     g.setTargetAtTime(.57,ac.currentTime+.13,.14)
+   }
+ }
+ function silence(){
+   playing=false;request?.abort();selected=null
+   if(!ac)return
+   stop(ac,track);track=null
+   ramp(room.gain,0,ac,.022)
+   fx.clear()
+ }
+ function start(elapsed,resume){
+   if(!init())return
+   silence()
+   filter.frequency.cancelScheduledValues(ac.currentTime);filter.frequency.value=17000;previous.low=false
+   playing=true;clock=elapsed;origin=ac.currentTime-elapsed
+   if(!resume){previous={};pulse=beat=0}
+   retryAt=elapsed+8
+   choose(id==='sunward'&&previous.radio?'coast':id)
+   cue(resume?'resume':'start')
+   if(rhythm)for(let i=4;i>=1;i--){
+     const left=3-i*60/112-elapsed
+     if(left>0)fx.play('count',0,i===1?1.4:1,left)
+   }
+ }
+ function edge(k,v,on,off,pan=0){
+   const now=!!v
+   if(now!==!!previous[k]&&(now?on:off))cue(now?on:off,pan)
+   previous[k]=now
+ }
+ function tick(seconds,level=0,params={}){
+   if(!playing)return
+   clock=seconds
+   if(id==='sunward'){
+     if(!!level!==!!previous.radio)choose(level?'coast':'sunward')
+     previous.radio=!!level
+   }
+   edge('brake',params.brake,'brake')
+   edge('strain',id==='drift'&&level>.74,'strain')
+   edge('push',params.push,'push')
+   edge('track',params.track,'lock','release')
+   edge('boost',params.boost,'boost')
+   edge('route',params.route,'route')
+   edge('clear',params.clear,'wave')
+   if(!selected&&seconds>=retryAt){
+     retryAt=seconds+8
+     choose(id==='sunward'&&previous.radio?'coast':id)
+   }
+   if((id==='drift'||id==='starfall')&&seconds>=beat){
+     cue('foot',0,[.68,.51,.61,.45][pulse++%4])
+     beat=seconds+.71-clamp(level)*.44
+   }
+   const speed=clamp(params.speed)
+   const settings={
+     sunward:[44+speed*99,490+speed*1800,.035+.054*speed],
+     starfall:[38+speed*89,410+speed*1230,.025+.036*speed],
+     drift:[52+clamp(level)*113,340+clamp(level)*920,.024+.036*clamp(level)],
+     tideway:[48,level?1340:470,level?.022:.011],
+     courier:[59,700,.011],orbit:[46,920,.021]
+   }[id]
+   if(settings){
+     ramp(engine.frequency,settings[0],ac,.095);ramp(bed.frequency,settings[1],ac,.14)
+     ramp(room.gain,settings[2],ac,.07)
+   }
+   const low=!!params.focus||!!params.frozen
+   if(low!==!!previous.low)ramp(filter.frequency,low?690:17000,ac,.078)
+   previous.low=low
+ }
+ return {start,tick,cue,time,
+   ui(name){if(init())cue(name)},
+   pause(){silence();cue('pause')},
+   finish(won){silence();cue(won?'win':'loss')},
+   mute(value){muted=value;if(ac)ramp(master.gain,value?0:.92,ac,.009)}
+ }
 }

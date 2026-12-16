@@ -99,9 +99,11 @@
 
 ## 從一聲短音到整首歌
 
-序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。首頁可試聽每站的原創音色，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲初版的實機錄製與繁中字幕，每章十秒。
+[進入原聲室](https://romanticamaj.github.io/cinematic-arcade/music.html) · [配樂與逐事件音效清單](soundtrack/README.md) · [地端合成程式](soundtrack/render.py)
 
-在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個調頻合成電台之間切換。到了雲海終章，音樂本身成為判定時鐘。音樂由 Web Audio 即時合成，重現年代手法，未使用原作錄音、旋律或 ROM。
+序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。畫展目錄的原聲室可以聽完整曲目，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲初版的實機錄製與繁中字幕，每章十秒。
+
+在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個電台之間切換。到了雲海終章，音樂本身成為判定時鐘。11 首立體聲配樂以 Python 在本機合成，98 個事件音效透過 Web Audio 播放。初版與新版共享主題曲，未使用原作錄音、旋律或 ROM。
 
 ## 駕駛艙操作 · Starfall Meridian
 

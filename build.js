@@ -9,5 +9,5 @@ buildSync({entryPoints:['public/main.js'],loader:{".png":"dataurl",".webp":"data
 const printStyle=readFileSync('arcade/print.css','utf8')+'\n#menu.print{--painting:url(data:image/webp;base64,'+readFileSync('arcade/prints/starfall.webp').toString('base64')+')}'
 writeFileSync('Starfall.html',read('index.html')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+printStyle+'</style>')
-  .replace('<script type="module" src="flight.js"></script>',()=>'<script type="module">'+read('flight.js')+'</script>'))
+  .replace('<script type="module" src="flight.js"></script>',()=>'<script type="module">'+'globalThis.__starfallMusic="data:audio/mpeg;base64,'+readFileSync('docs/music/starfall.mp3').toString('base64')+'";'+read('flight.js')+'</script>'))
 

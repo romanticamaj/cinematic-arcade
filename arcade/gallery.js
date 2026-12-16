@@ -1,3 +1,4 @@
+import {score} from './audio.js'
 import {archive,recovered} from './archive.js'
 
 const show=[
@@ -37,11 +38,14 @@ show.forEach(([id,features,line],i)=>{
  a.addEventListener('click',()=>menu.close())
  menu.querySelector('nav').append(a)
 })
+const sound=score('gallery')
 document.querySelector('#open').onclick=()=>{
+ sound.ui('open')
  menu.querySelectorAll('nav a').forEach((link,i)=>link.classList.toggle('done',recovered(show[i][0])))
  menu.showModal()
 }
 document.querySelector('#close').onclick=()=>menu.close()
+menu.addEventListener('close',()=>sound.ui('close'))
 menu.addEventListener('click',e=>{if(e.target===menu && e.clientX<menu.getBoundingClientRect().left)menu.close()})
 const hash=location.hash.slice(1)
 if(['history','film','passport'].includes(hash)||hash.endsWith('-history'))location.replace('archive.html'+location.hash)

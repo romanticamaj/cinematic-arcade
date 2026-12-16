@@ -43,7 +43,7 @@ nav b{font-size:17px}
 nav em{font:italic 18px Georgia,serif}
 nav small:last-child{margin-left:auto}
 .done small:first-child{color:#a52b13;text-decoration:underline}
-footer{padding:25px 0;font-size:14px;font-weight:600}
+footer{flex-wrap:wrap;gap:10px;padding:25px 0;font-size:14px;font-weight:600}
 @media(max-aspect-ratio:1/1){
  section{padding:34svh 7vw max(84px,10svh);align-items:flex-end}
  #starfall{--focus:80%}#redline-orbit{--focus:80%}#tideway{--focus:86%}#night-shift{--focus:70%}#drift{--focus:64%}

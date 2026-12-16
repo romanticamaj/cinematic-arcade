@@ -5,6 +5,10 @@ createServer(async(req,res)=>{
   const path=req.url.split('?')[0]
   const name=path==='/'?'index.html':path.slice(1)
   try {
+    if(name==='music/starfall.mp3'){
+      const song=await readFile(new URL('./docs/music/starfall.mp3',import.meta.url))
+      res.writeHead(200,{'Content-Type':'audio/mpeg'});res.end(song);return
+    }
     if(!/^[\w-]+\.\w+$/.test(name)) throw Error()
     const data=await readFile(new URL('./public/'+name,import.meta.url))
     res.writeHead(200,{'Content-Type':types[name.split('.').pop()]})

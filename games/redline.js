@@ -87,7 +87,7 @@ export const orbit = {
      if(action==='parry'&&phase==='open'&&energy&&health<100){
        repaired=Math.min(18,100-health)
        health+=repaired;energy--;phase='recover';timer=.62;shockTime=.52
-       api.tone(480,.2);api.tone(720,.21,'sine',.1)
+       api.sound?.('heal')
        return
      }
      if(action==='burst'&&blocked(api,'burst',{low:energy<2}))return
@@ -97,17 +97,17 @@ export const orbit = {
      if(action==='burst'){
        energy=0;shockTime=.52;pending=false;connected=true;attack=.26;cooldown=.36
        hp=Math.max(0,hp-32);phase='open';timer=.94;combo=0;score+=400
-       api.tone(52,.4,'sawtooth');api.tone(156,.3,'triangle',.09)
+       api.sound?.('burst')
      }
      if(action==='hit'){
-       cooldown=.34;attack=.30;connected=false
+       cooldown=.34;attack=.30;connected=false;api.sound?.('swing',-.4)
        pending=true
      }
-     if(action==='parry') guard=.3
+     if(action==='parry'){guard=.3;api.sound?.('guard')}
      if(action==='dodge'){
        evade=.3;cooldown=.44
        dodgeDirection=-Math.sign(wrap(enemy-angle)||1)
-       api.tone(210,.11)
+       api.sound?.('dash',-dodgeDirection*.7)
      }
    }
    function update(dt,active,held){
@@ -132,8 +132,8 @@ export const orbit = {
              const damage=(vulnerable?12+combo*3:4)+(radiusShift<-.4?5:0)
              hp=Math.max(0,hp-damage);score+=damage*5;flare=.16
              landed=connected=true
-             api.tone(vulnerable?153:97,.16,'triangle')
-           }else api.tone(74,.09)
+             api.sound?.(vulnerable?'critical':'punch')
+           }else api.sound?.('miss')
          }
          const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
          radiusShift+=(depth-radiusShift)*Math.min(1,dt*10)
@@ -144,7 +144,7 @@ export const orbit = {
            phase='windup'
            heavy=[false,true,false,false,true,true][cycle++%6]
            timer=(heavy?1.12:.86)-round*.065-(cycle%3)*.035
-           api.tone(heavy?110:260,.14)
+           api.sound?.(heavy?'heavy':'light')
          }
          else if(phase==='windup'&&timer<=0){
            recoil=.21
@@ -155,10 +155,10 @@ export const orbit = {
              if(perfect){score+=220;cooldown=0}
              phase='open';timer=perfect?1.42:1.14;energy=Math.min(2,energy+1);combo=0;score+=150
              if(heavy){dodgeDirection=0;enemy=angle+Math.sign(wrap(enemy-angle)||1)*.32}
-             api.tone(610,.3,'sine')
+             api.sound?.(perfect?'perfect':'parry')
            }
            else{
-             if(range()<=(heavy ? .81 : .53)&&evade<=0){health=Math.max(0,health-(heavy?35:23));impact=.3;api.tone(78,.2,'sawtooth')}
+             if(range()<=(heavy ? .81 : .53)&&evade<=0){health=Math.max(0,health-(heavy?35:23));impact=.3;api.sound?.('damage')}
              phase='approach';timer=.82
            }
          }else if(phase==='open'&&timer<=0){phase='approach';timer=.54}
@@ -166,8 +166,8 @@ export const orbit = {
            const won=hp<health
            if(won){wins++;score+=health*5}else losses++
            if(wins===2||losses===2){
-             api.finish(wins===2?'擂台之王':'挑戰結束',wins+' : '+losses+' 回合 · '+score+' 分',score)
-           }else{phase='round';timer=1.8}
+             api.finish(wins===2?'擂台之王':'挑戰結束',wins+' : '+losses+' 回合 · '+score+' 分',score,wins===2)
+           }else{phase='round';timer=1.8;api.sound?.('round')}
          }
        }
        const tell=phase==='recover'?'修復 +'+repaired:phase==='windup' ? (heavy?(timer>.26?'琥珀重擊 · 等待':'現在閃身'):(timer>.24?'紅色直拳 · 等待':'現在格擋')) : phase==='open'?(combo?combo+' HIT · 出拳':health<100&&energy?'出拳 或 格擋修復':'破綻 · 按住出拳'):phase==='round'?'下一回合':''

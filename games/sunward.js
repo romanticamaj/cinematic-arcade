@@ -42,6 +42,7 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
    const gate=ring(arch,s===1?rail:field.accent,2.86,.125,s*2.96,0,0)
    gate.scale.y=1.61
  }
+ let brake=false
  let x,distance,speed,time,charge,boost,immune,radio,route,segment,score,pass,combo,notice,until
  function recycle(t,i,d){
    t.at=d;t.lane=mod(i+Math.floor(d/37),3)-1;t.near=false
@@ -53,15 +54,16 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
  }
  reset()
  function press(a){
-   if(a==='action'&&!blocked(api,'boost',{active:boost>0,low:charge<30})){charge-=30;boost=1.62;api.tone(134,.27,'sawtooth')}
-   if(a==='alt'){radio=1-radio;api.tone(817,.087)}
+   if(a==='action'&&!blocked(api,'boost',{active:boost>0,low:charge<30})){charge-=30;boost=1.62;api.sound?.('boost')}
+   if(a==='alt'){radio=1-radio;api.sound?.('radio')}
  }
  function update(dt,active,h){
    if(!active)return
    time-=dt;boost-=dt;immune-=dt;until-=dt;field.tick(dt)
    const turn=axis(h)*(this.throttle||1)
    const curve=Math.sin(distance*.012)*(.003+route*.002)
-   const desired=h.has('down')?13:boost>0?52:34
+   brake=h.has('down')
+   const desired=brake?13:boost>0?52:34
    speed+=(desired-speed)*dt*1.5
    x=clamp(x+(turn*10-curve*speed*14)*dt,-5.28,5.28)
    if(Math.abs(x)>5.13)speed*=Math.exp(-dt*2.2)
@@ -86,7 +88,7 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
    if(remaining<=0){
      route=x>0?1:0;score+=route?850:350;segment++;time+=16
      notice=route?'山道　+850':'海岸　+350';until=1.6
-     api.learn?.();api.tone(932,.31)
+     api.learn?.();api.sound?.('section')
    }
    traffic.forEach((t,i)=>{
      t.at+=dt*(route?9:14)
@@ -99,10 +101,10 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
        const dx=Math.abs(lane-x)
        if(dx<1.32&&immune<=0){
          speed=10;time-=2;immune=1.28;boost=combo=0;t.near=true
-         notice='碰撞　−2 秒';until=.87;field.pop(x,4);api.tone(74,.34,'sawtooth')
+         notice='碰撞　−2 秒';until=.87;field.pop(x,4);api.sound?.('damage',Math.tanh(lane-x)*.68)
        }else if(gap<0&&dx<2.55&&dx>=1.32){
          charge=Math.min(100,charge+29);combo++;score+=100*combo;pass++
-         notice='擦身 ×'+combo;until=.73;t.near=true;api.tone(664,.13)
+         notice='擦身 ×'+combo;until=.73;t.near=true;api.sound?.('pass',lane>x?.75:-.75)
        }
      }
      if(gap< -8){
@@ -117,8 +119,8 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
    api.cue(remaining<100&&segment===2?'終點':remaining<100&&segment<2?'← 海岸　山道 →':until>0?notice:radio?'FM 02 · MIRAGE':'FM 01 · CITRUS')
    if(segment===3||time<=0){
      score+=Math.floor(distance)+Math.max(0,Math.round(time*10))
-     api.finish(segment===3?'抵達日落港':'錯過末班車',pass+' 次擦身 · '+score+' 分',score)
+     api.finish(segment===3?'抵達日落港':'錯過末班車',pass+' 次擦身 · '+score+' 分',score,segment===3)
    }
  }
- return {reset,press,update,pivot,get intensity(){return radio}}
+ return {reset,press,update,pivot,get intensity(){return radio},get ambience(){return {speed:speed/52,brake}}}
 })

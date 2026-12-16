@@ -15,30 +15,11 @@ const flightKeys=new Inputs()
 let keys=new Set()
 const world=new World(),glass=$('#glass'),g=instruments(glass)
 const touch=new TouchFlight(() => state==='play', () => { flip=true })
-let state='ready',game=new Pilot(effect),best=0,muted=false,audio,mix,engine,hum
+let state='ready',game=new Pilot(effect),best=0,muted=false
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
 try{best=Number(localStorage.meridianBest)||0}catch{}
-function sound(){
-  if(!window.AudioContext)return
-  if(!audio){
-    audio=new AudioContext()
-    mix=audio.createGain();mix.connect(audio.destination);mix.gain.value=muted?0:1
-    engine=audio.createOscillator();engine.type='triangle'
-    hum=audio.createGain();hum.gain.value=0
-    engine.connect(hum).connect(mix);engine.start()
-  }
-  audio.resume()
-}
-function tone(f,end,d,type='square'){
-  if(!audio||muted)return
-  const o=audio.createOscillator(),a=audio.createGain(),t=audio.currentTime
-  o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(end,t+d)
-  a.gain.setValueAtTime(.045,t);a.gain.exponentialRampToValueAtTime(.0001,t+d)
-  o.connect(a).connect(mix);o.start();o.stop(t+d)
-}
 function effect(type,p){
-  const sounds={gate:[270,1240,.46,'triangle'],fire:[980,90,.18],kill:[240,24,.6,'sawtooth'],chip:[130,45,.17],dash:[100,840,.54,'triangle'],hit:[155,20,.65,'sawtooth'],end:[240,30,1.4]}
-  tone(...sounds[type])
+  if(type!=='end')music.cue(type,p?Math.tanh((p.x-game.pos.x)/105):0)
   if(type==='kill'||type==='chip')world.burst(p,type==='kill'?68:14)
   if(type==='end')menu('over')
 }
@@ -55,14 +36,15 @@ function menu(next){
   $('#pause').textContent=next==='pause'?'繼續':'暫停'
   if(next==='play')return
   lesson.hide()
-  if(hum)hum.gain.setTargetAtTime(0,audio.currentTime,.05)
+  if(next==='pause')music.pause()
+  if(next==='over')music.finish(false)
   $('h1').textContent={pause:'遊戲暫停',over:'航程結束',ready:'Starfall Meridian'}[next]
   $('#start').textContent=({pause:'繼續遊戲',over:'再玩一次',ready:'開始遊戲'}[next])
 }
 function start(){
-  sound()
-  if(state==='over'){inputHintUntil=0;music.reset();lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
-  document.activeElement.blur();menu(phaseAfter(state,'start'));tone(250,900,.4)
+  if(state==='over'){inputHintUntil=0;lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
+  music.start(game.time,state==='pause')
+  document.activeElement.blur();menu(phaseAfter(state,'start'))
 }
 $('#start').onclick=start
 $('#pause').onclick=()=>state==='pause'?start():menu('pause')
@@ -70,11 +52,12 @@ $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docu
 if(!document.fullscreenEnabled)$('#full').hidden=true
 $('#sound').onclick=()=>{
   muted=!muted
-  if(mix)mix.gain.value=muted?0:1
+  music.mute(muted)
   $('#sound').textContent=muted?'開聲':'靜音'
   $('#sound').ariaLabel=muted?'Unmute sound':'Mute sound'
 }
 $('#view').onclick=()=>{
+  music.ui('select')
   world.chase=!world.chase
   $('#seat').hidden=world.chase
   $('#view').textContent=world.chase?'座艙':'追尾'
@@ -212,17 +195,16 @@ function frame(now){
     const input=controls(Math.floor(acc*120)/120)
     const reason=(input.flip&&locks.roll({cool:game.dash>0}))||
       (input.boost&&locks.thrust({empty:game.energy<=0,exhausted:game.exhausted}))
-    if(reason){inputHint=reason;inputHintUntil=game.time+.6}
+    if(reason){music.cue('blocked');inputHint=reason;inputHintUntil=game.time+.6}
     while(acc>=1/120){
       game.step(1/120,input);flip=input.flip=false;acc-=1/120
     }
-    if(game.wave>1||game.enemies.length<=26)lesson.unlock()
+    if((game.wave>1||game.enemies.length<=26)&&lesson.unlock())music.cue('unlock')
     bank+=((input.side*.55+input.yaw)-bank)*(1-Math.exp(-dt*5))
-    if(audio&&state==='play'){
-      music.tick(audio,mix,game.time,1-game.enemies.length/28)
-      engine.frequency.setTargetAtTime(43+game.vel.length()*.35,audio.currentTime,.08)
-      hum.gain.setTargetAtTime(.04+game.vel.length()*.00024,audio.currentTime,.07)
-    }
+    if(state==='play')music.tick(game.time,1-game.enemies.length/28,{
+      speed:game.vel.length()/340,track:input.track,boost:game.boost,
+      route:game.route,clear:game.delay>0,brake:input.brake
+    })
   }
   const delta=state==='pause'?0:dt
   clock+=delta

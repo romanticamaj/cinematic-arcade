@@ -97,7 +97,7 @@ function cabinet({game,keys}) {
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
   const keyboard=new Inputs(), touchInput=new Inputs(), pointers=new Map()
   let hint='',hintUntil=0
-  let state='ready',audio,bus,muted=false,elapsed=0,previous=performance.now()
+  let state='ready',muted=false,elapsed=0,previous=performance.now()
 
   function changed(id,value) {
     const element=$(id)
@@ -107,7 +107,8 @@ function cabinet({game,keys}) {
   let record=0
   try{record=Number(localStorage.getItem(recordKey))||0}catch{}
   const api={
-    learn:()=>{if(!backup)lesson.unlock()},
+    clock:()=>music.time(elapsed),
+    learn:()=>{if(!backup&&lesson.unlock())music.cue('unlock')},
     stats:text=>{
       const row=$('stats')
       if(row.dataset.value===text)return
@@ -125,9 +126,10 @@ function cabinet({game,keys}) {
         action.setAttribute('aria-label',value)
       }
     },
-    feedback(text){hint=text;hintUntil=elapsed+.75;changed('cue',text)},
+    feedback(text){music.cue('blocked');hint=text;hintUntil=elapsed+.75;changed('cue',text)},
     cue:text=>changed('cue',elapsed<hintUntil?hint:text),
-    finish(title,description,score){
+    finish(title,description,score,won){
+      music.finish(won)
       if(Number.isFinite(score)){
         const improved=score>record
         record=Math.max(record,score)
@@ -138,17 +140,8 @@ function cabinet({game,keys}) {
       changed('title',title)
       changed('description',description)
     },
-    tone(frequency,duration,wave='triangle',delay=0,volume=.055){
-      if(!audio||muted||state!=='play')return
-      const oscillator=audio.createOscillator(),gain=audio.createGain()
-      const at=audio.currentTime+delay
-      oscillator.type=wave
-      oscillator.frequency.value=frequency
-      gain.gain.setValueAtTime(0,at)
-      gain.gain.linearRampToValueAtTime(volume,at+.008)
-      gain.gain.exponentialRampToValueAtTime(.0001,at+duration)
-      oscillator.connect(gain).connect(bus)
-      oscillator.start(at);oscillator.stop(at+duration+.01)
+    sound(name,pan,pitch,delay){
+      if(state==='play')music.cue(name,pan,pitch,delay)
     }
   }
   const session=game.create({scene,camera,api})
@@ -156,14 +149,16 @@ function cabinet({game,keys}) {
   $('showCast').onclick=()=>{
     menu.hidden=true
     pause.disabled=true
-    cast.open()
+    music.ui('open');cast.open()
   }
   $('closeCast').onclick=()=>{
-    cast.close()
+    music.ui('close');cast.close()
     pause.disabled=state!=='pause'
     menu.hidden=false
     $('showCast').focus()
   }
+  for(const key of ['prevCast','nextCast'])$(key).addEventListener('click',()=>music.ui('select'))
+  $('notes').querySelector('summary').addEventListener('click',()=>music.ui($('notes').open?'close':'open'))
   const view={yaw:0,pitch:0,zoom:1}
   const surface=renderer.domElement
   const touches=new Map()
@@ -212,22 +207,17 @@ function cabinet({game,keys}) {
     pause.textContent=next==='pause'?'繼續':'暫停'
     launch.textContent={ready:'開始遊戲',pause:'繼續遊戲',over:'再玩一次'}[next]||'開始遊戲'
     if(next==='pause')changed('title','遊戲暫停')
-    if(next!=='play'){lesson.hide();api.cue('');if(audio)audio.suspend().catch(()=>{})}
+    if(next!=='play'){lesson.hide();api.cue('');if(next==='pause')music.pause()}
   }
   function start(){
     if(state!=='pause'){
       elapsed=0
       Object.assign(view,{yaw:0,pitch:0,zoom:1})
       session.reset()
-      music.reset();lesson.reset()
+      lesson.reset()
       api.stats('')
     }
-    const Context=window.AudioContext||window.webkitAudioContext
-    if(Context){
-      if(!audio){audio=new Context();bus=audio.createGain();bus.connect(audio.destination)}
-      bus.gain.value=muted?0:1
-      audio.resume().catch(()=>{})
-    }
+    music.start(elapsed,state==='pause')
     previous=performance.now()
     launch.blur()
     show(phaseAfter(state,'start'))
@@ -242,7 +232,7 @@ function cabinet({game,keys}) {
   pause.onclick=togglePause
   $('mute').onclick=event=>{
     muted=!muted
-    if(bus)bus.gain.value=muted?0:1
+    music.mute(muted)
     event.currentTarget.setAttribute('aria-pressed',String(muted))
     event.currentTarget.textContent=muted?'開聲音':'靜音'
   }
@@ -296,12 +286,12 @@ function cabinet({game,keys}) {
     previous=now
     if(cast.visible){cast.render(now/1000);return}
     if(state!=='play')return
-    elapsed+=realDelta
+    elapsed=game.art==='rhythm'?music.time(elapsed+realDelta):elapsed+realDelta
     pad.tick(Math.min(.08,realDelta))
     session.yaw=view.yaw
     const dt=Math.min(.08,realDelta)
     session.update(dt,true,new Set([...keyboard.sample(dt),...touchInput.sample(dt)]),elapsed)
-    music.tick(audio,bus,elapsed-(game.art==='rhythm'?3:0),session.intensity)
+    music.tick(elapsed,session.intensity,session.ambience)
     const pivot=session.pivot
     if(pivot){
       const offset=camera.position.clone().sub(pivot)

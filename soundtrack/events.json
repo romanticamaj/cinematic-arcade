@@ -1,0 +1,122 @@
+{
+  "共用": {
+    "start": "進場上電",
+    "pause": "暫停收束",
+    "resume": "繼續回升",
+    "win": "達成目標",
+    "loss": "任務結束落調",
+    "unlock": "首次解鎖手記",
+    "blocked": "冷卻或條件不足",
+    "open": "打開選單或圖鑑",
+    "close": "關閉選單或圖鑑",
+    "select": "翻頁或切換角色",
+    "ready": "能力恢復",
+    "damage": "失去耐久",
+    "collect": "資源收取",
+    "heal": "修復與補血"
+  },
+  "Echo": {
+    "serve": "發球彈簧",
+    "slow": "慢放抽氣",
+    "return": "遠端折返",
+    "catch": "正常回擊",
+    "early": "提前回擊補充慢放",
+    "push": "前壓",
+    "wall": "初版側牆",
+    "rival": "初版對手回擊",
+    "spin": "初版曲球或穿透"
+  },
+  "Prism": {
+    "facet": "跨過鏡面",
+    "layer": "切換樓層",
+    "dock": "樓層到位",
+    "shell": "擊碎外殼",
+    "core": "命中核心",
+    "pierce": "貫穿雙層",
+    "empty": "空槽或滿欄扣時"
+  },
+  "Starfall": {
+    "fire": "發射",
+    "chip": "擦擊裝甲",
+    "kill": "擊破爆裂",
+    "dash": "翻滾掃風",
+    "lock": "鎖定取得",
+    "release": "解除追蹤",
+    "route": "進入穿環導航",
+    "gate": "穿環得分",
+    "wave": "清波和弦",
+    "boost": "衝刺起動",
+    "brake": "制動摩擦"
+  },
+  "Drift": {
+    "cast": "拋出磁索",
+    "link": "磁索真正扣合",
+    "unlink": "放索回彈",
+    "strain": "張力過高",
+    "magnet": "初版磁場",
+    "mine": "初版採礦",
+    "rock": "初版碎礦"
+  },
+  "Night Shift": {
+    "foot": "移動腳步",
+    "pulse": "脈衝展開",
+    "fade": "脈衝消退",
+    "launch": "彈射墊起飛",
+    "vault": "越牆掃風",
+    "land": "落地低響",
+    "parcel": "收下資料核心",
+    "rush": "急件出現",
+    "express": "急件完成",
+    "counter": "反制成功",
+    "turn": "旋轉鏡頭",
+    "map": "俯瞰切換"
+  },
+  "Tideway": {
+    "hop": "起跳",
+    "raft": "木筏落點",
+    "water": "落水",
+    "freeze": "凝時結冰",
+    "thaw": "凝時結束",
+    "lantern": "送燈完成"
+  },
+  "Sunward": {
+    "radio": "切換電台",
+    "gold": "高線金門",
+    "cyan": "低線青門",
+    "section": "通過分流點",
+    "pass": "擦身回充"
+  },
+  "Bloom": {
+    "seed": "晶種落槽",
+    "flower": "連鎖開花",
+    "relay": "雙環接力",
+    "swap": "交換預備晶種",
+    "inner": "選入內環",
+    "outer": "選回外環"
+  },
+  "Redline Orbit": {
+    "guard": "防禦上架",
+    "swing": "出拳揮動",
+    "miss": "揮空滑過",
+    "punch": "普通命中",
+    "critical": "破綻重擊",
+    "light": "輕拳預警",
+    "heavy": "重拳預警",
+    "parry": "格擋反制",
+    "perfect": "完美反制",
+    "burst": "超載釋放",
+    "round": "回合鈴"
+  },
+  "Cloudline": {
+    "count": "起拍倒數",
+    "good": "正確踩點",
+    "exact": "完美踩點",
+    "flip": "倒飛換軌",
+    "hold": "長尾開始",
+    "sustain": "長尾完成",
+    "protect": "護盾取得",
+    "absorb": "護盾抵消",
+    "drop": "漏拍或早放",
+    "combo": "每八連擊"
+  }
+}

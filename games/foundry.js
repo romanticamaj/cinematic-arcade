@@ -86,7 +86,7 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
  function press(a){if(a==='action'){
    const gate=checkpoints[idx]
    if(gate&&p.z-gate.hook.z>=22)api.feedback?.('按住磁索，進入範圍自動連接')
-   api.tone(300,.16)
+   api.sound?.('cast')
  }}
  function update(dt,active,h){
    lights[0].position.set(-3,-4,p.z-6)
@@ -96,9 +96,11 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    if(active){
      t+=dt;invincible-=dt;restored-=dt
      const gate=checkpoints[idx]
+     const attached=linked
      if(!h.has('action'))linked=null
      else if(!linked&&gate&&p.z-gate.hook.z<22&&p.z>gate.hook.z)linked=gate
      if(linked&&p.z<linked.hook.z-5)linked=null
+     if(linked!==attached)api.sound?.(linked?'link':'unlink')
      velocity.x+=dx*dt*34;velocity.y+=dy*dt*34
      velocity.z+=((braking?-4:-10)-velocity.z)*dt*3
      velocity.x*=Math.exp(-dt*(braking?6:3.3));velocity.y*=Math.exp(-dt*(braking?6:3.3))
@@ -111,7 +113,7 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
        // while sliding along either the front face or the top/bottom face.
        if(Math.abs(gate.z-p.z)<2.82&&Math.abs(p.y)<2.19){
          if(invincible<=0){
-           life--;invincible=1;api.tone(79,.29,'sawtooth')
+           life--;invincible=1;api.sound?.('damage')
          }
          if(oldZ>=gate.z+2.82){
            p.z=gate.z+2.82;velocity.z=0
@@ -122,16 +124,16 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
          }
        }
        if(gate.ore.visible&&reach(gate.ore.position,p,2.45)){
-         gate.ore.visible=false;count++;api.learn();api.tone(913,.24)
+         gate.ore.visible=false;count++;api.learn();api.sound?.('collect')
        }
        if(life<5&&!gate.used&&reach(gate.repair.position,p,1.99)){
-         gate.used=true;life++;restored=1;api.tone(694,.29)
+         gate.used=true;life++;restored=1;api.sound?.('heal')
        }
        if(p.z<gate.z-5)idx++
      }
      api.stats('礦芯 '+count+'/5　船體 '+life+'　'+Math.ceil(75-t)+'s')
      api.cue(restored>0?'船體修復':invincible>.45?'擦撞':linked?'放開磁索':gate?(gate.ore.position.y>0?'右上':'左下')+(life<5?'　反側修復':'')+'　'+Math.max(0,Math.round(p.z-gate.z))+' m':'')
-     if(count===5||life<=0||t>=75||idx>=checkpoints.length)api.finish(count===5?'鑄場重啟':'拖船返航',count+' 枚礦芯',count*500+life*80+Math.max(0,Math.floor(75-t))*6)
+     if(count===5||life<=0||t>=75||idx>=checkpoints.length)api.finish(count===5?'鑄場重啟':'拖船返航',count+' 枚礦芯',count*500+life*80+Math.max(0,Math.floor(75-t))*6,count===5)
    }
    for(const c of checkpoints){
      const show=p.z-c.z<96&&p.z-c.z> -44
@@ -164,5 +166,5 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
      }
    }
  }
- return {press,reset,update,get intensity(){return tension/44}}
+ return {press,reset,update,get intensity(){return tension/44},get ambience(){return {speed:-velocity.z/10,brake:velocity.z> -6}}}
 })

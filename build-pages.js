@@ -11,6 +11,7 @@ for(const id of ['drift','bloom','prism','echo','sunward','tideway'])copyFileSyn
 mkdirSync('docs/prints',{recursive:true})
 for(const id of [...archive.map(e=>e.id),'sound','collection'])copyFileSync('arcade/prints/'+id+'.webp','docs/prints/'+id+'.webp')
 mkdirSync('docs/exhibition', { recursive: true })
+copyFileSync('soundtrack/music.html','docs/music.html')
 copyFileSync('arcade/index.html','docs/archive.html')
 copyFileSync('arcade/gallery.html','docs/index.html')
 copyFileSync('arcade/gallery.css','docs/gallery.css')
@@ -27,7 +28,7 @@ for(const [folder,name] of [['arcade','arcade.css'],['games','cabinet.css']]){
 copyFileSync('Starfall.html', 'docs/starfall.html')
 writeFileSync('docs/.nojekyll', '')
 buildSync({
-  entryPoints: {gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
+  entryPoints: {music:'soundtrack/player.js',gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
   bundle:true,
   minify:true,
   outdir:'docs'

@@ -43,11 +43,11 @@ export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿
  }
  reset()
  function press(a){
-   if(a==='alt'&&!blocked(api,'magnet',{cool:delay>0})){magnet=2.1;delay=6;api.tone(180,.4,'sawtooth')}
+   if(a==='alt'&&!blocked(api,'magnet',{cool:delay>0})){magnet=2.1;delay=6;api.sound?.('magnet')}
    if(a==='action'&&cool<=0){
      cool=.19
      add('shot',ship.position.x,ship.position.z,-Math.sin(theta)*11+vx,-Math.cos(theta)*11+vz,.1)
-     api.tone(740,.052,'square')
+     api.sound?.('mine')
    }
  }
  function move(p,dx,dz,dt){
@@ -77,7 +77,7 @@ export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿
        if(p.age>1.21){remove(p);continue}
        const hit=objects.find(q=>q.kind==='rock'&&q.o.position.distanceTo(pos)<q.r+.1)
        if(!hit)continue
-       field.pop(pos.x,pos.z);remove(hit);remove(p);api.learn?.();score+=55;api.tone(112,.16,'sawtooth')
+       field.pop(pos.x,pos.z);remove(hit);remove(p);api.learn?.();score+=55;api.sound?.('rock')
        if(hit.r>.6){
          for(const sign of [-1,1])add('rock',pos.x,pos.z,hit.dx+sign*1.6,hit.dz-sign*1.2,.41)
        }else add('ore',pos.x,pos.z,hit.dx*.24,hit.dz*.24,.26)
@@ -85,16 +85,16 @@ export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿
        const dist=Math.hypot(pos.x-ship.position.x,pos.z-ship.position.z)
        if(p.kind==='ore'){
          if(dist<(magnet>0?3.3:1.25))pos.lerp(ship.position,1-Math.exp(-dt*6))
-         if(dist<.71){remove(p);score+=250;gems++;api.tone(1090,.13)}
+         if(dist<.71){remove(p);score+=250;gems++;api.sound?.('collect')}
        }else if(dist<p.r+.36&&immune<=0){
-         life--;immune=2.2;vx*=-.45;vz*=-.45;api.tone(65,.25,'sawtooth')
+         life--;immune=2.2;vx*=-.45;vz*=-.45;api.sound?.('damage')
        }
      }
    }
    if(!objects.some(o=>o.kind==='rock')&&gems<8)spawn()
    api.stats('礦芯 '+gems+'/8　命 '+life+'　磁場 '+(delay>0?Math.ceil(delay)+'s':'就緒')+'　'+score+' 分')
    api.cue(magnet>0?'磁場牽引':'')
-   if(life<=0||gems>=8)api.finish(gems>=8?'鑄場重啟':'失去訊號',gems+' 枚礦芯 · '+score+' 分',score)
+   if(life<=0||gems>=8)api.finish(gems>=8?'鑄場重啟':'失去訊號',gems+' 枚礦芯 · '+score+' 分',score,gems>=8)
  }
  return {reset,press,update,pivot,get intensity(){return Math.min(.96,t/68)}}
 })

@@ -58,8 +58,8 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
  reset()
  function press(a){
    if(a!=='action')return
-   if(!started){goal=angle;launchDepth=z=depth;started=true;api.tone(440,.12)}
-   else if(!blocked(api,'echo',{forward,focus,empty:!charges})){focus=true;charges--;api.tone(210,.23)}
+   if(!started){goal=angle;launchDepth=z=depth;started=true;api.sound?.('serve')}
+   else if(!blocked(api,'echo',{forward,focus,empty:!charges})){focus=true;charges--;api.sound?.('slow')}
  }
  function update(dt,active,h){
    if(active){
@@ -71,7 +71,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
        if(z<=-20){
          forward=false;early=false
          goal=angle+(hits%2?1:-1)*(1.17+.35*sin(hits*2+life))
-         api.tone(305,.08,'square')
+         api.sound?.('return',Math.sin(goal)*.7)
        }
        if(!forward&&z>=depth){
          const offset=abs(diff(angle,goal+depth*.084))
@@ -81,14 +81,14 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
            focus=false
            if(offset>.22)api.learn()
            flash=.55;forward=true;launchDepth=z=depth;goal+=depth*.084
-           api.tone(610+offset*300,.1,'square')
-         }else if(z>=0){life--;focus=false;started=false;forward=true;z=0;goal=angle;api.tone(84,.24)}
+           api.sound?.(early?'early':'catch',Math.sin(angle)*.6,1+offset*.24)
+         }else if(z>=0){life--;focus=false;started=false;forward=true;z=0;goal=angle;api.sound?.('damage')}
        }
      }
      api.stats('接球 '+hits+'/7　慢放 '+charges+'　耐久 '+life+'　'+points+' 分')
      api.actionLabel?.(started?'慢放':'發球')
      api.cue(!started?'發球':flash>0?early?'前壓 ×2　補充慢放':'接住了':forward?'':focus?'慢放中':charges?'對準墨圈　可慢放':'對準墨圈')
-     if(hits>=7||!life)api.finish(life?'訊號送達':'訊號中斷',hits+' 次回擊',points)
+     if(hits>=7||!life)api.finish(life?'訊號送達':'訊號中斷',hits+' 次回擊',points,life>0)
    }
    bat.position.set(3.8*sin(angle),-3.8*cos(angle),depth)
    bat.rotation.z=pad.rotation.z=angle;bat.scale.setScalar(.92);pad.position.z=outer.position.z=depth
@@ -115,7 +115,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
    camera.position.set(0,0,Math.max(12.7,11.4/camera.aspect))
    camera.lookAt(0,0,-12)
  }
- return {update,reset,press}
+ return {update,reset,press,get ambience(){return {focus,push:depth< -2}}}
 })
 export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。交替上下層取得核心可讓下一顆一擊貫穿。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
  atmosphere(scene,'orbit','prism')
@@ -196,7 +196,7 @@ export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎
      turning=a==='right'?1:-1
      targetFace+=turning;repeat=.33
    }
-   if(a==='alt'){layer=1-layer;api.tone(520,.1)}
+   if(a==='alt'){layer=1-layer;api.sound?.('layer',0,layer?1.15:.8)}
    if(a!=='action')return
    if(blocked(api,'launch',{cool:cool>0,moving:abs(y-(layer?1.42:-1.42))>.38}))return
    const p=panels[index()]
@@ -204,15 +204,15 @@ export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎
    const through=pierce&&p.tile.visible&&p.gem.visible
    const shellOnly=p.tile.visible&&!through
    endpoint=shellOnly?p.tile.position:p.gem.position
-   if(p.tile.visible){p.tile.visible=false;tiles++;if(tiles>=3)api.learn();api.tone(425,.14)}
+   if(p.tile.visible){p.tile.visible=false;tiles++;if(tiles>=3)api.learn();api.sound?.('shell',0,layer?1.15:1)}
    if(shellOnly)return
    if(p.gem.visible){
-     p.gem.visible=false;hits++;api.tone(960,.2)
+     p.gem.visible=false;hits++;api.sound?.(through?'pierce':'core')
      if(through)bonus+=150
      pierce=previous>=0&&previous!==layer
      previous=layer;flash=.54
    }
-   else{time-=1;api.tone(90,.13)}
+   else{time-=1;api.sound?.('empty')}
  }
  reset()
  function update(dt,active,h){
@@ -222,13 +222,16 @@ export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎
      else if(turn!==turning||(repeat-=dt*(this.throttle||1))<=0){
        targetFace+=turn;turning=turn;repeat=.33
      }
+     const face=index(),gap=abs(y-(layer?1.42:-1.42))
      angle+=(targetFace*PI/4-angle)*(1-Math.exp(-dt*15))
      y+=((layer?1.42:-1.42)-y)*Math.min(1,dt*10)
+     if(face!==index())api.sound?.('facet',Math.sign(targetFace*PI/4-angle)*.55)
+     if(gap>.38&&abs(y-(layer?1.42:-1.42))<=.38)api.sound?.('dock')
      time-=dt;cool-=dt;flash-=dt
      const p=panels[index()]
      api.stats((layer?'上層':'下層')+'　核心 '+hits+'/8　'+Math.ceil(time)+'s')
      api.cue(flash>0?(pierce?'換層連擊　貫穿就緒':'換層連擊可貫穿'):p.tile.visible?p.gem.visible?(pierce?'貫穿核心':'擊破外殼'):'尋找亮點':p.gem.visible?'再次發球':'已清空')
-     if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',bonus+hits*300+tiles*50+Math.max(0,Math.floor(time)*6))
+     if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',bonus+hits*300+tiles*50+Math.max(0,Math.floor(time)*6),hits===8)
    }
    seat.position.set(7*sin(angle),y-.48,7*cos(angle));seat.rotation.y=angle
    beam.visible=!!endpoint&&cool>.095

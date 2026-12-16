@@ -51,9 +51,9 @@ export const bloom=game('bloom','方向鍵左右移動，↑ 旋轉，↓ 加快
      grid=grid.map(col=>col.filter(o=>!hit.has(o)))
      for(const c of hit)scene.remove(c.obj)
      field.pop(x-2.5,4.5-y);api.learn?.()
-     api.tone(330*2**(combo/4),.27,'triangle',combo*.064)
+     api.sound?.('flower',0,1+combo*.11,combo*.064)
    }
-   api.tone(134,.07,'square')
+   api.sound?.('seed')
    spawn()
  }
  function press(a){
@@ -63,10 +63,10 @@ export const bloom=game('bloom','方向鍵左右移動，↑ 旋轉，↓ 加快
    if(a==='up'){
      const r=(dir+1)%4
      for(const [u,v] of [[x,y],[x-1,y],[x+1,y],[x,y-1],[x,y+1]]){
-       if(fits(u,v,r)){x=u;y=v;dir=r;api.tone(620,.055);break}
+       if(fits(u,v,r)){x=u;y=v;dir=r;api.sound?.('facet');break}
      }
    }
-   if(a==='alt')pair.reverse()
+   if(a==='alt'){pair.reverse();api.sound?.('swap')}
    if(a==='action'){while(fits(x,y-1,dir))y--;lock()}
  }
  function update(dt,active,h){
@@ -92,7 +92,7 @@ export const bloom=game('bloom','方向鍵左右移動，↑ 旋轉，↓ 加快
    sage.rotation.z=until>0?.24*Math.sin(until*17):0
    api.stats('開花 '+total+'/36　'+score+' 分　右上預告')
    api.cue(until>0?combo+' 連鎖':'')
-   if(total>=36||over)api.finish(total>=36?'溫室甦醒':'晶體溢出',total+' 顆 · '+score+' 分',score)
+   if(total>=36||over)api.finish(total>=36?'溫室甦醒':'晶體溢出',total+' 顆 · '+score+' 分',score,total>=36)
  }
  return {reset,press,update,pivot,get intensity(){return Math.min(1,total/36)}}
 },true)

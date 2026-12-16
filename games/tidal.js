@@ -304,8 +304,8 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
  }
  reset()
  function press(a){
-   if(a==='alt'){radio=1-radio;api.tone(670,.1)}
-   if(a==='action'&&!blocked(api,'boost',{active:s.boost>0,low:battery<30})){battery-=30;s.boost=1.52;api.tone(123,.25,'sawtooth')}
+   if(a==='alt'){radio=1-radio;api.sound?.('radio')}
+   if(a==='action'&&!blocked(api,'boost',{active:s.boost>0,low:battery<30})){battery-=30;s.boost=1.52;api.sound?.('boost')}
  }
  function pose(o,d,u){
    const p=surface(d,u),f=surface(d+1.28,u).sub(surface(d-1.33,u)).normalize()
@@ -333,11 +333,11 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
        if(abs(s.u-gate.u)<4.6){
          if(gate.high){gatePoints+=350;battery=min(100,battery+40);notice='磁軌 +350 分 · 電量 +40'}
          else{bonus+=4;notice='橋下 +4 秒'}
-         delay=1.2;api.tone(gate.high?910:680,.25)
+         delay=1.2;api.sound?.(gate.high?'gold':'cyan',gate.high?.54:-.54)
        }
      }
      if(s.d>(section+1)*600-80){
-       section++;api.learn();api.tone(884,.2)
+       section++;api.learn();api.sound?.('section')
        battery=min(100,battery+30)
      }
    }
@@ -350,8 +350,8 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
      pose(o.obj,o.at,o.lane)
      if(active&&!o.past&&abs(gap)<3.4){
        const dx=o.obj.position.distanceTo(surface(s.d,s.u))
-       if(dx<2.15){s.speed=9;s.boost=0;bonus-=1.3;delay=.82;notice='擦撞　−1.3 s';o.past=true;api.tone(77,.2)}
-       else if(gap<0&&dx<3.75){pass++;battery=min(100,battery+26);delay=.7;notice='擦身充電';o.past=true;api.tone(632,.1)}
+       if(dx<2.15){s.speed=9;s.boost=0;bonus-=1.3;delay=.82;notice='擦撞　−1.3 s';o.past=true;api.sound?.('damage',Math.tanh(o.lane-s.u)*.68)}
+       else if(gap<0&&dx<3.75){pass++;battery=min(100,battery+26);delay=.7;notice='擦身充電';o.past=true;api.sound?.('pass',o.lane>s.u?.75:-.75)}
      }
    })
    const old=replaySample(best,clock)
@@ -394,8 +394,8 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
      if(s.d>=length&&(!best.length||best.length>tape.length)){
        best=tape;try{localStorage.setItem(save,JSON.stringify(best))}catch{}
      }
-     api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60))
+     api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60),s.d>=length)
    }
  }
- return {reset,press,update,get intensity(){return radio}}
+ return {reset,press,update,get intensity(){return radio},get ambience(){return {speed:s.speed/50,brake:s.brake>.25}}}
 })

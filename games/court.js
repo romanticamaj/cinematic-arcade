@@ -43,16 +43,16 @@ function court({scene,camera,api},bricks){
  function press(a){
    if(a==='action'&&!blocked(api,'serve',{flying:!waiting})){
      waiting=false;vx=clamp(-bat.position.x*1.4+1.3,-5,5);vz=-8-level
-     api.tone(440,.065,'square')
+     api.sound?.('serve')
    }
    if(a==='alt'&&!blocked(api,'spin',{low:charge<(bricks?4:1)})){
-     charge=0;spin=bricks?3.5:5;api.tone(900,.16,'square')
+     charge=0;spin=bricks?3.5:5;api.sound?.('spin')
    }
  }
  function crack(tile){
    const p=tile.obj.position
    tile.obj.visible=false;broken++;charge=Math.min(4,charge+1);score+=40+10*rally++
-   field.pop(p.x,p.z);api.tone(330*2**((5-tile.j)/5),.085,'square')
+   field.pop(p.x,p.z);api.sound?.('shell',x*.14,1.3-tile.j*.05)
    if(broken>=3)api.learn?.()
    if(tile.core)for(const other of tiles)if(other.obj.visible&&other.obj.position.distanceTo(p)<1.5)crack(other)
  }
@@ -72,10 +72,10 @@ function court({scene,camera,api},bricks){
    for(let i=0;i<steps&&!waiting;i++){
      const prev=z
      x+=vx*dt/steps;z+=vz*dt/steps
-     if(Math.abs(x)>4.76){x=Math.sign(x)*4.76;vx*=-1;api.tone(213,.049,'square')}
+     if(Math.abs(x)>4.76){x=Math.sign(x)*4.76;vx*=-1;api.sound?.('wall',x*.14)}
      if(Math.abs(z)>1)lock=false
      if(!bricks&&!lock&&Math.hypot(x-gate.position.x,z)<.82){
-       charge=1;lock=true;score+=75;api.tone(1200,.08,'square');field.pop(x,z)
+       charge=1;lock=true;score+=75;api.sound?.('collect');field.pop(x,z)
      }
      if(vz>0&&z>=5.48&&prev<5.48&&Math.abs(x-bat.position.x)<1.36){
        const edge=x-bat.position.x
@@ -84,10 +84,10 @@ function court({scene,camera,api},bricks){
        vx=clamp(edge*6.9+move*1.68,-speed*.8,speed*.8)
        vz=-Math.sqrt(speed*speed-vx*vx)
        if(!bricks&&spin>0){vx+=move*3;vz*=1.55;spin=0}
-       z=5.46;rally++;score+=10;field.pop(x,z);api.tone(524,.054,'square')
+       z=5.46;rally++;score+=10;field.pop(x,z);api.sound?.('catch',x*.14)
      }
      if(!bricks&&vz<0&&z<=-5.48&&prev> -5.48&&Math.abs(x-ai.position.x)<1.29){
-       z=-5.45;vz=Math.min(15,9.6+rally*.58);vx=(x-ai.position.x)*5+Math.sin(t*3)*3;api.tone(389,.052,'square')
+       z=-5.45;vz=Math.min(15,9.6+rally*.58);vx=(x-ai.position.x)*5+Math.sin(t*3)*3;api.sound?.('rival',x*.14)
      }
      if(bricks){
        if(z< -6.75){z=-6.75;vz=Math.abs(vz)}
@@ -99,15 +99,15 @@ function court({scene,camera,api},bricks){
          break
        }
        if(tiles.every(b=>!b.obj.visible)){
-         if(level===2){api.finish('金庫開啟',score+' 分',score);return}
+         if(level===2){api.finish('金庫開啟',score+' 分',score,true);return}
          level++;tiles.forEach((o,k)=>{o.obj.visible=true;o.obj.position.z+=k%2?.41:.18});serve()
        }
      }
      if(Math.abs(z)>7){
        if(z<0){us++;score+=300}else{them++;life--}
-       api.tone(z<0?822:108,.29,'square')
+       api.sound?.(z<0?'collect':'damage')
        if(bricks?life===0:Math.max(us,them)===5){
-         api.finish(us===5?'訊號送達':'回合結束',(bricks?'稜鏡 '+broken:us+' : '+them)+' · '+score+' 分',score);return
+         api.finish(us===5?'訊號送達':'回合結束',(bricks?'稜鏡 '+broken:us+' : '+them)+' · '+score+' 分',score,us===5);return
        }
        serve()
      }

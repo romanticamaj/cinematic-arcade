@@ -9,7 +9,6 @@ const hitZ=2.7
 const velocity=11.5
 const lanes=[-2.15,0,2.15]
 const colors=[0x68eeff,0xff9cdf,0xffd98c]
-const melody=[0,7,3,10,0,12,7,15,2,9,5,12,2,14,9,17]
 const phrases=[
  [0,1,2,1,0,2,1,2],[1,0,1,2,1,2,0,2],[0,2,1,0,2,1,2,0],[2,1,0,1,2,0,1,2]
 ]
@@ -213,15 +212,16 @@ export const rhythm={
   const laneX=()=>T.MathUtils.lerp(startX,lanes[lane],travel())
   const inversion=()=>T.MathUtils.lerp(startFlip,Number(ceiling),ease((time-flipAt)/.24))
   let ceiling=false,altitude=0,skyHits=0
-  let time,lane,combo,best,score,hits,message,until,nextBeat,hold,perfects,shields
+  let time,lane,combo,best,score,hits,message,until,hold,perfects,shields
   function miss(text){
+    api.sound?.(text==='MISS'&&shields?'absorb':'drop')
     if(text==='MISS'&&shields){shields=0;message='護盾吸收'}
     else{combo=0;message=text}
     until=time+.31
   }
   const multiplier=()=>Math.min(4,1+Math.floor(combo/8))
   function reset(){
-    ceiling=false;altitude=skyHits=0;hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
+    ceiling=false;altitude=skyHits=0;hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=0;message='';until=0
     cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.safe)note.safe.visible=note.gold.visible=false;if(note.tail)note.tail.visible=false})
     startX=startFlip=0;turnAt=flipAt=-1
     hips.position.set(0,.81,hitZ-.2)
@@ -232,6 +232,7 @@ export const rhythm={
   reset()
   function press(action){
     if(!action.startsWith('lane'))return
+    time=api.clock?.()??time
 
     const requested=Number(action.at(-1))
     let closest
@@ -249,7 +250,7 @@ export const rhythm={
     }
     // Retarget from the current pose, including overlapping half-beats.
     startX=laneX();turnAt=time;lane=requested
-    if(lane===1){startFlip=inversion();flipAt=time;ceiling=!ceiling}
+    if(lane===1){api.sound?.('flip');startFlip=inversion();flipAt=time;ceiling=!ceiling}
     const print=prints[lane]
     print.at=time;print.duration=lane===1?.24:.17
     print.mark.position.y=ceiling?2.14:.164
@@ -260,11 +261,12 @@ export const rhythm={
     if(ceiling&&lane!==1&&perfect){score+=80;skyHits++}
     message=perfect?'PERFECT':'GOOD';until=time+.41
     if(closest.safe){
-      if(lane===closest.alternate){shields=1;message='青環 · 護盾'}
+      if(lane===closest.alternate){api.sound?.('protect');shields=1;message='青環 · 護盾'}
       else if(perfect){score+=180;message='金環 +180'}
     }
-    if(closest.tail){hold=closest;message='按住';until=hold.end}
-    api.tone([440,550,660][lane],.09,'sine',0,.035)
+    if(combo%8===0)api.sound?.('combo')
+    if(closest.tail){api.sound?.('hold');hold=closest;message='按住';until=hold.end}
+    api.sound?.(perfect?'exact':'good',(lane-1)*.72,[1,1.25,1.5][lane])
   }
   function update(dt,active,held,clock){
     if(active)time=clock
@@ -315,21 +317,8 @@ export const rhythm={
     if(hold){
       if(time>=hold.end-.04){
         shields=1;score+=120*multiplier();message='延音 +'+120*multiplier();until=time+.25
-        api.tone(880,.15);hold=null
+        api.sound?.('sustain');hold=null
       }else if(!held.has('lane'+hold.lane)){hold=null;miss('太早放開')}
-    }
-    while(nextBeat<length&&opening+nextBeat*beat<time+.1){
-      const n=nextBeat++
-      const delay=Math.max(0,opening+n*beat-time)
-      api.tone(130.81*2**(melody[n%16]/12),.21,'triangle',delay,.055)
-      api.tone(n%4===0?65:98,.115,'sine',delay,.095)
-      const chord=[0,8,3,10][Math.floor(n/4)%4]
-      if(n%4===0)for(const step of [0,7,15]){
-        api.tone(130.81*2**((chord+step)/12),beat*3.8,'sine',delay,.022)
-      }
-      if(n>=16)api.tone(65.4*2**(chord/12),beat*.38,'triangle',delay+beat/2,.055)
-      if(n>=32)api.tone(523.25*2**(melody[n%16]/12),beat*.27,'sine',delay+beat*.75,.018)
-      if(n%2===1)api.tone(2750,.027,'triangle',delay+beat/2,.017)
     }
     drawHold(railY+.18*facing)
     let choosing=false
@@ -374,7 +363,7 @@ export const rhythm={
     api.cue(time<opening-beat ? '準備 · '+Math.ceil(opening-time) : choosing?'青環護盾 · 金環加分':until>time ? message : '')
     if(time>opening+length*beat+.55){
       const grade=best===cues.length&&perfects>=60?'S':hits>=62&&best>=24?'A':hits>=49?'B':'C'
-      api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)
+      api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score,true)
     }
   }
   return {reset,press,update,pivot,get bank(){return hips.position.x*.022}}

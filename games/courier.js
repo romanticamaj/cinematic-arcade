@@ -227,7 +227,7 @@ export const courier = {
       if(rush)rush.rush=false
       // Every delivery starts a new deadline. Taking a gold core reroutes the job.
       rush=parcels.find(p=>p.object.visible)
-      if(rush){rush.rush=true;rushUntil=elapsed+8}
+      if(rush){rush.rush=true;rushUntil=elapsed+8;api.sound?.('rush')}
     }
     const hunters=[index(11,3),index(3,11)].map(cell=>({spawn:cell,cell,object:drone(red,0xff1836)}))
     let player, wanted, facing, angle, overview, zoom, elapsed, playerWait, hunterWait, cooldown, stunned, lives, invincible, collected, last
@@ -259,12 +259,12 @@ export const courier = {
     reset()
     function press(action){
       if(action==='vault'&&!blocked(api,'vault',{cool:vaultDelay>0}))launch=true
-      if(action==='turn') facing++
-      if(action==='map') overview=!overview
+      if(action==='turn'){facing++;api.sound?.('turn')}
+      if(action==='map'){overview=!overview;api.sound?.('map')}
       if(action==='pulse'&&!blocked(api,'pulse',{cool:cooldown>0})){
         cooldown=7;stunned=2.4
         place(pulseRing,player)
-        api.tone(230,.35,'sine')
+        api.sound?.('pulse')
       }
       if(['up','right','down','left'].includes(action)) wanted=action
     }
@@ -284,6 +284,9 @@ export const courier = {
       elapsed+=dt;playerWait-=dt;hunterWait-=dt;cooldown-=dt;stunned-=dt;invincible-=dt
       const dir=['up','right','down','left']
       flight-=dt;air-=dt;vaultDelay-=dt
+      if(cooldown<=0&&cooldown+dt>0)api.sound?.('ready')
+      if(stunned<=0&&stunned+dt>0&&cooldown>0)api.sound?.('fade')
+      if((air<=0&&air+dt>0)||(flight<=0&&flight+dt>0))api.sound?.('land')
       if(landingCell!==null&&air<=0){
         player=landingCell;landingCell=null
         place(courierBody,player);courierBody.position.y=.79
@@ -298,11 +301,11 @@ export const courier = {
         const wallCell=neighbor(player,compass[heading])
         const landing=wallCell<0?-1:neighbor(wallCell,compass[heading])
         if(pads.includes(player)){
-          flight=2.4;vaultDelay=3;signal('升空 · 可越過牆面');api.tone(888,.17)
+          flight=2.4;vaultDelay=3;signal('升空 · 可越過牆面');api.sound?.('launch')
         }else if(!floor.has(wallCell)&&floor.has(landing)){
           takeoff.copy(courierBody.position)
           landingCell=landing;air=.34;vaultDelay=3;playerWait=.34;wanted=null
-          api.tone(650,.18);signal('越牆')
+          api.sound?.('vault');signal('越牆')
         }else signal('朝向一道薄牆')
       }
       if(input&&playerWait<=0){
@@ -313,7 +316,7 @@ export const courier = {
           const far=neighbor(step,compass[heading])
           if(floor.has(far))player=far
         }
-        if(floor.has(step)){player=step;api.tone((stunned>0?810:405)*(1+player%2*.42),.074,'square',0,.02)}
+        if(floor.has(step)){player=step;api.sound?.('foot',0,(stunned>0?1.55:1)*(1+player%2*.15))}
       }
       if(hunterWait<=0&&stunned<=0&&!hunters.some(hunter=>hunter.cell===player)){
         // One hunter follows the trail. The second tries to cut off the next corridor.
@@ -333,13 +336,13 @@ export const courier = {
         if(air>0||flight>0||hunter.cell!==player||hunter.cell===hunter.spawn)continue
         hunter.cell=hunter.spawn;place(hunter.object,hunter.spawn)
         cooldown=Math.max(0,cooldown-1.5)
-        points+=250;signal('反制 +250');api.tone(740,.18)
+        points+=250;signal('反制 +250');api.sound?.('counter')
       }
       if(hunters.some(hunter=>hunter.cell===player)&&invincible<=0&&flight<=0&&air<=0&&stunned<=0){
         chain=0
         lives--
-        api.tone(88,.25,'sawtooth')
-        if(lives===0){api.finish('通訊中斷', '回收 '+collected+'/7 · '+points+' 分',points);return}
+        api.sound?.('damage')
+        if(lives===0){api.finish('通訊中斷', '回收 '+collected+'/7 · '+points+' 分',points,false);return}
         player=start;invincible=3;stunned=1.5;cooldown=playerWait=air=flight=0
         wanted=landingCell=null;launch=false;heading=1;vaultDelay=0
         pulseRing.visible=false
@@ -351,8 +354,8 @@ export const courier = {
       for(const parcel of parcels){
         if(air<=0&&flight<=0&&parcel.object.visible&&parcel.cell===player){
           parcel.object.visible=false;collected++;api.learn?.();chain=Math.min(chain+1,5);deadline=elapsed+6
-          points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
-          if(parcel===rush){points+=300;cooldown=0;signal('急件 +300 · 脈衝就緒');api.tone(942,.16)}
+          points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.sound?.('parcel',0,1+chain*.065)
+          if(parcel===rush){points+=300;cooldown=0;signal('急件 +300 · 脈衝就緒');api.sound?.('express')}
           dispatch()
         }
         parcel.object.rotation.y=elapsed*1.7
@@ -366,7 +369,7 @@ export const courier = {
       }
       if(air<=0&&flight<=0&&player===exit&&collected===parcels.length){
         points+=Math.max(0,1200-Math.floor(elapsed*10))+lives*150
-        api.finish('配送完成', points+' 分 · ' + elapsed.toFixed(1) + ' 秒',points);return
+        api.finish('配送完成', points+' 分 · ' + elapsed.toFixed(1) + ' 秒',points,true);return
       }
       shower.position.y=-(elapsed*4%2)
       courierBody.position.lerp(world(player).setY(.79+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
