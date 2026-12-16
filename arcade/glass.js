@@ -1,3 +1,5 @@
+import {inkPad} from './ink-pad.js'
+inkPad(document.querySelector('#controls,#touch-controls'))
 // Keep the specular reflection over the pointer without animating the WebGL scene.
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const notes=document.getElementById('notes')

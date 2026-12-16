@@ -75,7 +75,7 @@ export function gallery(renderer,gameScene,theme){
     byId('callsign').textContent=name.toUpperCase()
     byId('identity').textContent=String(current+1).padStart(2,'0')+' / 10　'+alias+'　·　'+role
     byId('sheet').href=reference+(current>=5?'.jpg':'.png')
-    byId('sheet').textContent=current>=5?'查看遊戲實景 ↗':'查看角色設定圖 ↗'
+    byId('sheet').textContent=current>=5?'查看遊戲實景':'查看角色設定圖'
   }
   byId('prevCast').onclick=()=>select(current-1)
   byId('nextCast').onclick=()=>select(current+1)

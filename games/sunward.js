@@ -112,7 +112,7 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
    pivot.set(x*.59,.45,-4)
    camera.position.set(x*.81,4.3,camera.aspect<1?16:12.2)
    camera.lookAt(pivot)
-   api.stats(Math.min(1800,Math.floor(distance))+' m　'+Math.round(speed*3.6)+' km/h　⚡'+charge+'　'+Math.ceil(time)+'s')
+   api.stats(Math.min(1800,Math.floor(distance))+' m　'+Math.round(speed*3.6)+' km/h　電量 '+charge+'　'+Math.ceil(time)+'s')
    api.cue(remaining<100&&segment===2?'終點':remaining<100&&segment<2?'← 海岸　山道 →':until>0?notice:radio?'FM 02 · MIRAGE':'FM 01 · CITRUS')
    if(segment===3||time<=0){
      score+=Math.floor(distance)+Math.max(0,Math.round(time*10))

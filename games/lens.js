@@ -1,14 +1,16 @@
 import * as T from 'three'
+import {brush} from './brush.js'
 
 // Linear light until the very last pass. A small mip pyramid carries highlights
 // over a much wider area than the source, without ten full-screen blur passes.
 export function lens(renderer){
- if(!renderer.extensions.has('EXT_color_buffer_float'))return (s,c)=>renderer.render(s,c)
+ const hdr=renderer.extensions.has('EXT_color_buffer_float')
+ const type=hdr?T.HalfFloatType:T.UnsignedByteType
  const gl=renderer.getContext()
  const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES)
  const mobile=matchMedia('(pointer:coarse)').matches
- const target=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,samples:mobile||!samples?.length?0:Math.min(2,samples[0])})
- const flare=new T.WebGLRenderTarget(4,4,{type:T.HalfFloatType,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
+ const target=new T.WebGLRenderTarget(4,4,{type,samples:mobile||!hdr||!samples?.length?0:Math.min(2,samples[0])})
+ const flare=new T.WebGLRenderTarget(4,4,{type,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter})
  const scene=new T.Scene(),ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
  const size=new T.Vector2()
  function shader(code){return new T.ShaderMaterial({
@@ -33,7 +35,7 @@ export function lens(renderer){
  }
  void main(){
    vec3 c=texture2D(frame,v).rgb;
-   vec3 halo=.10*blur(.5)+.12*blur(2.)+.14*blur(3.6);
+   vec3 halo=.044*blur(.5)+.061*blur(2.)+.085*blur(3.6);
    vec2 center=v-.5;
    c=(c+halo)*(1.04-.64*dot(center,center));
    gl_FragColor=vec4(c,1.);
@@ -49,17 +51,21 @@ export function lens(renderer){
    vec3 pigment=gl_FragColor.rgb;
    float value=dot(pigment,weights);
    pigment=mix(vec3(value),pigment,1.13);
-   vec3 shadow=vec3(.039,.078,.141);
+   vec3 shadow=vec3(.064,.105,.177);
    pigment=mix(shadow,pigment,.78+.22*smoothstep(.07,.56,value));
    pigment*=mix(vec3(.94,1.,1.04),vec3(1.055,1.,.92),smoothstep(.23,.86,value));
-   pigment=mix(pigment,shadow,.29*rim*(1.-smoothstep(.54,.97,value)));
+   float dry=fract(52.982*fract(dot(floor(vec2(gl_FragCoord.x*.24,gl_FragCoord.y-gl_FragCoord.x*.32)),vec2(.06711,.005837))));
+   pigment=mix(pigment,shadow,(.57+.23*dry)*rim*(1.-smoothstep(.32,.94,value)));
+   pigment=mix(pigment,vec3(.99,.91,.74),.047+value*.035);
+   pigment+=.056*(dry-.5);
    float block=fract(52.982*fract(dot(floor(gl_FragCoord.xy/2.),vec2(.06711,.005837))));
    float n=fract(52.982*fract(dot(gl_FragCoord.xy, vec2(.06711,.005837))));
-   gl_FragColor.rgb=clamp((pigment-.42)*1.045+.42+(n-.5)*.042+(block-.5)*.026,0.,1.);
+   gl_FragColor.rgb=clamp((pigment-.42)*1.03+.42+(n-.5)*.042+(block-.5)*.026,0.,1.);
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),extract)
  quad.frustumCulled=false;scene.add(quad)
  return (world,camera)=>{
+   brush(world)
    renderer.getDrawingBufferSize(size)
    if(!size.x||!size.y)return
    const factor=Math.min(1,Math.sqrt((mobile?1050000:2400000)/(size.x*size.y)))

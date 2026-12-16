@@ -260,8 +260,8 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
  }
  #controls .stick span{width:43%;aspect-ratio:1;border-radius:50%;border:1px solid #e7fdffb0}
  #controls .stick:before,#controls .stick:after{position:absolute;top:50%;transform:translateY(-50%);font-size:16px;color:var(--accent);text-shadow:0 1px 3px #001019}
- #controls .stick:before{content:'◀';left:7%}
- #controls .stick:after{content:'▶';right:7%}
+ #controls .stick:before{content:'';left:7%}
+ #controls .stick:after{content:'';right:7%}
  #controls .stick span{z-index:1}
  body[data-art=drift] #controls .stick{
    background:linear-gradient(transparent 49%,#93fffc55 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#93fffc55 50%,transparent 51%),#15283dcc
@@ -370,7 +370,7 @@ body #menu.print:not([hidden]){
 #menu.print .actions{display:flex;align-items:center;gap:24px;margin:26px 0 12px}
 #menu.print #start,#menu.print #showCast{position:static;transform:none;clip-path:none;border:0;margin:0;border-radius:50px;cursor:pointer;text-shadow:none;box-shadow:none;backdrop-filter:none;touch-action:manipulation;width:auto;aspect-ratio:auto}
 #menu.print #start{display:inline-flex;align-items:center;font:bold 16px system-ui;letter-spacing:.08em;background:var(--cream);color:#122335;min-height:54px;padding:0 30px}
-#menu.print #start::before{content:'▶';margin-right:12px;font-size:13px}
+#menu.print #start::before{content:'';margin-right:12px;font-size:13px}
 #menu.print #start:hover{background:white}
 #menu.print #showCast{background:none;padding:0;font-weight:600}
 #menu.print details{background:transparent;box-shadow:none;border:0;border-radius:0;backdrop-filter:none;border-top:1px solid #fff4dc66;width:min(100%,410px)}
@@ -409,4 +409,70 @@ body #menu.print:not([hidden]){
  #menu.print .actions{margin:9px 0}
  #menu.print #start{min-height:44px;padding:0 22px}
  #menu.print #next{position:absolute;bottom:4px;right:5vw;margin:0}
+}
+
+/* Leave the buttons in the accessibility tree. The orthographic pass
+   underneath draws the touch surfaces and follows pointer capture. */
+body .printed canvas.inkpad{
+ position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+ z-index:0;background:none;display:block
+}
+body .printed > div{position:relative;z-index:1}
+body :is(#controls,#touch-controls).printed :is(.stick,.stick span,#joystick,.cross,button){
+ background:none!important;border-color:transparent!important;box-shadow:none!important;
+ backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+ color:#fff0ce;text-shadow:0 1px 2px #112335;transition:none
+}
+body #controls.printed .cross button{font-size:0;text-shadow:none}
+body #controls.printed .actions button:before{font:bold italic 18px Georgia;color:#fff1ce}
+body .printed :is(button,.stick,#joystick):after,
+body .printed :is(#joystick,.cross,.stick):before{display:none}
+body .printed .flight-button span{display:none}
+body #touch-controls.printed .flight-button{font-size:12px}
+body #stats,body #keys,body #cue,body[data-art] header button,body header #pause,body header #sound{
+ background:#122630dc!important;color:#fff0d1!important;border:1px solid #e7c29570!important;
+ border-radius:4px!important;box-shadow:0 2px 0 #101a225e!important
+}
+body #stats{font-family:Georgia,'Noto Serif TC',serif;font-variant-numeric:tabular-nums}
+body #stats b{color:#ffc783}
+@media(orientation:portrait){
+ body :is(#controls,#touch-controls).printed{
+  background:repeating-linear-gradient(166deg,#e2ae6306 0 1px,transparent 1px 4px),linear-gradient(98deg,#193747,#122531 80%);
+  border-top:2px solid #ba9066
+ }
+}
+
+.flight-back{font:italic bold 22px Georgia,serif;letter-spacing:0;color:#fff1d5;text-decoration:none;margin-right:auto}
+.flight-stats{display:flex;position:absolute;left:50%;transform:translateX(-50%);align-items:center;background:#122630dc;color:#fff0d1;border:1px solid #e7c29570;border-radius:4px;padding:7px 3px;gap:0}
+header .flight-stats div,header .flight-stats .wave,header .flight-stats .best{
+ min-width:0;letter-spacing:0;display:block;font:600 14px Georgia,serif;margin:0;padding:0 10px;color:#ffeed3
+}
+header .flight-stats div+div{border-left:1px solid #fff6de59}
+header .flight-stats b{display:inline;margin-left:5px;font:inherit;letter-spacing:0;color:inherit}
+body header :is(#help,#view,#full){background:#122630dc;border:1px solid #e7c29570;border-radius:4px;color:#fff0d1;font:600 12px system-ui}
+@media(any-pointer:coarse),(max-width:740px){
+ body .lesson:not([hidden]),body[data-art] .lesson:not([hidden]){
+  top:auto;bottom:calc(var(--pad-height,22dvh) + 12px);width:max-content;right:8px;left:auto;
+  font-size:11px;line-height:1.3;padding:4px 7px;pointer-events:none
+ }
+ .flight-back{font-size:17px}
+ header .flight-stats div,header .flight-stats .wave,header .flight-stats .best{font-size:12px;padding:0 6px}
+}
+@media(max-width:740px) and (orientation:portrait){
+ body:has(.flight-back) header{height:calc(55px + env(safe-area-inset-top));padding-inline:12px;background:#08121e}
+ .flight-stats{top:calc(60px + env(safe-area-inset-top));width:max-content}
+}
+@media(orientation:landscape) and (max-width:970px){
+ header .flight-stats .best{display:none}
+ .flight-stats{left:42%}
+}
+@media(orientation:landscape) and (max-width:630px){.flight-stats{top:49px;left:50%}}
+
+body:has(.flight-back) header button{font:600 12px system-ui!important;letter-spacing:0;padding:0;box-shadow:none;border-radius:4px;color:#fff0d1;border:1px solid #e7c29570;background:#122630dc}
+@media(max-width:359px){.flight-back{font-size:14px}body:has(.flight-back) header{padding-inline:6px}}
+
+@media(orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:740px){
+ body .lesson:not([hidden]),body[data-art] .lesson:not([hidden]){
+  bottom:auto;top:60px;right:max(12px,env(safe-area-inset-right))
+ }
 }

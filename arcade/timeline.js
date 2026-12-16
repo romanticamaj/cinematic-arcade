@@ -65,18 +65,18 @@ const tabs=archive.map((e,i)=>{
  detail.id=e.id+'-history'
  detail.style.setProperty('--ink',e.color)
  detail.innerHTML='<summary><strong>'+e.year+'</strong><span>'+e.headline+'<small>'+e.reference+'</small></span></summary>'+
- '<div class="lesson"><div><img loading="lazy" src="'+e.id+'.jpg" alt="'+e.title+' 遊戲實景"><aside>✦ '+e.goal+'<p></p><a href="'+e.href+'">進入 '+e.title+' →</a></aside></div>'+
- '<div><b>遊戲設計</b><p>'+e.design+'</p><b>聲音設計</b><p>'+e.sound+'</p><button>♫　試聽</button>　<a target="_blank" rel="noopener" href="'+e.source+'">Wikipedia 史料 ↗</a></div></div>'
+ '<div class="lesson"><div><img loading="lazy" src="'+e.id+'.jpg" alt="'+e.title+' 遊戲實景"><aside>挑戰　'+e.goal+'<p></p><a href="'+e.href+'">進入 '+e.title+' →</a></aside></div>'+
+ '<div><b>遊戲設計</b><p>'+e.design+'</p><b>聲音設計</b><p>'+e.sound+'</p><button>試聽</button>　<a target="_blank" rel="noopener" href="'+e.source+'">Wikipedia 史料</a></div></div>'
  detail.querySelector('button').onclick=ev=>play(ev.currentTarget,[e.id])
  const section=document.createElement('button')
- section.textContent='▶ 看本章'
+ section.textContent='看本章'
  section.onclick=()=>watch((i+1)*10)
  const links=detail.querySelector('.lesson > div:last-child')
  links.append('　',section)
  if(e.id==='cloudline'){
    const origin=document.createElement('a')
    origin.href='https://en.wikipedia.org/wiki/Dance_Dance_Revolution_(1998_video_game)'
-   origin.textContent='初代史料 ↗'
+   origin.textContent='初代史料'
    links.append('　',origin)
  }
  $('chapters').append(detail)
@@ -112,12 +112,12 @@ function passport(){
  $('stamps').replaceChildren()
  archive.forEach((e,i)=>{
    const done=recovered(e.id)
-   tabs[i].querySelector('span').textContent=e.name+(done?' ✦':'')
+   tabs[i].querySelector('span').textContent=e.name+(done?' 已藏':'')
    $(e.id+'-history').querySelector('aside p').textContent=done?e.insight:'完成任務，解鎖手記。'
    const link=document.createElement('a')
    const task=document.createElement('span')
    task.textContent=e.goal
-   link.append((done?'✦ ':'◇ ')+e.year+'　'+e.name,task)
+   link.append((done?'已藏 ':'待藏 ')+e.year+'　'+e.name,task)
    link.href=e.href
    $('stamps').append(link)
  })

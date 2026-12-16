@@ -50,13 +50,13 @@ function orbit(scene){
   let seed=142
   const random=()=>((seed=seed*16807%2147483647)/2147483647)
   const stars=[]
-  for(let i=0;i<32000;i++){
+  for(let i=0;i<13500;i++){
     const a=random()*Math.PI*2,y=random()*2-1,r=Math.sqrt(1-y*y)
     stars.push(Math.sin(a)*r*8300,y*8300,Math.cos(a)*r*8300)
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(stars,3))
-  scene.add(new T.Points(geo,new T.PointsMaterial({size:11,transparent:true,opacity:.7,color:0xc2e4ff})))
+  scene.add(new T.Points(geo,new T.PointsMaterial({size:11,transparent:true,opacity:.48,color:0xc2e4ff})))
   const belt=new T.Group()
   const rocks=instances(belt,new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({flatShading:true}),1150)
   for(let i=0;i<1150;i++){
@@ -125,6 +125,27 @@ export class World{
   constructor(){
     this.r=new T.WebGLRenderer({canvas:document.querySelector('#game'),antialias:true,powerPreference:'high-performance'})
     this.draw=lens(this.r)
+    // Four tapered brush arcs share one small, fixed screen-space mesh.
+    this.sight=new T.Scene()
+    this.sightCamera=new T.OrthographicCamera(-1,1,1,-1,.1,4)
+    this.sightCamera.position.z=2
+    const pts=[]
+    const arc=(a,r)=>[Math.cos(a)*r,Math.sin(a)*r,0]
+    for(let k=0;k<4;k++){
+      const point=(i,outer)=>{
+        const t=i/16
+        const radius=.94+.014*Math.cos(i*4+k)
+        return arc((k+.09+t*.82)*Math.PI/2,radius+(outer ? .12*(1-t)+.01:0))
+      }
+      for(let i=0;i<16;i++)pts.push(...point(i,0),...point(i,1),...point(i+1,1),...point(i,0),...point(i+1,1),...point(i+1,0))
+      const a=k*Math.PI/2
+      pts.push(...arc(a-.07,.78),...arc(a+.07,.78),...arc(a,1.32))
+      pts.push(0,0,0,...arc(a,.13),...arc(a+Math.PI/2,.13))
+    }
+    const brush=new T.BufferGeometry()
+    brush.setAttribute('position',new T.Float32BufferAttribute(pts,3))
+    this.crosshair=new T.Mesh(brush,new T.MeshBasicMaterial({color:0xfff3cb,depthTest:false,depthWrite:false,toneMapped:false,side:T.DoubleSide}))
+    this.sight.add(this.crosshair)
     this.cam=new T.PerspectiveCamera(68,1,.25,14000)
     const scene=this.scene=new T.Scene()
     this.animate=orbit(scene)
@@ -160,13 +181,26 @@ export class World{
     this.r.setSize(w,h,false)
     this.cam.updateProjectionMatrix()
   }
+  drawSight(height,charge,route){
+    const radius=Math.max(.021,12/height)*2
+    this.crosshair.scale.set(radius/this.cam.aspect,radius,1)
+    this.crosshair.material.color.setHex(route||charge>0?0xffbe52:0xfff3cb)
+    const clear=this.r.autoClear
+    this.r.autoClear=false
+    this.r.render(this.sight,this.sightCamera)
+    this.r.autoClear=clear
+  }
   burst(p,n){
     for(let i=0;i<n;i++)this.debris.push({p:p.clone(),v:new T.Vector3().randomDirection().multiplyScalar(18+Math.random()*55),life:.3+Math.random()*.7})
   }
   render(game,t,dt,bank){
     const {cam,fx}=this
     this.animate(t)
-    game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p);this.gates[i].visible=!g.done;this.gates[i].rotation.z=t*(i%2?.17:-.16)})
+    game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p)
+      const active=g===game.route
+      this.gates[i].children[0].material.color.setHex(active?0xffce68:0x377884)
+      this.gates[i].children[1].material.color.setHex(active?0xc56c26:0x24384a)
+      this.gates[i].visible=!g.done;this.gates[i].rotation.z=t*(i%2?.17:-.16)})
     const bob=Math.sin(t*1.3)*.45
     cam.position.copy(game.pos)
     cam.quaternion.copy(game.q)
@@ -194,7 +228,7 @@ export class World{
     const q=new T.Quaternion(),front=new T.Vector3(0,0,1)
     for(const e of game.enemies){
       q.setFromUnitVectors(front,game.pos.clone().sub(e.p).normalize())
-      drawShip(e.p,q,3-e.row,.78)
+      drawShip(e.p,q,3-e.row,.86)
     }
     this.jet.visible=external
     if(external){

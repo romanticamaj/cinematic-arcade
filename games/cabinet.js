@@ -62,7 +62,7 @@ function cabinet({game,keys}) {
   $('home').href='./#'+id
   $('era').textContent='PLATE '+String(index+1).padStart(2,'0')+'　 ───　 '+chapter.year
   $('work').textContent=chapter.name+'　／　'+chapter.genre
-  $('task').textContent='✦ '+chapter.goal
+  $('task').textContent=chapter.goal
   $('read').href='archive.html#'+id+'-history'
   $('next').href='./#'+order[(index+1)%order.length]
   const back=document.querySelector('header a')
@@ -114,6 +114,13 @@ function cabinet({game,keys}) {
         cell.textContent=v
         return cell
       }))
+    },
+    actionLabel(value){
+      const action=controls.querySelector('[data-key=action]')
+      if(action&&action.textContent!==value){
+        action.textContent=value
+        action.setAttribute('aria-label',value)
+      }
     },
     cue:text=>changed('cue',text),
     finish(title,description,score){

@@ -11,10 +11,11 @@ export function sling(body,velocity,anchor,dt){
  velocity.addScaledVector(line,force*dt)
  return force
 }
-export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方或下方。按住 A 繫住亮起的吊環，放開沿切線掠取 5 枚礦芯。B 減速。','方向鍵 飛行　Space 磁索　X 煞車',[['action','磁索'],['alt','煞車']],({scene,camera,api})=>{
+export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方或下方。按住 A 繫住亮起的吊環，放開沿切線掠取 5 枚礦芯。B 減速。受損時可走另一側，穿過青環修復船體。','方向鍵 飛行　Space 磁索　X 煞車',[['action','磁索'],['alt','煞車']],({scene,camera,api})=>{
  atmosphere(scene,'courier','drift')
  scene.fog=new T.FogExp2(0x13233a,.016)
  const steel=alloy(0x566575),black=alloy(0x202739),gold=alloy(0xc26e2d),hot=neon(0xff8a26),mint=neon(0x5affef)
+ const rust=alloy(0xb3371e,.08,.77)
  const ship=artifact(scene,'Winch',0,0,0,.71)
  const geo=new T.Group()
  scene.add(geo)
@@ -28,9 +29,9 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    const group=new T.Group();group.position.z=z;geo.add(group)
    const x=sign*(2+i%3)
    for(let j=-3;j<=3;j++){
-     box(group,black,j*3.45,0,0,3.37,3.4,3.5)
+     box(group,rust,j*3.45,0,0,3.37,3.4,3.5)
      for(let k=-1;k<=1;k++)box(group,steel,j*3.45+k*1.46,0,1.8,.11,3.32,.18)
-     for(let rib=-3;rib<=3;rib++){
+     for(let rib=-3;rib<=3;rib+=3){
        box(group,steel,j*3.45+rib*.347,0,1.755,.118,2.88,.05)
      }
      for(const s of [-1,1]){
@@ -67,13 +68,14 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    const ore=mesh(scene,new T.IcosahedronGeometry(.83,0),gold,x,4*sign,z-2)
    mesh(ore,new T.IcosahedronGeometry(.88,0),new T.MeshBasicMaterial({color:0xffed8c,wireframe:true}),0,0,0)
    glow(ore,0xffa52d,5,0,0,0)
-   checkpoints.push({group,pin,ore,z,hook})
+   const repair=ring(scene,mint,1.43,.11,-x,-4*sign,z-2)
+   checkpoints.push({group,pin,ore,z,hook,repair,used:false})
  }
- let velocity,life,count,t,idx,invincible,tension,linked
+ let velocity,life,count,t,idx,invincible,tension,linked,restored
  const p=ship.position
  function reset(){
-   p.set(0,0,0);velocity=V(0,0,-10);life=5;count=t=idx=invincible=tension=0;linked=null
-   for(const c of checkpoints)c.ore.visible=true
+   p.set(0,0,0);velocity=V(0,0,-10);life=5;restored=count=t=idx=invincible=tension=0;linked=null
+   for(const c of checkpoints){c.ore.visible=true;c.used=false}
  }
  reset()
  function press(a){if(a==='action')api.tone(300,.16)}
@@ -83,7 +85,7 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    const braking=h.has('alt')
    const dx=axis(h)*(this.throttle||1),dy=Number(h.has('up'))-Number(h.has('down'))
    if(active){
-     t+=dt;invincible-=dt
+     t+=dt;invincible-=dt;restored-=dt
      const gate=checkpoints[idx]
      if(!h.has('action'))linked=null
      else if(!linked&&gate&&p.z-gate.hook.z<22&&p.z>gate.hook.z)linked=gate
@@ -101,15 +103,19 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
        if(gate.ore.visible&&reach(gate.ore.position,p,2.45)){
          gate.ore.visible=false;count++;api.learn();api.tone(913,.24)
        }
+       if(life<5&&!gate.used&&reach(gate.repair.position,p,1.99)){
+         gate.used=true;life++;restored=1;api.tone(694,.29)
+       }
        if(p.z<gate.z-5)idx++
      }
      api.stats('礦芯 '+count+'/5　船體 '+life+'　'+Math.ceil(75-t)+'s')
-     api.cue(invincible>.45?'擦撞':linked?'放開磁索':gate?(gate.ore.position.y>0?'↗ 右上':'↙ 左下')+'　'+Math.max(0,Math.round(p.z-gate.z))+' m':'')
+     api.cue(restored>0?'船體修復':invincible>.45?'擦撞':linked?'放開磁索':gate?(gate.ore.position.y>0?'右上':'左下')+(life<5?'　反側修復':'')+'　'+Math.max(0,Math.round(p.z-gate.z))+' m':'')
      if(count===5||life<=0||t>=75||idx>=checkpoints.length)api.finish(count===5?'鑄場重啟':'拖船返航',count+' 枚礦芯',count*500+life*80+Math.max(0,Math.floor(75-t))*6)
    }
    for(const c of checkpoints){
      const show=p.z-c.z<96&&p.z-c.z> -44
      c.group.visible=c.pin.visible=show
+     c.repair.visible=show&&!c.used&&life<5
      c.ore.rotation.y+=dt
      c.pin.material=c===linked?hot:mint
    }

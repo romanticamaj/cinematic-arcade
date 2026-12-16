@@ -21,6 +21,8 @@ export class Pilot{
   }
   spawn(){
     this.wave++
+    this.charge=0
+    this.route=null
     this.attack=2.5
     this.travel=0;this.gates=[-155,-302,-468].map((z,i)=>({p:new V([-66,68,-76][i],160+i*24,z),done:false}))
     this.health=Math.min(100,this.health+20)
@@ -61,6 +63,7 @@ export class Pilot{
     if(this.over)return
     const {pos,vel,q}=this
     this.time+=dt
+    this.charge=Math.max(0,this.charge-dt)
     this.window-=dt
     if(this.window<=0)this.streak=0
     this.hit=Math.max(0,this.hit-dt*2)
@@ -75,7 +78,17 @@ export class Pilot{
       vel.addScaledVector(axis.set(input.side<0?-1:1,0,0).applyQuaternion(q),130)
       this.event('dash',pos)
     }
-    if((input.center||input.track)&&this.enemies.length){
+    // Holding both controls trades target tracking for a guided slingshot.
+    this.route=active&&input.track&&!input.center&&this.enemies.length
+      ? this.gates.find(g=>!g.done) : null
+    if(this.route){
+      const toGate=this.route.p.clone().sub(pos)
+      aim.setFromRotationMatrix(new T.Matrix4().lookAt(pos,this.route.p,up))
+      q.rotateTowards(aim,dt*4)
+      const alignment=forward.clone().applyQuaternion(q).dot(toGate.normalize())
+      if(alignment>.96)vel.lerp(toGate.multiplyScalar(340),1-Math.exp(-dt*14))
+      else vel.multiplyScalar(Math.exp(-dt*9))
+    }else if((input.center||input.track)&&this.enemies.length){
       const target=input.center?{p:new V(0,240,-650+this.travel)}:this.focus()
       aim.setFromRotationMatrix(new T.Matrix4().lookAt(pos,target.p,up))
       q.rotateTowards(aim,dt*2.8)
@@ -87,8 +100,8 @@ export class Pilot{
     }
     const speed=active?340:128
     direction.set(input.side||0,input.lift||0,active?-1:-(input.thrust||0)).clampLength(0,1).applyQuaternion(q)
-    if(input.drift&&!input.brake)vel.addScaledVector(direction,dt*230).clampLength(0,speed)
-    else vel.lerp(direction.multiplyScalar(input.brake?0:speed),1-Math.exp(-dt*(input.brake?10:3.3)))
+    if(input.drift&&!input.brake&&!this.route)vel.addScaledVector(direction,dt*230).clampLength(0,speed)
+    else if(!this.route)vel.lerp(direction.multiplyScalar(input.brake?0:speed),1-Math.exp(-dt*(input.brake?10:3.3)))
     const next=pos.clone().addScaledVector(vel,dt)
     if(solid(next,4)){
       vel.multiplyScalar(-.65)
@@ -97,6 +110,11 @@ export class Pilot{
     }else pos.copy(next)
     for(const gate of this.gates){
       if(!gate.done&&Math.abs(pos.z-gate.p.z)<7&&pos.distanceTo(gate.p)<39){
+        this.route=null
+        this.charge=6
+        this.immune=Math.max(this.immune,1.5)
+        this.energy=Math.min(100,this.energy+35)
+        this.event('gate',pos)
         gate.done=true;this.score+=500;this.health=Math.min(100,this.health+15)
       }
     }
@@ -151,7 +169,7 @@ export class Pilot{
               this.energy=Math.min(100,this.energy+24)
               this.health=Math.min(100,this.health+6)
             }
-            this.score+=100+e.row*50;this.event('kill',e.p)
+            this.score+=(100+e.row*50)*(this.charge>0?2:1);this.event('kill',e.p)
             if(!this.enemies.length)this.delay=2.5
           }else this.event('chip',e.p)
           return false

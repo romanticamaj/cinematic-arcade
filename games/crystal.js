@@ -12,7 +12,7 @@ export function clearCrystal(stacks){
  }
  return remove
 }
-export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，集滿 24 顆。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
+export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，集滿 24 顆。交替在兩環開花可加時 4 秒，得分加倍。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
  atmosphere(scene,'courier','bloom')
  const atrium=new T.Group()
  const frame=alloy(0x7b4421,.69,.31),trim=alloy(0xffc36c),jade=alloy(0x063524,.31,.51)
@@ -76,6 +76,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  halo.rotation.x=PI/2
  const preview=[new T.Group(),new T.Group()]
  preview.forEach(g=>{scene.add(g);forms.forEach((geo,i)=>mesh(g,geo,surfaces[i],0,0,0))})
+ let previous,relay
  let stacks,idx,level,current,next,total,time,points,flash,combo,timer
  const pick=()=>Math.floor(Math.random()*4)
  function add(l,j,color){
@@ -89,6 +90,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  function reset(){
    if(stacks)for(const c of stacks.flat(2))c.obj.removeFromParent()
    stacks=pools.map(()=>Array.from({length:8},()=>[]))
+   previous=-1;relay=false
    idx=total=points=flash=combo=0;time=95;timer=5;level=1;current=0;next=2
    for(let l=0;l<2;l++)for(let j=0;j<8;j++){add(l,j,(l+j)%4);add(l,j,(l+j)%4)}
  }
@@ -97,13 +99,18 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    if(row[j].length>=6){time-=3;timer=5;api.tone(90,.13);return}
    add(level,j,current)
    row[j].at(-1).obj.position.y=6.2
-   current=next;next=pick();timer=5;combo=0
+   current=next;next=pick();timer=5;combo=0;flash=0
    for(;;){
      const cleared=clearCrystal(row)
      if(!cleared.size)break
      for(const c of cleared)c.obj.removeFromParent()
      row.forEach((col,k)=>row[k]=col.filter(c=>!cleared.has(c)))
-     combo++;total+=cleared.size;points+=combo*cleared.size*100;flash=.8
+     if(combo===0){
+       relay=previous>=0&&previous!==level
+       if(relay)time+=4
+       previous=level
+     }
+     combo++;total+=cleared.size;points+=combo*cleared.size*(relay?200:100);flash=.8
      api.learn();api.tone(550+combo*121,.28,'sine',.09*combo)
    }
    api.tone(302,.1)
@@ -122,7 +129,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
      time-=dt;timer-=dt;flash-=dt
      if(timer<=0)drop()
      api.stats('開花 '+total+'/24　'+(level?'外環':'內環')+'　'+Math.ceil(time)+'s')
-     api.cue(flash>0?'晶花 ×'+combo:timer<2?'自動落下 '+Math.ceil(timer):'')
+     api.cue(flash>0?(relay?'雙環開花　加 4 秒':'晶花 ×'+combo):timer<2?'自動落下 '+Math.ceil(timer):previous>=0?(previous?'內環雙倍':'外環雙倍'):'')
      if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points)
    }
    pivot.rotation.y+=(-idx*PI/4-pivot.rotation.y)*Math.min(1,dt*14)

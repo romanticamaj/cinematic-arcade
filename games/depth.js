@@ -6,11 +6,11 @@ const diff=(a,b)=>Math.atan2(sin(a-b),cos(a-b))
 function hall(scene,hue){
  atmosphere(scene,hue,'echo')
  scene.fog=new T.FogExp2(hue==='courier'?0x0e2344:0x63345b,.021)
- const dark=alloy(0x253549),light=neon(hue==='courier'?0x72ffee:0xffb63f)
+ const dark=alloy(0x253549),light=new T.MeshBasicMaterial({color:0x87cecc})
  const brass=alloy(0xbe8136,.78,.26)
  const shell=new T.Group()
  scene.add(shell)
- for(let i=0;i<12;i++){
+ for(let i=0;i<12;i+=2){
    const z=5-i*4
    for(const s of [-1,1])ring(shell,brass,6.18,.054,0,0,z+s*.31)
    ring(shell,dark,6.15,.21,0,0,z)
@@ -31,7 +31,7 @@ function hall(scene,hue){
  weld(shell)
  return {dark,light}
 }
-export const tunnel=game('echo','左右繞環接球。把青色球拍對準金色預測環。按住 B 前壓到內環，提早截球賺雙倍。接滿 7 球。','← → 繞環　Space 發球　X 前壓',[['action','發球'],['alt','前壓']],({scene,camera,api})=>{
+export const tunnel=game('echo','左右繞環接球。把青色球拍對準收縮墨圈。按住 B 前壓到內環，提早截球賺雙倍。回程按 A 慢放，前壓截球可補充。接滿 7 球。','← → 繞環　Space 發球／慢放　X 前壓',[['action','發球'],['alt','前壓']],({scene,camera,api})=>{
  const {light,dark}=hall(scene,'courier')
  const warm=neon(0xff9921,3)
  const lens=artifact(scene,'Aperture',0,0,-24,4.8)
@@ -42,24 +42,30 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
  const pad=new T.Group()
  scene.add(pad)
  mesh(pad,new T.TorusGeometry(3.8,.19,10,44,1.16),light,0,0,0).rotation.z=-PI/2-.58
- const target=ring(scene,warm,.62,.085,0,0,0),outer=ring(scene,dark,3.8,.058,0,0,0)
+ const target=ring(scene,new T.MeshBasicMaterial({color:0x261631}),.62,.091,0,0,0),outer=ring(scene,dark,3.8,.058,0,0,0)
  ring(scene,light,3.8,.035,0,0,-4)
  const trail=Array.from({length:18},()=>V())
  const streak=new T.InstancedMesh(new T.SphereGeometry(1,8,6),warm,trail.length)
  streak.frustumCulled=false
  scene.add(streak)
  const sample=new T.Object3D()
+ ring(target,new T.MeshBasicMaterial({color:0xffe6ac}),.71,.036,0,0,.01)
+ let charges,focus
  let angle,goal,depth,z,hits,life,started,forward,points,early,flash
- function reset(){angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
+ function reset(){charges=2;focus=false;angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
  reset()
- function press(a){if(a==='action'&&!started){started=true;api.tone(440,.12)}}
+ function press(a){
+   if(a!=='action')return
+   if(!started){started=true;api.tone(440,.12)}
+   else if(!forward&&!focus&&charges){focus=true;charges--;api.tone(210,.23)}
+ }
  function update(dt,active,h){
    if(active){
      angle+=axis(h)*dt*3.9*(this.throttle||1)
      depth+=((h.has('alt')?-4:0)-depth)*Math.min(1,dt*13)
      flash-=dt
      if(started){
-       z+=(forward?-1:1)*dt*(17+hits*1.18)
+       z+=(forward?-1:1)*dt*(17+hits*1.18)*(focus ? .47 : 1)
        if(z<=-20){
          forward=false;early=false
          goal=angle+(hits%2?1:-1)*(1.17+.35*sin(hits*2+life))
@@ -69,14 +75,17 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
          const offset=abs(diff(angle,goal+depth*.084))
          if(offset<=.68){
            hits++;points+=depth< -3?200:100;early=depth< -3
+           if(early)charges=Math.min(3,charges+1)
+           focus=false
            if(offset>.22)api.learn()
            flash=.55;forward=true;z=depth;goal=angle
            api.tone(610+offset*300,.1,'square')
-         }else if(z>=0){life--;started=false;forward=true;z=0;goal=angle;api.tone(84,.24)}
+         }else if(z>=0){life--;focus=false;started=false;forward=true;z=0;goal=angle;api.tone(84,.24)}
        }
      }
-     api.stats('接球 '+hits+'/7　耐久 '+life+'　'+points+' 分')
-     api.cue(!started?'發球':flash>0?early?'前壓 ×2':'接住了':forward?'':'對準金環')
+     api.stats('接球 '+hits+'/7　慢放 '+charges+'　耐久 '+life+'　'+points+' 分')
+     api.actionLabel?.(started?'慢放':'發球')
+     api.cue(!started?'發球':flash>0?early?'前壓 ×2　補充慢放':'接住了':forward?'':focus?'慢放中':charges?'對準墨圈　可慢放':'對準墨圈')
      if(hits>=7||!life)api.finish(life?'訊號送達':'訊號中斷',hits+' 次回擊',points)
    }
    bat.position.set(3.8*sin(angle),-3.8*cos(angle),depth)
@@ -84,6 +93,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
    const a=goal+depth*.084
    target.position.set(3.8*sin(a),-3.8*cos(a),depth)
    target.visible=!forward
+   target.scale.setScalar(.78+clamp((depth-z)/20,0,1)*1.38)
    const f=clamp(1+z/20,0,1),b=forward?goal:goal+z*.084
    const r=forward?3.8*f:3.8*Math.min(1,f*1.3)
    ball.position.set(r*sin(b),-r*cos(b),z-.32)
@@ -104,7 +114,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
  }
  return {update,reset,press}
 })
-export const vault=game('prism','左右繞塔，放開會吸附到最近一面。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
+export const vault=game('prism','左右繞塔，放開會吸附到最近一面。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。交替上下層取得核心可讓下一顆一擊貫穿。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
  atmosphere(scene,'orbit','prism')
  const bronze=alloy(0x9b592b),lava=neon(0xff9135),cyan=neon(0x60fff5)
  const seat=artifact(scene,'Baton')
@@ -166,8 +176,10 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  }
  weld(tower)
  const beam=box(scene,cyan,0,0,0,.1,.1,1)
+ let previous,pierce,bonus,flash
  let angle,y,layer,cool,time,hits,tiles
  function reset(){
+   previous=-1;pierce=false;bonus=flash=0
    angle=layer=hits=tiles=cool=0;y=-1.42;time=60
    panels.forEach(p=>{p.tile.visible=true;p.gem.visible=p.marked})
  }
@@ -177,11 +189,19 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
    if(a!=='action'||cool>0||abs(y-(layer?1.42:-1.42))>.38)return
    const p=panels[index()]
    cool=.23
-   const end=p.tile.visible?p.tile.position:p.gem.position
+   const through=pierce&&p.tile.visible&&p.gem.visible
+   const shellOnly=p.tile.visible&&!through
+   const end=shellOnly?p.tile.position:p.gem.position
    beam.position.copy(seat.position).lerp(end,.5);beam.scale.z=seat.position.distanceTo(end)
    beam.lookAt(end)
    if(p.tile.visible){p.tile.visible=false;tiles++;if(tiles>=3)api.learn();api.tone(425,.14)}
-   else if(p.gem.visible){p.gem.visible=false;hits++;api.tone(960,.2)}
+   if(shellOnly)return
+   if(p.gem.visible){
+     p.gem.visible=false;hits++;api.tone(960,.2)
+     if(through)bonus+=150
+     pierce=previous>=0&&previous!==layer
+     previous=layer;flash=.54
+   }
    else{time-=1;api.tone(90,.13)}
  }
  reset()
@@ -191,11 +211,11 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
      if(turn)angle+=turn*dt*2.4*(this.throttle||1)
      else angle+=(Math.round(angle*4/PI)*PI/4-angle)*Math.min(1,dt*12)
      y+=((layer?1.42:-1.42)-y)*Math.min(1,dt*10)
-     time-=dt;cool-=dt
+     time-=dt;cool-=dt;flash-=dt
      const p=panels[index()]
      api.stats((layer?'上層':'下層')+'　核心 '+hits+'/8　'+Math.ceil(time)+'s')
-     api.cue(p.tile.visible?p.gem.visible?'◆ 擊破外殼':'尋找亮點':p.gem.visible?'再次發球':'已清空')
-     if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',hits*300+tiles*50+Math.max(0,Math.floor(time)*6))
+     api.cue(flash>0?(pierce?'換層連擊　貫穿就緒':'換層連擊可貫穿'):p.tile.visible?p.gem.visible?(pierce?'貫穿核心':'擊破外殼'):'尋找亮點':p.gem.visible?'再次發球':'已清空')
+     if(hits===8||time<=0)api.finish(hits===8?'金庫開啟':'冷卻逾時',hits+' 顆核心',bonus+hits*300+tiles*50+Math.max(0,Math.floor(time)*6))
    }
    seat.position.set(7*sin(angle),y-.48,7*cos(angle));seat.rotation.y=angle
    beam.visible=cool>.095

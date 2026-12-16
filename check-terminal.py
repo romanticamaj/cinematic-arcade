@@ -75,7 +75,7 @@ with sync_playwright() as p:
   expect(page.locator('#stamps a')).to_have_count(10)
   if not mobile:
    assert page.evaluate("localStorage.getItem('echo.night-shift')")=='1'
-   assert '✦' in page.locator('#stamps a').nth(4).inner_text()
+   assert page.locator('#stamps a').nth(4).inner_text().startswith('已藏 1980')
    page.evaluate("ids=>ids.forEach(id=>localStorage.setItem('echo.'+id,'1'))",[case[1] for case in cases])
    page.locator('#close').click()
    page.locator('#passport').click()

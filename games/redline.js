@@ -8,7 +8,7 @@ const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angl
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
  description:'操控藍隼 TIDE 對決赤角 KILN。看清牛角壓低的瞬間，閃過重擊，再用連拳反擊。',
- guide:'按住出拳逼近內圈可增傷，按住格擋退到外圈。A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
+ guide:'反制後可按住出拳連打，或按格擋消耗一格能量修復 18 體力。按住格擋退到外圈。A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
  create({scene,camera,api}){
@@ -51,6 +51,7 @@ export const orbit = {
    const shock=ring(scene,cold,1,.022,0,.14,0)
    shock.rotation.x=-Math.PI/2
    let radiusShift=0
+   let repaired
    let cycle,heavy,energy,combo,flare,shockTime,score
    const sparks=new T.Group()
    scene.add(sparks)
@@ -61,7 +62,7 @@ export const orbit = {
    }
    weld(sparks)
    function roundReset(){
-     radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
+     repaired=0;radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
      angle=cam=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
      guard=evade=cooldown=attack=impact=roundTime=0
      round++
@@ -72,6 +73,12 @@ export const orbit = {
    const range = () => Math.hypot(wrap(enemy-angle),radiusShift/radius)
    function press(action){
      if(phase==='round')return
+     if(action==='parry'&&phase==='open'&&energy&&health<100){
+       repaired=Math.min(18,100-health)
+       health+=repaired;energy--;phase='recover';timer=.62;shockTime=.52
+       api.tone(480,.2);api.tone(720,.21,'sine',.1)
+       return
+     }
      if(action==='burst'&&energy>=2){
        energy=0;shockTime=.52;attack=.23;cooldown=.36
        hp=Math.max(0,hp-32);phase='open';timer=.94;combo=0;score+=400
@@ -101,6 +108,8 @@ export const orbit = {
        }else{
          roundTime+=dt;flare-=dt;shockTime-=dt
          cooldown-=dt;evade-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
+         if(phase==='recover'&&timer<=0){phase='approach';timer=.38}
+         if(phase==='open'&&held.has('hit')&&cooldown<=0)press('hit')
          const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
          radiusShift+=(depth-radiusShift)*Math.min(1,dt*10)
          angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35*(this.throttle||1)
@@ -135,7 +144,7 @@ export const orbit = {
            }else{phase='round';timer=1.8}
          }
        }
-       const tell=phase==='windup' ? (heavy?(timer>.26?'琥珀重擊 · 等待':'現在閃身'):(timer>.24?'紅色直拳 · 等待':'現在格擋')) : phase==='open'?(combo?combo+' HIT · 出拳':'破綻 · 出拳'):phase==='round'?'下一回合':''
+       const tell=phase==='recover'?'修復 +'+repaired:phase==='windup' ? (heavy?(timer>.26?'琥珀重擊 · 等待':'現在閃身'):(timer>.24?'紅色直拳 · 等待':'現在格擋')) : phase==='open'?(combo?combo+' HIT · 出拳':health<100&&energy?'出拳 或 格擋修復':'破綻 · 按住出拳'):phase==='round'?'下一回合':''
        api.cue(tell)
        api.stats('你 '+health+'%　對手 '+hp+'%　回合 '+wins+' : '+losses+'　'+Math.max(0,Math.ceil(60-roundTime))+'s　'+(energy===2?'超載就緒':'能量 '+energy+'/2'))
      }

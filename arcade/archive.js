@@ -1,6 +1,6 @@
 const entries=[
  [1972,'Pong','echo','Echo Rally','波形球場','#83ffe0','旋球對決',
- '把失落的第一聲「嗶」送回軌道站。繞著磁軌對準金環，前壓截球拿雙倍分數。',
+ '把失落的第一聲「嗶」送回軌道站。對準收縮的墨圈，慢放救球，或前壓截球賺雙倍。',
  '一塊球拍，八種角度','Atari 的 Allan Alcorn 把球拍分成八段，邊緣的反射角與中間不同。回合愈久球速愈快，初學者能立刻上手，高手則能瞄準空隙。',
  'Alcorn 從同步訊號產生器找到不同音高。這一站把配樂留白，用短方波分辨碰壁、接球和得分。','用拍緣接一次球','前壓時，球會更早碰到球拍。沿圓周微調位置，讓球擦過拍緣。','Pong'],
  [1976,'Breakout','prism','Prism Vault','稜鏡金庫','#ffd37d','折射拆解',
@@ -65,9 +65,10 @@ export function journey(id){
     if(done)return
     done=true
     try{localStorage.setItem('echo.'+id,'1')}catch{}
-    banner.textContent=entry.year+'　✦ '+entry.insight
+    const compact=matchMedia('(pointer:coarse),(max-width:740px)').matches
+    banner.textContent=entry.year+'　'+(compact?'手記已收藏':entry.insight)
     banner.hidden=false
-    timeout=setTimeout(()=>this.hide(),5500)
+    timeout=setTimeout(()=>this.hide(),compact?1600:5500)
   }
  }
 }

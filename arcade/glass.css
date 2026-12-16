@@ -139,8 +139,8 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
  }
  #controls .stick span{width:43%;aspect-ratio:1;border-radius:50%;border:1px solid #e7fdffb0}
  #controls .stick:before,#controls .stick:after{position:absolute;top:50%;transform:translateY(-50%);font-size:16px;color:var(--accent);text-shadow:0 1px 3px #001019}
- #controls .stick:before{content:'◀';left:7%}
- #controls .stick:after{content:'▶';right:7%}
+ #controls .stick:before{content:'';left:7%}
+ #controls .stick:after{content:'';right:7%}
  #controls .stick span{z-index:1}
  body[data-art=drift] #controls .stick{
    background:linear-gradient(transparent 49%,#93fffc55 50%,transparent 51%),linear-gradient(90deg,transparent 49%,#93fffc55 50%,transparent 51%),#15283dcc

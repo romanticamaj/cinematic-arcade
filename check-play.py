@@ -9,10 +9,12 @@ out.mkdir(exist_ok=True)
 ids='sunward drift starfall night-shift tideway echo prism bloom redline-orbit cloudline'.split()
 with sync_playwright() as p:
  b=p.chromium.launch(channel='chromium',args=['--enable-unsafe-swiftshader'])
- for mode,w,h in [('desk',1260,780),('phone',390,844)]:
+ views=[('desk',1260,780),('phone',390,844)]
+ if os.environ.get('LANDSCAPE'):views=[('wide',844,390)]
+ for mode,w,h in views:
   errors=[]
   if os.environ.get('DESKTOP') and mode=='phone':break
-  page=b.new_page(viewport=dict(width=w,height=h),is_mobile=mode=='phone',has_touch=mode=='phone')
+  page=b.new_page(viewport=dict(width=w,height=h),is_mobile=mode!='desk',has_touch=mode!='desk')
   page.on('pageerror',lambda e:errors.append(str(e)[:240]))
   page.on('console',lambda msg:errors.append(msg.text[:400]) if msg.type=='error' or 'GL_INVALID' in msg.text else None)
   for i,slug in enumerate(ids):
@@ -29,11 +31,16 @@ with sync_playwright() as p:
     for k in ['ArrowLeft','Space','ArrowRight','Space','Space','ArrowRight','ArrowRight','Space','ArrowLeft','Space']:page.keyboard.press(k)
    if slug in ('echo','prism'):page.keyboard.press('Space')
    page.wait_for_timeout(1900 if slug=='cloudline' else 950)
+   if mode!='desk':
+    expect(page.locator('canvas.inkpad')).to_be_visible()
+    assert page.locator('canvas.inkpad').evaluate("pad=>!!pad.getContext('webgl2')"),slug
+   assert page.evaluate(r'''!/[\p{Extended_Pictographic}\uFE0F]/u.test(document.body.innerText)'''),slug
    page.screenshot(path=out/(mode+'-'+slug+'.png'))
    assert not errors,(slug,errors)
    print(mode,slug,flush=True)
   page.close()
   tw,th,c=(408,254,3) if mode=='desk' else (199,432,5)
+  if mode=='wide':tw,th,c=424,197,2
   sheet=Image.new('RGB',(tw*c,th*((len(ids)+c-1)//c)))
   for j,name in enumerate(ids):
    f=out/(mode+'-'+name+'.png')

@@ -13,6 +13,13 @@
 
 ## 從畫框走進遊戲
 
+[![十款橫向觸控實景](art/Touch-landscape.jpg)](https://romanticamaj.github.io/cinematic-arcade/)
+[查看直向手機實景](art/Touch-portrait.jpg)
+
+[物件表面的筆觸](games/brush.js)會隨模型轉動。光線經過分階處理，車身、木材和衣料上能看到不規則的顏料紋理。手機上的[操縱桿和按鍵](arcade/ink-pad.js)、[座艙儀表](public/instruments.js)與屋頂地圖都用 Three.js 正交相機繪製，文字與觸控熱區交由瀏覽器處理。
+
+每一局都能換個打法。日落公路能走青環加時，或挑戰高牆金環。水獺可以繞道找粉燈，換一次凝時。滑行者則要在同一拍決定，拿青環的護盾，還是挑戰金環的完美判定。
+
 [![Night Shift 遊戲實景，鈴狐在雨夜的樓頂間送件](art/NightShift-play.jpg)](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift)
 
 **[夜班快遞](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift)**　轉動視角找金色核心。抬頭看紅燈籠，低頭看鈴狐的尾巴，轉彎時它會跟著擺動。
@@ -33,7 +40,7 @@
 
 [![日落公路即時三維畫面](art/Sunward-play.jpg)](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward)
 
-引擎在支援浮點渲染的裝置上分離高光，用多層縮圖合成柔光，最後做色調映射。行動版限制渲染像素，無法建立浮點色彩附件的裝置沿用直接渲染。雲海終章與日落公路的風場、雲密度和向光面分開計算，設計參考 [Cloud Lab](https://github.com/lovisdotio/cloud-lab)，本作的 [Three.js 雲層著色器](games/cinema.js) 為獨立實作。
+引擎在支援浮點渲染的裝置上分離高光，用多層縮圖合成柔光，最後做色調映射。行動版限制渲染像素，無法建立浮點色彩附件的裝置使用八位元渲染目標。雲海終章與日落公路的風場、雲密度和向光面分開計算，設計參考 [Cloud Lab](https://github.com/lovisdotio/cloud-lab)，本作的 [Three.js 雲層著色器](games/cinema.js) 為獨立實作。
 
 [Blender 原檔](art/Terminal.blend) · [車身、引擎、木筏與機械飾件](art/inlay.py) · [六幅環境貼圖](arcade/worlds/) · [Codex CLI 生圖提示詞](art/Worlds.json)
 

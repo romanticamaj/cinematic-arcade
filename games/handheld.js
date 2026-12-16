@@ -55,7 +55,7 @@ export function handheld(root,game,session,pointers,playing){
    if(cross){
      directions.forEach((key,i)=>{
        const label=game.buttons.find(([k])=>k===key)
-       keycap(primary,key,['◀','▶','▲','▼'][i],label?.[2]||label?.[1])
+       keycap(primary,key,['左','右','上','下'][i],label?.[2]||label?.[1])
      })
    }else{
      knob=document.createElement('span')

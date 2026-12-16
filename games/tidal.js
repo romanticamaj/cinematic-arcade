@@ -126,7 +126,7 @@ function road(scene){
  }
  return root
 }
-export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與右推角度，煞車會滑回內圈。貼車補電，三次分流後抵港。','← → 轉向　Space 渦輪　↓ 煞車　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
+export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，右側爬牆穿金環加 350 分並充電。維持速度與右推角度，煞車會滑回內圈。貼車補電，三次分流後抵港。','← → 轉向　Space 渦輪　↓ 煞車　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
  cloudBank(scene,true)
  scene.add(new T.HemisphereLight(0xffe6cb,0x71506c,1.22))
  if(typeof window!=='undefined'){
@@ -251,9 +251,28 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
  const save='arcade.sunward.replay.v1'
  try{best=JSON.parse(localStorage.getItem(save))||[]}catch{}
  const s={},normal=V(),ahead=V()
+ // Both arches follow the road normal, including the near-vertical magnetic lane.
+ const gates=[]
+ for(let sector=0;sector<3;sector++)for(const high of [false,true]){
+   const d=sector*600+364,u=high?25:-10
+   const frame=new T.Group()
+   scene.add(frame)
+   pose(frame,d,u)
+   const paint=neon(high?0xffa52d:0x36fff4,2)
+   ring(frame,paint,4.6,.115,0,0,0)
+   ring(frame,paint,4.91,.035,0,0,0)
+   for(let k=-3;k<=3;k++){
+     const a=k*.41
+     box(frame,paint,4.75*sin(a),4.75*cos(a),0,.29,.59,.18).rotation.z=-a
+   }
+   weld(frame)
+   gates.push({frame,d,u,high})
+ }
+ let cleared,gatePoints
  let radio,clock,battery,bonus,pass,delay,notice,section,acc,tape,finished
  function reset(){
    Object.assign(s,{speed:23,d:0,u:0,dx:0,boost:0,high:0})
+   cleared=gatePoints=0
    clock=pass=delay=section=bonus=radio=acc=0;battery=70;notice='';finished=false;tape=[]
    traffic.forEach((o,i)=>{o.at=58+i*47;o.past=false})
  }
@@ -280,11 +299,21 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
      }
      if(tape.length<=Math.floor(clock*10))tape.push([+s.d.toFixed(2),+s.u.toFixed(2)])
      delay-=dt
+     if(cleared<3&&s.d>=gates[cleared*2].d){
+       const gate=gates[2*cleared+(s.u>0?1:0)]
+       cleared++
+       if(abs(s.u-gate.u)<4.6){
+         if(gate.high){gatePoints+=350;battery=min(100,battery+40);notice='磁軌 +350 分 · 電量 +40'}
+         else{bonus+=4;notice='橋下 +4 秒'}
+         delay=1.2;api.tone(gate.high?910:680,.25)
+       }
+     }
      if(s.d>(section+1)*600-80){
        section++;api.learn();api.tone(884,.2)
        battery=min(100,battery+30)
      }
    }
+   for(const gate of gates)gate.frame.visible=gate.d-s.d<185&&gate.d>s.d-7
    traffic.forEach((o,i)=>{
      o.at+=active?dt*(12+i):0
      const gap=o.at-s.d
@@ -324,15 +353,15 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
    if(!active&&portrait)camera.lookAt(car.position.clone().add(V(0,-2.4,-1)))
    if(!active)return
    const time=63-clock+bonus
-   api.stats(Math.floor(s.d)+' m　'+Math.round(s.speed*3.6)+' km/h　⚡'+battery+'　'+Math.ceil(time)+'s')
+   api.stats(Math.floor(s.d)+' m　'+Math.round(s.speed*3.6)+' km/h　電量 '+battery+'　'+Math.ceil(time)+'s')
    const t=s.d%600
-   api.cue(delay>0?notice:t>80&&t<205?'← 橋下　上牆 →':t>220&&t<470?s.u>14?'磁軌　'+s.high.toFixed(1)+'s':s.u< -5?'橋下低線':'右推上牆':radio?'FM 02 · MIRAGE':'FM 01 · CITRUS')
+   api.cue(delay>0?notice:t>80&&t<205?'左青環 +4 秒　右金環 +350 分':t>220&&t<470?s.u>14?'磁軌　'+s.high.toFixed(1)+'s':s.u< -5?'青環 · 加時':'左加時　右磁軌加分':radio?'FM 02 · MIRAGE':'FM 01 · CITRUS')
    if(time<=0||s.d>=length){
      finished=true
      if(s.d>=length&&(!best.length||best.length>tape.length)){
        best=tape;try{localStorage.setItem(save,JSON.stringify(best))}catch{}
      }
-     api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(s.d+s.high*90+pass*120+max(0,time)*60))
+     api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60))
    }
  }
  return {reset,press,update,get intensity(){return radio}}

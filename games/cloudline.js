@@ -21,7 +21,7 @@ const chart=Array.from({length},(_,i)=>{
 export const rhythm={
  title:'Cloudline',era:'2000 · 音樂節奏',theme:'#ffd59a',art:'rhythm',
  description:'讓星羽 LYRA 隨節拍展翼。等音符抵達發光線，切入對應滑道，讓王冠隨連擊加速。',
- guide:'中鍵切換上下軌。倒飛時左右完美命中額外加 80 分。用 D／F／J 或點左／中／右滑道。長尾音符按到尾端可得護盾 ◆，抵銷一次漏拍。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
+ guide:'雙環同拍只選一個。金環拼完美加 180 分，青環補護盾。中鍵切換上下軌。倒飛時左右完美命中額外加 80 分。用 D／F／J 或點左／中／右滑道。長尾音符按到尾端可得護盾，抵銷一次漏拍。每 8 連擊加一倍，最高 4 倍，誤按會斷連並扣 50 分。整首約 39 秒。',
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
@@ -120,6 +120,14 @@ export const rhythm={
     }
     glow(body,colors[note.lane],1.31,0,.44,.41,.22)
   }
+  // Each phrase closes with one choice. Both markers share a single timing window.
+  for(const note of cues){
+    const beatIndex=Math.round((note.time-opening)/beat)
+    if(beatIndex%8!==7||Math.abs(note.time-opening-beatIndex*beat)>.01)continue
+    note.alternate=note.lane===0?2:0
+    note.safe=ring(scene,neon(0x54ffeb),.49,.077,0,0,0)
+    note.gold=ring(scene,neon(0xffb335),.49,.077,0,0,0)
+  }
   const trails=colors.map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.68}))
   for(const note of cues){
     if(Math.round((note.time-opening)/beat)%8!==3)continue
@@ -144,7 +152,7 @@ export const rhythm={
   const multiplier=()=>Math.min(4,1+Math.floor(combo/8))
   function reset(){
     ceiling=false;altitude=skyHits=0;hold=null;perfects=shields=0;time=0;lane=1;combo=best=score=hits=nextBeat=0;message='';until=0
-    cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.tail)note.tail.visible=false})
+    cues.forEach(note=>{note.done=false;note.object.visible=false;if(note.safe)note.safe.visible=note.gold.visible=false;if(note.tail)note.tail.visible=false})
     runner.position.set(0,0,hitZ+1.91)
   }
   reset()
@@ -154,7 +162,7 @@ export const rhythm={
     lane=Number(action.at(-1))
     let closest
     for(const note of cues){
-      if(note.lane===lane&&!note.done&&Math.abs(note.time-time)<=.165&&
+      if((note.lane===lane||note.alternate===lane)&&!note.done&&Math.abs(note.time-time)<=.165&&
         (!closest||Math.abs(note.time-time)<Math.abs(closest.time-time)))closest=note
     }
     if(!closest){
@@ -169,8 +177,12 @@ export const rhythm={
     closest.done=true;combo++;hits++;best=Math.max(best,combo);score+=(perfect?100:65)*multiplier()
     if(combo>=3)api.learn?.()
     if(perfect)perfects++
-    if(ceiling&&closest.lane!==1&&perfect){score+=80;skyHits++}
+    if(ceiling&&lane!==1&&perfect){score+=80;skyHits++}
     message=perfect?'PERFECT':'GOOD';until=time+.41
+    if(closest.safe){
+      if(lane===closest.alternate){shields=1;message='青環 · 護盾'}
+      else if(perfect){score+=180;message='金環 +180'}
+    }
     if(closest.tail){hold=closest;message='按住';until=hold.end}
     api.tone([440,550,660][lane],.09,'sine',0,.035)
   }
@@ -212,6 +224,7 @@ export const rhythm={
       if(n>=32)api.tone(523.25*2**(melody[n%16]/12),beat*.27,'sine',delay+beat*.75,.018)
       if(n%2===1)api.tone(2750,.027,'triangle',delay+beat/2,.017)
     }
+    let choosing=false
     for(const note of cues){
       const remaining=note.time-time
       if(!note.done&&remaining<-.165){
@@ -224,6 +237,14 @@ export const rhythm={
         const duration=Math.max(.001,note.end-time-start)
         note.tail.scale.z=duration*velocity
         note.tail.position.z=hitZ-(start+duration/2)*velocity
+      }
+      if(note.safe){
+        note.safe.visible=note.gold.visible=note.object.visible
+        note.object.visible=false
+        const z=hitZ-remaining*velocity
+        note.safe.position.set(lanes[note.alternate],.56+altitude,z)
+        note.gold.position.set(lanes[note.lane],.56+altitude,z)
+        if(note.safe.visible&&remaining<1.1)choosing=true
       }
       if(note.object.visible){
         note.object.position.y=.21+(note.lane===1?.1:altitude)
@@ -238,8 +259,8 @@ export const rhythm={
       portal.rotation.z=.15*Math.sin(time*1.4+i)
       portal.scale.setScalar(1+.045*Math.exp(-7*((time+beat-opening%beat)%beat)))
     })
-    api.stats((ceiling?'反軌 ':'正軌 ')+score+'　連擊 '+combo+'　×'+multiplier()+(shields?'　◆':'')+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
-    api.cue(time<opening-beat ? '準備 · '+Math.ceil(opening-time) : until>time ? message : '')
+    api.stats((ceiling?'反軌 ':'正軌 ')+score+'　連擊 '+combo+'　×'+multiplier()+(shields?'　護盾':'')+'　'+Math.max(0,Math.ceil(opening+length*beat-time))+'s')
+    api.cue(time<opening-beat ? '準備 · '+Math.ceil(opening-time) : choosing?'青環護盾 · 金環加分':until>time ? message : '')
     if(time>opening+length*beat+.55){
       const grade=best===cues.length&&perfects>=60?'S':hits>=62&&best>=24?'A':hits>=49?'B':'C'
       api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score)

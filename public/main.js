@@ -3,12 +3,12 @@ import '../arcade/glass.js'
 import {journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
 const lesson=journey('starfall'),music=score('starfall')
-import {Vector3} from 'three'
+import {instruments} from './instruments.js'
 import {Pilot} from './pilot.js'
 import {World} from './world.js'
 import {TouchFlight} from './touch-flight.js'
 const $=s=>document.querySelector(s)
-const world=new World(),keys=new Set(),glass=$('#glass'),g=glass.getContext('2d')
+const world=new World(),keys=new Set(),glass=$('#glass'),g=instruments(glass)
 const touch=new TouchFlight(() => state==='play', () => { flip=true })
 let state='ready',game=new Pilot(effect),best=0,muted=false,audio,mix,engine,hum
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
@@ -32,7 +32,7 @@ function tone(f,end,d,type='square'){
   o.connect(a).connect(mix);o.start();o.stop(t+d)
 }
 function effect(type,p){
-  const sounds={fire:[980,90,.18],kill:[240,24,.6,'sawtooth'],chip:[130,45,.17],dash:[100,840,.54,'triangle'],hit:[155,20,.65,'sawtooth'],end:[240,30,1.4]}
+  const sounds={gate:[270,1240,.46,'triangle'],fire:[980,90,.18],kill:[240,24,.6,'sawtooth'],chip:[130,45,.17],dash:[100,840,.54,'triangle'],hit:[155,20,.65,'sawtooth'],end:[240,30,1.4]}
   tone(...sounds[type])
   if(type==='kill'||type==='chip')world.burst(p,type==='kill'?68:14)
   if(type==='end')menu('over')
@@ -44,10 +44,10 @@ function menu(next){
   $('main').dataset.phase=next
   $('#notes').open=false
   $('main').scrollTop=0
-  $('#description').textContent=next==='ready'?'駕駛巡防艇穿越光環，修復船體，攔下逼近的四排艦隊。':'第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
+  $('#description').textContent=next==='ready'?'鎖定敵艦持續射擊，或開啟鎖定再按住衝刺穿過光環，換取六秒雙倍得分。':'第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
   $('#pause').disabled=next==='ready'||next==='over'
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
-  $('#pause path').setAttribute('d',next==='pause'?'M7 5L18 12L7 19Z':'M8 4v16M16 4v16')
+  $('#pause').textContent=next==='pause'?'繼續':'暫停'
   if(next==='play')return
   lesson.hide()
   if(hum)hum.gain.setTargetAtTime(0,audio.currentTime,.05)
@@ -66,13 +66,13 @@ if(!document.fullscreenEnabled)$('#full').hidden=true
 $('#sound').onclick=()=>{
   muted=!muted
   if(mix)mix.gain.value=muted?0:1
-  $('#sound').classList.toggle('mute',muted)
+  $('#sound').textContent=muted?'開聲':'靜音'
   $('#sound').ariaLabel=muted?'Unmute sound':'Mute sound'
 }
 $('#view').onclick=()=>{
   world.chase=!world.chase
   $('#seat').hidden=world.chase
-  $('#view').textContent=world.chase?'PILOT':'CAM'
+  $('#view').textContent=world.chase?'座艙':'追尾'
 }
 let resume=false
 $('#help').onclick=()=>{
@@ -120,9 +120,7 @@ function controls(){
 function resize(){
   w=glass.clientWidth;h=glass.clientHeight
   if(!w||!h)return
-  const d=Math.min(devicePixelRatio,2)
-  glass.width=w*d;glass.height=h*d
-  g.setTransform(d,0,0,d,0,0)
+  g.resize(w,h)
   world.resize(w,h)
 }
 new ResizeObserver(resize).observe(glass)
@@ -137,19 +135,15 @@ function hud(){
     const s=String(n).padStart(size,'0')
     if($(sel).textContent!==s)$(sel).textContent=s
   }
-  g.clearRect(0,0,w,h)
-  const {cam}=world,mid=w/2,cy=h/2,cyan='#8bffff',amber='#ffd78e'
+
+  const {cam}=world,mid=w/2,cy=h/2,cyan='#cce7dc',amber='#ffcf79'
   const unit=Math.max(11,Math.min(w*.026,h*.017))
-  g.font='bold '+unit+'px Space';g.textAlign='center'
-  g.shadowColor='#001420';g.shadowBlur=5
-  function text(s,x,y,c=cyan){g.fillStyle=c;g.fillText(s,x,y)}
-  function line(x,y,a,b,c=cyan,d=1.5){
-    g.strokeStyle=c;g.lineWidth=d;g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke()
-  }
-  if(state==='pause'||state==='over'){g.fillStyle='#06121eb0';g.fillRect(0,0,w,h)}
-  const target=game.focus()
+  const text=(s,x,y,c=cyan)=>g.text(s,x,y,c,unit)
+  const line=(x,y,a,b,c=cyan,d=1.5,opacity=1)=>g.line(x,y,a,b,c,d,opacity)
+  if(state==='pause'||state==='over')g.rect(0,0,w,h,'#06121e',.69)
+  const target=game.route||game.focus()
   if(state==='play'){
-    if(game.streak>0)text('CHAIN '+game.streak+'   /   '+(game.streak%3===0?'REPAIRED':game.window.toFixed(1)+'s'),mid,h*.21,amber)
+    if(game.streak>0)text('連擊 '+game.streak+'   /   '+(game.streak%3===0?'修復':game.window.toFixed(1)+'s'),mid,h*.21,amber)
     if(target){
       const v=target.p.clone().project(cam)
       const x=mid+v.x*mid,y=cy-v.y*cy
@@ -163,43 +157,42 @@ function hud(){
         const d=cam.worldToLocal(target.p.clone())
         const a=Math.atan2(-d.y,d.x)
         const dx=mid+Math.cos(a)*w*.29,dy=cy+Math.sin(a)*h*.17
-        g.save();g.translate(dx,dy);g.rotate(a);line(-8,-7,3,0);line(-8,7,3,0);g.restore()
-        text('FLEET',dx,dy+23)
+        const u=Math.cos(a),v=Math.sin(a)
+        for(const k of [-7,7])line(dx-8*u-k*v,dy-8*v+k*u,dx+3*u,dy+3*v)
+        text(game.route?'光環':'艦隊',dx,dy+23)
       }
     }
-    const r=h*.021
-    g.strokeStyle='white';g.lineWidth=1.4;g.beginPath();g.arc(mid,cy,r,0,Math.PI*2);g.stroke()
-    line(mid-4,cy,mid+4,cy,'white');line(mid,cy-4,mid,cy+4,'white')
+    world.drawSight(h,game.charge,game.route)
     if(game.boost){
       for(let i=0;i<38;i++){
         const a=i*2.4,f=(i*.38+clock*1.8)%1
         const x=Math.cos(a)*w,y=Math.sin(a)*h
-        line(mid+x*(.23+.45*f),cy+y*(.23+.45*f),mid+x*(.25+.5*f),cy+y*(.25+.5*f),'#defaff77',1)
+        line(mid+x*(.23+.45*f),cy+y*(.23+.45*f),mid+x*(.25+.5*f),cy+y*(.25+.5*f),'#defaff',1,.47)
       }
     }
     const edge=Math.abs(game.pos.x)>1260||Math.abs(game.pos.z)>1500||Math.abs(game.pos.y-160)>920
-    const mode=edge?'RETURN TO ORBIT':game.delay>0?'WAVE CLEAR':game.hit>0?'IMPACT':(key('KeyT')||touch.locked&&!touch.steering)?'TRACKING':game.boost?'BOOST':key('KeyZ')?'DRIFT':''
-    if(mode)text(mode,mid,h*.42,amber)
+    const mode=edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':(key('KeyT')||touch.locked&&!touch.steering)?'追蹤':game.boost?'衝刺':key('KeyZ')?'漂移':''
+    if(mode)text(mode,mid,h*.29,amber)
   }
-  const y=h*.636
+  const y=h*.692
   for(const s of [-1,1]){
     const x=mid+s*w*.245,r=Math.max(44,w*.045),n=s<0?game.health:game.energy
-    g.fillStyle='#011321bc';g.fillRect(x-r-6,y-unit*2.8,2*r+12,unit*2.8+12)
-    text((s<0?'HULL   ':'BOOST   ')+Math.round(n)+'%',x,y,n<24?'#ff7951':cyan)
+    g.rect(x-r-8,y-unit*2.8,2*r+16,unit*2.8+16,'#0a2031',.85)
+    text((s<0?'船體　':'推力　')+Math.round(n)+'%',x,y,n<24?'#ff7951':cyan)
     line(x-r,y+8,x+r,y+8,'#071929',5)
     line(x-r,y+8,x-r+2*r*n/100,y+8,s<0?cyan:amber,3)
-    text(s<0?Math.round(game.vel.length())+' M/S':game.enemies.length+' HOSTILES',x,y-1.6*unit,'white')
+    text(s<0?Math.round(game.vel.length())+' m/s':'餘艦　'+game.enemies.length,x,y-1.6*unit,'white')
   }
   if(!world.chase){
     const ry=h*(w<=h?.918:.891)
     for(const p of game.enemies.map(e=>e.p)){
       const a=cam.worldToLocal(p.clone())
       const f=Math.max(340,Math.hypot(a.x,a.z))
-      g.fillStyle=p===target?.p?cyan:'#ff6045'
-      g.fillRect(mid+a.x/f*w*.047-2,ry+a.z/f*h*.066-2,4,4)
+      g.rect(mid+a.x/f*w*.047-2,ry+a.z/f*h*.066-2,4,4,p===target?.p?cyan:'#ff6045')
     }
   }
-  if(game.hit>0){g.fillStyle='rgba(255,55,0,'+game.hit*.36+')';g.fillRect(0,0,w,h)}
+  if(game.hit>0)g.rect(0,0,w,h,'#ff3700',game.hit*.36)
+  g.flush()
 }
 function frame(now){
   const dt=Math.min(.09,(now-prev)/1000);prev=now

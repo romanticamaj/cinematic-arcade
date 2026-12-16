@@ -66,41 +66,62 @@ function radar(){
   const map=document.createElement('canvas')
   map.id='radar'
   map.width=map.height=208
-  map.setAttribute('aria-label','青色為玩家，紅色為追兵，金色為核心，方框為出口')
+  map.setAttribute('aria-label','青色為玩家，紅色為追兵，青環為急件，金色為核心，方框為出口')
   document.body.append(map)
-  const ctx=map.getContext('2d')
-  function dot(cell,color,r){
+  const renderer=new T.WebGLRenderer({canvas:map,alpha:true,antialias:true})
+  renderer.setSize(208,208,false)
+  const chart=new T.Scene()
+  const camera=new T.OrthographicCamera(0,208,208,0,.1,20)
+  camera.position.z=10
+  const paint=color=>new T.MeshBasicMaterial({color})
+  const paths=new T.InstancedMesh(new T.PlaneGeometry(16,16),paint(0x55747c),floor.size)
+  const matrix=new T.Matrix4()
+  let tile=0
+  for(const cell of floor){
     const [x,z]=coordinates(cell)
-    ctx.fillStyle=color
-    ctx.beginPath();ctx.arc(8+16*x,8+16*z,r,0,Math.PI*2);ctx.fill()
+    paths.setMatrixAt(tile++,matrix.makeTranslation(8+x*16,200-z*16,0))
   }
+  chart.add(paths)
+  const frame=paint(0x91a3a5)
+  for(const sign of [-1,1]){
+    mesh(chart,new T.PlaneGeometry(20,4),frame,184,24+sign*8,1)
+    mesh(chart,new T.PlaneGeometry(4,12),frame,184+sign*8,24,1)
+  }
+  function placeDot(dot,cell){
+    const [x,z]=coordinates(cell)
+    dot.position.set(8+x*16,200-z*16,dot.position.z)
+    return dot
+  }
+  const circle=(radius,color,layer)=>mesh(chart,new T.CircleGeometry(radius,24),paint(color),0,0,layer)
+  const cores=parcelCells.map(cell=>placeDot(circle(6,0xffd361,3),cell))
+  const rush=circle(10,0x69ffee,2)
+  const enemies=[circle(8,0xff344d,4),circle(8,0xff344d,4)]
+  const rim=circle(11,0x06111f,5),hero=circle(8,0x5cffe4,6)
   let previous=''
+  map.addEventListener('webglcontextrestored',()=>{previous=''})
   return (player,parcels,hunters,rotation,visible,stun)=>{
     map.hidden=!visible
     if(!visible)return
     map.style.transform='rotate('+rotation+'rad)'
     const remaining=parcels.filter(p=>p.object.visible)
-    const signature=[player,remaining.length,stun,...hunters.map(h=>h.cell)].join('/')
+    const priority=remaining.find(p=>p.rush)
+    const signature=[player,stun,priority?.cell,...hunters.map(h=>h.cell),...remaining.map(p=>p.cell)].join('/')
     if(signature===previous)return
     previous=signature
-    ctx.clearRect(0,0,208,208)
-    ctx.fillStyle='#55747c'
-    for(const cell of floor){
-      const [x,z]=coordinates(cell)
-      ctx.fillRect(x*16,z*16,16,16)
-    }
-    ctx.lineWidth=4;ctx.strokeStyle=remaining.length?'#91a3a5':'#ffcb44'
-    ctx.strokeRect(176,176,16,16)
-    for(const p of remaining)dot(p.cell,'#ffd361',6)
-    for(const h of hunters)dot(h.cell,stun?'#9cafff':'#ff344d',8)
-    dot(player,'#06111f',11);dot(player,'#5cffe4',8)
+    frame.color.setHex(remaining.length?0x91a3a5:0xffcb44)
+    rush.visible=!!priority
+    if(priority)placeDot(rush,priority.cell)
+    parcels.forEach((p,i)=>{cores[i].visible=p.object.visible})
+    hunters.forEach((h,i)=>placeDot(enemies[i],h.cell).material.color.setHex(stun?0x9cafff:0xff344d))
+    placeDot(rim,player);placeDot(hero,player)
+    renderer.render(chart,camera)
   }
 }
 
 export const courier = {
   title:'Night Shift', era:'1980 · 迷宮追逐', theme:'#8effd4', art:'courier',
   description:'鈴狐 MICA 是封鎖區最後的信差。帶著七枚核心越過高牆，甩開紅眼蜂 VEX，飛向琥珀色出口。',
-  guide:'在雙環升降台按越牆可升空 2.4 秒，落地後才能拾取。方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點，縮短 1.5 秒冷卻。',
+  guide:'第二枚起可追青色急件，限時內取得多 300 分並重置脈衝。雙環升降台按越牆可升空 2.4 秒，落地後才能拾取。方向鍵或虛擬搖桿移動。Q 旋轉視角，V 切換俯瞰與斜視，空白鍵發動脈衝。朝牆推動再按 Shift 越牆。6 秒內連收核心可疊加倍率，脈衝期間撞擊追兵可將它送回起點，縮短 1.5 秒冷卻。',
   keys:'方向鍵 移動　 Q 轉視角　 V 俯瞰　 Space 脈衝　Shift 越牆',
   buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
   create({scene,camera,api}) {
@@ -198,6 +219,14 @@ export const courier = {
       glow(object,0xff9d16,1.7,0,0,0)
       return {cell,object}
     })
+    const urgent=ring(scene,cyan,.34,.035,0,0,0)
+    let rush,rushUntil
+    function dispatch(){
+      if(rush)rush.rush=false
+      // Every delivery starts a new deadline. Taking a gold core reroutes the job.
+      rush=parcels.find(p=>p.object.visible)
+      if(rush){rush.rush=true;rushUntil=elapsed+8}
+    }
     const hunters=[index(11,3),index(3,11)].map(cell=>({spawn:cell,cell,object:drone(red,0xff1836)}))
     let player, wanted, facing, angle, overview, zoom, elapsed, playerWait, hunterWait, cooldown, stunned, lives, invincible, collected, last
     const takeoff=new T.Vector3()
@@ -218,7 +247,8 @@ export const courier = {
       flight=0;heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
       player=start;wanted=null;facing=0;angle=0;overview=false;zoom=0
       elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=3;last=''
-      for(const parcel of parcels) parcel.object.visible=true
+      rush=null;rushUntil=0;urgent.visible=false
+      for(const parcel of parcels){parcel.object.visible=true;parcel.rush=false}
       for(const hunter of hunters){hunter.cell=hunter.spawn;place(hunter.object,hunter.cell)}
       place(courierBody,player)
       courierBody.visible=true
@@ -253,6 +283,7 @@ export const courier = {
       const dir=['up','right','down','left']
       flight-=dt;air-=dt;vaultDelay-=dt
       if(elapsed>deadline)chain=0
+      if(rush&&elapsed>rushUntil){rush.rush=false;rush=null}
       const input=dir.find(key=>held.has(key))||wanted
       if(input)heading=(dir.indexOf(input)-(facing+Math.round((this.yaw||0)*2/Math.PI))%4+4)%4
       if(launch){
@@ -309,9 +340,17 @@ export const courier = {
         if(flight<=0&&parcel.object.visible&&parcel.cell===player){
           parcel.object.visible=false;collected++;api.learn?.();chain=Math.min(chain+1,5);deadline=elapsed+6
           points+=100*chain;signal('核心 ×'+chain+'  +'+100*chain);api.tone(420+collected*55,.12)
+          if(parcel===rush){points+=300;cooldown=0;signal('急件 +300 · 脈衝就緒');api.tone(942,.16)}
+          dispatch()
         }
         parcel.object.rotation.y=elapsed*1.7
         parcel.object.position.y=.52+Math.sin(elapsed*4+parcel.cell)*.09
+      }
+      urgent.visible=!!rush
+      if(rush){
+        urgent.position.copy(rush.object.position)
+        urgent.quaternion.copy(camera.quaternion)
+        urgent.scale.setScalar(1+.15*Math.sin(elapsed*9))
       }
       if(player===exit&&collected===parcels.length){
         points+=Math.max(0,1200-Math.floor(elapsed*10))+lives*150
@@ -349,7 +388,7 @@ export const courier = {
       const status='核心 '+collected+'/7　命 '+lives+'　脈衝 '+(cooldown>0?Math.ceil(cooldown)+'s':'就緒')
       const hud=status+'　越牆 '+(vaultDelay>0?Math.ceil(vaultDelay)+'s':'就緒')+'　'+points+' 分'
       if(hud!==last){api.stats(hud);last=hud}
-      api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
+      api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':rush?'青環急件 '+Math.ceil(rushUntil-elapsed)+'s · +300':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
     }
     return {reset,press,update,pivot}
   }
