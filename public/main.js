@@ -1,3 +1,4 @@
+import {handlePlayFocus} from '../arcade/play-focus.js'
 import '../arcade/glass.js'
 import {journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
@@ -94,8 +95,9 @@ onkeydown=e=>{
   if(state==='play'){keys.add(k);if(k==='KeyB')flip=true}
 }
 onkeyup=e=>keys.delete(e.code)
-onblur=()=>{if(state==='play')menu('pause')}
-document.onvisibilitychange=()=>{if(document.hidden)onblur()}
+handlePlayFocus(touch.controls,()=>{
+  if(state==='play')menu('pause')
+},()=>{keys.clear();drag=null;flip=false})
 $('#game').onpointerdown=e=>{
   if(state!=='play'||e.pointerType==='touch'||drag)return
   e.target.setPointerCapture(e.pointerId)

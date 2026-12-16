@@ -1,3 +1,4 @@
+import {handlePlayFocus} from '../arcade/play-focus.js'
 import {echo as oldEcho,prism as oldPrism} from './court.js'
 import {drift as oldDrift} from './drift.js'
 import {bloom as oldBloom} from './bloom.js'
@@ -252,8 +253,9 @@ function cabinet({game,keys}) {
     }
   })
   addEventListener('keyup',event=>keyboard.delete(event.code))
-  addEventListener('blur',()=>{if(state==='play')show('pause')})
-  document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play')show('pause')})
+  handlePlayFocus(controls,()=>{
+    if(state==='play')show('pause')
+  },()=>keyboard.clear())
   function resize(){
     const w=surface.clientWidth,h=surface.clientHeight
     if(!w||!h)return
