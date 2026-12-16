@@ -3,6 +3,9 @@ import { buildSync } from 'esbuild'
 import './build.js'
 import {archive} from './arcade/archive.js'
 
+mkdirSync('docs/gouache',{recursive:true})
+for(const {id} of archive)copyFileSync('arcade/gouache/'+id+'.webp','docs/gouache/'+id+'.webp')
+copyFileSync('games/silks.glb','docs/silks.glb')
 mkdirSync('docs/worlds',{recursive:true})
 for(const id of ['drift','bloom','prism','echo','sunward','tideway'])copyFileSync('arcade/worlds/'+id+'.webp','docs/worlds/'+id+'.webp')
 mkdirSync('docs/prints',{recursive:true})

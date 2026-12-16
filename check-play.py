@@ -23,6 +23,8 @@ with sync_playwright() as p:
     key='meshes' if slug in ['night-shift','redline-orbit','cloudline'] else 'terminal'
     page.wait_for_function("document.body.dataset."+key+"==='ready'",timeout=16000)
     expect(page.locator('#stats')).not_to_be_empty()
+   if slug in ['cloudline','tideway','night-shift']:
+    page.wait_for_function("document.body.dataset.silks==='ready'",timeout=16000)
    if slug=='bloom':
     for k in ['ArrowLeft','Space','ArrowRight','Space','Space','ArrowRight','ArrowRight','Space','ArrowLeft','Space']:page.keyboard.press(k)
    if slug in ('echo','prism'):page.keyboard.press('Space')

@@ -11,6 +11,20 @@
 
 從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
 
+## 從畫框走進遊戲
+
+[![Night Shift 遊戲實景，鈴狐在雨夜的樓頂間送件](art/NightShift-play.jpg)](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift)
+
+**[夜班快遞](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=night-shift)**　轉動視角找金色核心。抬頭看紅燈籠，低頭看鈴狐的尾巴，轉彎時它會跟著擺動。
+
+[![Sunward 遊戲實景，夕陽下的海岸公路](art/Sunward-play.jpg)](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward)
+
+**[日落公路](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward)**　沿著夕陽下的海岸線過彎。畫中的遠山銜接即時繪製的高架橋、護欄、車流與海面。
+
+十款遊戲各自使用一幅[遠景插畫](arcade/gouache/)，Three.js 負責可移動的場景、角色與光影。鈴狐、水獺和滑行者的模型由 Blender 建立。手機可同時按住方向和動作鍵，短暫失焦仍能繼續玩，切到背景時自動暫停。
+
+[遠景提示詞](art/PrintSkies.json) · [Blender 原檔](art/Silks.blend) · [建模腳本](art/silks.py) · [後製著色器](games/lens.js)
+
 在 3D 機庫裡，拖曳展台上的跑車，從 1986 年出發。右轉駛上磁軌，車身會跟著彎道立起來。按下煞車滑回橋下，再換到 1979 年，試著用磁索把採礦艇甩過貨櫃。
 
 每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。

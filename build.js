@@ -5,7 +5,7 @@ const css=(read('style.css')+'\n'+readFileSync('arcade/glass.css','utf8')).repla
   const type=name.endsWith('woff2')?'font/woff2':'image/png'
   return 'url(data:'+type+';base64,'+readFileSync('public/'+name).toString('base64')+')'
 })
-buildSync({entryPoints:['public/main.js'],loader:{".png":"dataurl"},bundle:true,minify:true,outfile:'public/flight.js'})
+buildSync({entryPoints:['public/main.js'],loader:{".png":"dataurl",".webp":"dataurl"},bundle:true,minify:true,outfile:'public/flight.js'})
 const printStyle=readFileSync('arcade/print.css','utf8')+'\n#menu.print{--painting:url(data:image/webp;base64,'+readFileSync('arcade/prints/starfall.webp').toString('base64')+')}'
 writeFileSync('Starfall.html',read('index.html')
   .replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+css+printStyle+'</style>')

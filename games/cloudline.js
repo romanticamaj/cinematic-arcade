@@ -25,7 +25,7 @@ export const rhythm={
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
-  atmosphere(scene,'rhythm');cloudBank(scene)
+  atmosphere(scene,'rhythm','cloudline');cloudBank(scene)
   scene.fog=new T.FogExp2(0xf8aabb,.026)
   const pivot=new T.Vector3()
   const rim=alloy(0x9581b4),line=neon(0xffdfa5),pearl=alloy(0x514568,.67,.28),carbon=alloy(0x16152e)
@@ -71,16 +71,41 @@ export const rhythm={
     mesh(runner,new T.SphereGeometry(1,32,16),pearl,x,.27,.22).scale.set(.14,.145,.68)
     mesh(runner,new T.CylinderGeometry(.107,.152,.39,32),carbon,x,.26,.78).rotation.x=Math.PI/2
     ring(runner,line,.094,.025,x,.26,.98)
-    glow(runner,0x68eaff,1.2,side*.328,.308,1.04,.83)
+    glow(runner,0x68eaff,.89,side*.328,.22,.78,.43)
     box(runner,rim,x,.42,.48,.045,.28,.39).rotation.z=-side*.54
   }
   weld(runner)
-  fit(runner,'Lyra')
-  const [port,starboard,crown]=['LyraPort','LyraStarboard','LyraCrown'].map(name=>{
-    const joint=new T.Group()
-    runner.add(joint);fit(joint,name)
-    return joint
+  fit(runner,'LyraRun')
+  const edgeLight=new T.PointLight(0x63eaff,1.1,2.6)
+  edgeLight.position.set(-.78,.76,.44)
+  runner.add(edgeLight)
+  // Flowing cloth strips: the collar follows the shoulders. The free end
+  // trails the turn and rises on the updraft, with a separate gold hem.
+  const silk=new T.MeshStandardMaterial({vertexColors:true,emissive:0xc74100,emissiveIntensity:.055,side:T.DoubleSide,roughness:.58})
+  const ribbons=[0,1].map(j=>{
+    const geo=new T.PlaneGeometry(1,1,3,26)
+    const colors=new Float32Array(geo.attributes.position.count*3)
+    for(let k=0;k<colors.length/3;k++)new T.Color(k%4===0?0xffcd7b:0xd95804).toArray(colors,k*3)
+    geo.setAttribute('color',new T.BufferAttribute(colors,3))
+    const strip=mesh(runner,geo,silk,0,0,0)
+    strip.frustumCulled=false
+    return geo
   })
+  function wind(t,bank){
+    for(const [j,g] of ribbons.entries()){
+      for(let k=0;k<=26;k++){
+        const u=k/26,phase=u*9-t*6+j
+        const x=.05+u*(.95+.22*j+bank*.8)+Math.sin(phase)*u*.18
+        const y=1.12+(.31-.26*j)*Math.sin(u*3)+u*.19*Math.sin(phase*.81)
+        const z=-.23+(j?1.65:2.13)*u
+        for(let s=0;s<=3;s++){
+          const w=[-1,-.84,.1,1][s]*(j?.065:.095)*(1+.26*Math.sin(phase))
+          g.attributes.position.setXYZ(k*4+s,x+w*Math.cos(phase),y+w*Math.sin(phase),z-.28*w)
+        }
+      }
+      g.attributes.position.needsUpdate=true;g.computeVertexNormals()
+    }
+  }
   const graphite=alloy(0x090a13,.08,.72)
   const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.78,.27,.79),done:false}))
   for(const note of cues){
@@ -104,11 +129,11 @@ export const rhythm={
   const exhaust=[-1,1].map(side=>{
     const flame=mesh(runner,new T.ConeGeometry(.079,1,16),new T.MeshBasicMaterial({
       color:0x77faff,transparent:true,opacity:.65,blending:T.AdditiveBlending,depthWrite:false
-    }),side*.328,.308,1.2)
+    }),side*.248,.111,.59)
     flame.rotation.x=Math.PI/2
     return flame
   })
-  const aura=glow(runner,0x50eeff,3,0,.27,1.25)
+  const aura=glow(runner,0x50eeff,1.8,0,.08,.5)
   let ceiling=false,altitude=0,skyHits=0
   let time,lane,combo,best,score,hits,message,until,nextBeat,hold,perfects,shields
   function miss(text){
@@ -153,21 +178,19 @@ export const rhythm={
     const bob=Math.sin(time*3)*.08
     runner.position.x+=(lanes[lane]-runner.position.x)*Math.min(1,dt*14)
     runner.rotation.z=T.MathUtils.clamp((runner.position.x-lanes[lane])*.11,-.18,.18)
-    const lift=.09+.084*Math.cos((time-opening)*Math.PI*2/beat)+(hold ? .11 : 0)
-    port.rotation.z=-lift;starboard.rotation.z=lift
-    crown.rotation.y=time*(.7+.3*multiplier())
-    crown.position.y=.042*Math.sin(time*6)
+    wind(time,runner.rotation.z)
+    runner.rotation.y=.22*Math.sin(time*2)+.27*runner.rotation.z
     altitude+=((ceiling?2.15:0)-altitude)*Math.min(1,dt*7)
     runner.position.y=.07+bob+altitude
     runner.rotation.z+=Math.PI*altitude/2.15
     pivot.set(runner.position.x*.08,.34+altitude*.29,-3)
-    camera.position.set(runner.position.x*.32, camera.aspect<1?5.8:3.84+bob, camera.aspect<1?14.5:11.2)
+    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.98+bob, camera.aspect<1?14.5:11.2)
     camera.lookAt(pivot)
     if(!active)return
     time=clock
     for(const flame of exhaust){
       flame.scale.y=.19*multiplier()+(hold ? .49 : 0)+.06*Math.sin(time*45)
-      flame.position.z=.96+flame.scale.y/2
+      flame.position.z=(flame.position.x>0?.18:.685)+flame.scale.y/2
     }
     aura.material.opacity=.17*multiplier()+.16*Math.cos(time*Math.PI*2/beat)
     if(hold){

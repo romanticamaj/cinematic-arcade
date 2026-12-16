@@ -4,7 +4,7 @@ import * as T from 'three'
 import {solid} from './pilot.js'
 import {lens} from '../games/lens.js'
 import {model} from './scene.js'
-import skyURL from './meridian.png'
+import skyURL from '../arcade/gouache/starfall.webp'
 import rearURL from './vista.png'
 const texture=url=>{
   const t=new T.TextureLoader().load(url)
@@ -38,9 +38,10 @@ function orbit(scene){
     fragmentShader:`uniform sampler2D sky,rear;varying vec3 ray;
       void main(){
         vec3 d=normalize(ray);
-        vec2 uv=vec2(.5,.38)+d.xy*vec2(.414,.828)/max(.01,abs(d.z));
+        vec2 uv=(d.z<0.?vec2(.336,.627):vec2(.5,.46))+d.xy*vec2(.33,.65)/max(.01,abs(d.z));
         vec2 edge=smoothstep(vec2(.0),vec2(.085),min(uv,1.-uv));
-        vec3 nebula=d.z<0.?texture2D(sky,uv).rgb:texture2D(rear,uv).rgb;
+        vec3 nebula=d.z<0.?texture2D(sky,uv).rgb*vec3(.52,.48,.55):texture2D(rear,uv).rgb;
+        if(d.z<0.)nebula*=.34+.66*smoothstep(.04,.49,length(d.xy-vec2(0.,.125)));
         gl_FragColor=vec4(mix(vec3(.001,.002,.009),nebula,edge.x*edge.y),1.);
         #include <colorspace_fragment>
       }`
@@ -135,7 +136,7 @@ export class World{
       const hoop=new T.Group()
       scene.add(hoop)
       for(const r of [40,43,45]){
-        const arc=new T.Mesh(new T.TorusGeometry(r,r===43?1.3:.27,8,80),new T.MeshBasicMaterial({color:r===43?0x24384a:0x68efd7}))
+        const arc=new T.Mesh(new T.TorusGeometry(r,r===43?1.3:.27,8,80),new T.MeshBasicMaterial({color:r===43?0x24384a:0x377884}))
         hoop.add(arc)
       }
       const struts=instances(hoop,new T.BoxGeometry(),new T.MeshStandardMaterial({metalness:.38,roughness:.37}),96)
@@ -144,8 +145,8 @@ export class World{
       for(let j=0;j<48;j++){
         const a=Math.PI*j/24,x=Math.cos(a),y=Math.sin(a)
         const q=new T.Quaternion().setFromAxisAngle(axis,a)
-        put(struts,42.9*x,42.9*y,0,j%6?3.4:6.5,1.38,3.4,j%6?0x477999:0xe29f55,q)
-        put(lights,40.4*x,40.4*y,1.84,.69,j%6?1.16:3.8,.46,j%6?0x56ffe2:0xffbb63,q)
+        put(struts,42.9*x,42.9*y,0,j%6?3.4:6.5,1.38,3.4,j%6?0x385069:0xbb783e,q)
+        put(lights,40.4*x,40.4*y,1.84,.69,j%6?1.16:3.8,.46,j%6?0x369caa:0xe3a25d,q)
       }
       refresh(struts);refresh(lights)
       return hoop

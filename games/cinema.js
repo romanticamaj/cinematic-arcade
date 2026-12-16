@@ -67,7 +67,7 @@ export function wetFloor(scene,geometry,tint,y,z=0){
 export function atmosphere(scene,theme,plate){
   const night=theme==='courier', red=theme==='orbit'
   // The three horizons share one atlas. Mirror each end behind the player.
-  const atlas=typeof window==='undefined'?null:new T.TextureLoader().load(plate?'worlds/'+plate+'.webp':'horizons.png')
+  const atlas=typeof window==='undefined'?null:new T.TextureLoader().load(plate?'gouache/'+plate+'.webp':'horizons.png')
   if(atlas){
     atlas.colorSpace=T.SRGBColorSpace
     atlas.minFilter=T.LinearFilter
@@ -75,12 +75,12 @@ export function atmosphere(scene,theme,plate){
   }
   const sky=new T.Mesh(new T.SphereGeometry(88,48,24),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
-    uniforms:{atlas:{value:atlas},row:{value:night?2:red?1:0},offset:{value:plate?({bloom:.73,tideway:.99,prism:.57,echo:.51,drift:.54}[plate]):0}},
+    uniforms:{atlas:{value:atlas},skyGain:{value:plate==='drift' ? .63 : plate ? .91 : 1},row:{value:night?2:red?1:0},offset:{value:plate?({bloom:.94,tideway:.91,prism:.59,echo:.5,drift:.56,cloudline:.68,'night-shift':.93,'redline-orbit':.64}[plate]):0}},
     vertexShader:`varying vec3 ray;
       void main(){ ray=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.); }`,
     fragmentShader:`varying vec3 ray;
       uniform sampler2D atlas;
-      uniform float row,offset;
+      uniform float row,offset,skyGain;
       void main(){
         vec3 d=normalize(ray);
         float yaw=atan(d.x,-d.z)/3.14159265;
@@ -88,8 +88,8 @@ export function atmosphere(scene,theme,plate){
         float h=asin(clamp(d.y,-1.,1.));
         float v=row>1.5?.78+.76*h:row<.5?.57+.68*h:.53+.85*h;
         vec3 col=texture2D(atlas,vec2(u,(row+clamp(v,.012,.988))/3.)).rgb;
-        if(offset>0.)col=texture2D(atlas,vec2(1.-abs(mod(.5+yaw*1.3,2.)-1.),1.-abs(mod(offset+h*.76,2.)-1.))).rgb;else col*=smoothstep(-.49,.11,v)*(1.-.72*smoothstep(.9,1.63,v));
-        gl_FragColor=vec4(col*(offset>.0?.76:1.),1.);
+        if(offset>0.)col=texture2D(atlas,vec2(1.-abs(mod(.5+yaw*1.57,2.)-1.),1.-abs(mod(offset+h*.72,2.)-1.))).rgb;else col*=smoothstep(-.49,.11,v)*(1.-.72*smoothstep(.9,1.63,v));
+        gl_FragColor=vec4(col*skyGain,1.);
         #include <colorspace_fragment>
       }`
   }))
@@ -97,7 +97,7 @@ export function atmosphere(scene,theme,plate){
   sky.renderOrder=-100
   scene.add(sky)
   if(typeof window!=='undefined'){
-    new T.TextureLoader().load(plate?'worlds/'+plate+'.webp':theme+'.png',texture=>{
+    new T.TextureLoader().load(plate?'gouache/'+plate+'.webp':theme+'.png',texture=>{
       texture.colorSpace=T.SRGBColorSpace
       texture.mapping=T.EquirectangularReflectionMapping
       scene.environment=texture
@@ -155,7 +155,7 @@ export function cloudBank(scene, warm=false){
         color+=trans*fog*(vec3(.15,.13,.24)+tint*(.22+rim*3.));
         trans*=1.-fog;
       }
-      gl_FragColor=vec4(color/max(.001,1.-trans),(1.-trans)*(warm?.28:.53));
+      gl_FragColor=vec4(color/max(.001,1.-trans),(1.-trans)*(warm?.115:.32));
       #include <colorspace_fragment>
     }`
  }),0,0,0)

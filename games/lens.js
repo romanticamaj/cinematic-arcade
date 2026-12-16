@@ -39,8 +39,23 @@ export function lens(renderer){
    gl_FragColor=vec4(c,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
+   // A light keyline and a two-scale ink grain. Compute luminance in
+   // linear light so the etched edge survives both night and bright skies.
+   vec3 weights=vec3(.2126,.7152,.0722);
+   float l=dot(c,weights);
+   float sx=dot(texture2D(frame,v+vec2(pixel.x,0.)).rgb-texture2D(frame,v-vec2(pixel.x,0.)).rgb,weights);
+   float sy=dot(texture2D(frame,v+vec2(0.,pixel.y)).rgb-texture2D(frame,v-vec2(0.,pixel.y)).rgb,weights);
+   float rim=smoothstep(.14,.85,length(vec2(sx,sy))/(l+.19));
+   vec3 pigment=gl_FragColor.rgb;
+   float value=dot(pigment,weights);
+   pigment=mix(vec3(value),pigment,1.13);
+   vec3 shadow=vec3(.039,.078,.141);
+   pigment=mix(shadow,pigment,.78+.22*smoothstep(.07,.56,value));
+   pigment*=mix(vec3(.94,1.,1.04),vec3(1.055,1.,.92),smoothstep(.23,.86,value));
+   pigment=mix(pigment,shadow,.29*rim*(1.-smoothstep(.54,.97,value)));
+   float block=fract(52.982*fract(dot(floor(gl_FragCoord.xy/2.),vec2(.06711,.005837))));
    float n=fract(52.982*fract(dot(gl_FragCoord.xy, vec2(.06711,.005837))));
-   gl_FragColor.rgb=clamp((gl_FragColor.rgb-.42)*1.05+.42+(n-.5)*.011,0.,1.);
+   gl_FragColor.rgb=clamp((pigment-.42)*1.045+.42+(n-.5)*.042+(block-.5)*.026,0.,1.);
  }`)
  const quad=new T.Mesh(new T.PlaneGeometry(2,2),extract)
  quad.frustumCulled=false;scene.add(quad)

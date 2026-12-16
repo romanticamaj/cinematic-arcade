@@ -40,7 +40,7 @@ export function stage(scene,theme,w,d){
        #include <colorspace_fragment>
      }`
    })
-   mesh(scene,new T.PlaneGeometry(148,145),waves,0,park?-.09:-1.25,-12).rotation.x=-Math.PI/2
+   mesh(scene,new T.PlaneGeometry(park?38:148,park?23:145),waves,0,park?-.09:-1.25,park?0:-12).rotation.x=-Math.PI/2
  }
  if(!space&&!desert){
    const mote=new Float32Array(840)

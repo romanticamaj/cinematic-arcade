@@ -1,8 +1,21 @@
+import {fit} from './models.js'
 import {T,weld,mesh,glow,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
 
 export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避開貨車，踏上木筏，等浮台降低再跳上去。到金環送燈。空白鍵可暫停車流與水流，限時 90 秒。','方向鍵 跳躍　Space 凝時',[['up','↑'],['left','←'],['down','↓'],['right','→'],['action','凝時']],({scene,camera,api})=>{
  const field=stage(scene,'tideway',12,14),pivot=new T.Vector3()
- const pip=artifact(scene,'Pip',0,0,6,.96)
+ const pip=new T.Group()
+ pip.name='Pip'
+ pip.position.z=6
+ pip.scale.setScalar(.94)
+ scene.add(pip)
+ fit(pip,'River')
+ const handle=new T.Group()
+ handle.position.set(.392,.564,.386)
+ pip.add(handle)
+ fit(handle,'Beacon')
+ glow(handle,0xffba41,.74,0,-.27,0,.49)
+ const lampLight=new T.PointLight(0xff9d3a,.56,1.6)
+ handle.add(lampLight);lampLight.position.set(.055,-.27,.065)
  const sky=scene.children.find(o=>o.isMesh&&o.material.isShaderMaterial)
  sky.visible=true
  const pier=new T.Group();scene.add(pier)
@@ -18,6 +31,22 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    box(pier,oak,s*5.95,.48,z,.182,1.35,.182)
    box(pier,edge,s*5.95,1.16,z,.24,.14,.24)
    if(i<6)for(let k=0;k<2;k++)box(pier,oak,s*5.95,.5+k*.48,z-1,.1,.11,2)
+ }
+ const blossom=[0xbe4665,0xfa929a,0xffd7c5].map(c=>alloy(c,.04,.75))
+ const bark=alloy(0x481830,.08,.83)
+ for(const side of [-1,1])for(let i=0;i<4;i++){
+   const x=side*(7.3+.6*(i%2)),z=-8+i*3.4
+   for(let j=-1;j<=1;j++){
+     const tip=new T.Vector3(x+side*j*1.55,3.9-.65*j*j+.29*i,z+j*.81)
+     const branch=new T.CatmullRomCurve3([new T.Vector3(x,-.5,z),new T.Vector3(x+side*.43,1.3,z+.3),tip])
+     mesh(pier,new T.TubeGeometry(branch,6,.145,6),bark,0,0,0)
+     for(let k=0;k<10;k++){
+       const a=k*2.4+i
+       const bud=mesh(pier,new T.IcosahedronGeometry(.71,0),blossom[k%3],tip.x+.84*Math.cos(a),tip.y+.21*(k%3),tip.z+.83*Math.sin(a))
+       bud.scale.set(1.31,.66,1)
+       bud.rotation.y=a
+     }
+   }
  }
  weld(pier)
  const route=[-3,3,0],lights=[],lanes=[]
@@ -62,8 +91,8 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    if(['up','left','right','down'].includes(key))waiting=key
  }
  function update(dt,active,h){
-   pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-2.68))
-   camera.position.set(x*.8,4.59,Math.max(-5.8,pip.position.z-2.68)+(camera.aspect<1?6.55:5.63))
+   pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-2.99))
+   camera.position.set(x*.8,3.88,Math.max(-5.8,pip.position.z-2.99)+(camera.aspect<1?7.05:6.1))
    camera.lookAt(pivot)
    if(!active)dt=0
    field.tick(dt);time-=dt;ice-=dt;cool-=dt;penalty-=dt
@@ -105,7 +134,11 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    lift=lane?.river?lane.pieces[0].position.y:0
    const mix=Math.min(1,1-jump/.17)
    pip.position.lerpVectors(origin,new T.Vector3(x,lane?.river ? .19+lift : .08,6-n),mix)
-   pip.position.y+=Math.sin(mix*Math.PI)*.71
+   const hop=Math.sin(mix*Math.PI)
+   pip.position.y+=hop*.71
+   pip.rotation.x=-.28-hop*.12+.026*Math.sin(4*clock)
+   handle.rotation.z=.27+.22*Math.sin(4*clock)+hop*.82
+   handle.rotation.x=.23+hop*.62
    if(danger){
      life--;penalty=.49;api.tone(92,.32,'sawtooth');field.pop(x,6-n);home()
    }else if(n===12&&jump<=0&&Math.abs(x-route[delivered])<.68){

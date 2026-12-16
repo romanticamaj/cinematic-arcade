@@ -42,6 +42,12 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
      for(const side of [-1,1])box(group,side===sign?hot:mint,j*3.45,side*1.7,1.84,2.7,.087,.12)
    }
    for(let j=0;j<4;j++){
+     for(let i=0;i<32;i++){
+       const a=i*Math.PI/16
+       const x=13.66*Math.cos(a),y=13.66*Math.sin(a)
+       box(group,black,x,y,j*11,.94,1.33,.95).rotation.z=a
+       for(const s of [-1,1])box(group,i%4?gold:hot,x-.32*s*Math.sin(a),y+.32*s*Math.cos(a),j*11+.5,.86,.24,.07).rotation.z=a+.39
+     }
      ring(group,steel,14,.37,0,0,j*11)
      ring(group,j===0?hot:mint,13.55,.055,0,0,j*11)
      for(const s of [-1,1]){

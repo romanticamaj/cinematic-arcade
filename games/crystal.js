@@ -33,11 +33,21 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    }
  }
  mesh(atrium,new T.CylinderGeometry(4.5,4.95,.47,64),jade,0,-.47,0)
+ const petals=[0xee5669,0xffafb1,0xffe7b2].map(c=>alloy(c,.07,.38))
+ for(let i=0;i<9;i++){
+   const a=i*2*PI/9,x=5.92*sin(a),z=5.92*cos(a)
+   for(let j=0;j<18;j++){
+     const b=j*2.4,r=.54-.024*j
+     const petal=mesh(atrium,new T.IcosahedronGeometry(1,0),petals[Math.floor(j/6)],x+r*sin(b),-.24+j*.029,z+r*cos(b))
+     petal.scale.set(.213,.094,r+.12)
+     petal.rotation.set(-.27-.049*j,b,0,'YXZ')
+   }
+ }
  weld(atrium)
  const pivot=new T.Group();scene.add(pivot)
  const dark=alloy(0x33223d),brass=alloy(0xb67d45),white=neon(0x98fefe)
  const colors=[0xea0f50,0x12cbff,0xff9d09,0x37d952]
- const forms=[new T.OctahedronGeometry(.435),new T.BoxGeometry(.57,.57,.57),new T.IcosahedronGeometry(.39),new T.ConeGeometry(.4,.79,6)]
+ const forms=[new T.OctahedronGeometry(.435),new T.LatheGeometry([[0,-.36],[.41,-.1],[.41,.19],[.27,.34],[0,.34]].map(p=>new T.Vector2(...p)),4,PI/4),new T.DodecahedronGeometry(.41),new T.LatheGeometry([[0,-.35],[.39,-.15],[.24,.19],[0,.46]].map(p=>new T.Vector2(...p)),6)]
  const cuts=forms.map(f=>new T.EdgesGeometry(f))
  const edgeMaterial=new T.LineBasicMaterial({color:0xffeac4,transparent:true,opacity:.51})
  const surfaces=colors.map(c=>new T.MeshPhysicalMaterial({color:c,metalness:.24,roughness:.19,clearcoat:1,clearcoatRoughness:.09,flatShading:true,emissive:c,emissiveIntensity:.09}))

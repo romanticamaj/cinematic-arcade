@@ -133,7 +133,7 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
    const env=new T.TextureLoader().load('archipelago.png')
    env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping
    scene.environment=env;scene.environmentIntensity=1.32
-   const coast=new T.TextureLoader().load('worlds/sunward.webp')
+   const coast=new T.TextureLoader().load('gouache/sunward.webp')
    coast.colorSpace=T.SRGBColorSpace
    const sky=mesh(scene,new T.SphereGeometry(312,40,26),new T.ShaderMaterial({
      uniforms:{coast:{value:coast}},side:T.BackSide,depthWrite:false,
@@ -142,11 +142,11 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
      fragmentShader:`varying vec3 ray;uniform sampler2D coast;
       void main(){
        vec3 v=normalize(ray);
-       float u=.59+atan(v.x,-v.z)*.49;
-       float h=.565+.75*asin(v.y);
+       float u=.474+atan(v.x,-v.z)*.449;
+       float h=.506+.91*asin(v.y);
        vec3 c=texture2D(coast,vec2(1.-abs(mod(u,2.)-1.),clamp(h,.01,.99))).rgb;
        float mist=1.-smoothstep(-.025,.098,v.y);
-       c=mix(c,vec3(.31,.28,.4),mist);
+       c=mix(c,vec3(.119,.201,.352),mist);
        gl_FragColor=vec4(c,1.);
        #include <colorspace_fragment>
       }`
@@ -182,7 +182,7 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
      vec3 c=mix(vec3(.008,.059,.094),vec3(.047,.254,.32),.48+.67*h);
      c+=vec3(.21,.19,.25)*pow(1.-max(dot(view,n),0.),4.);
      c+=vec3(1.65,.65,.24)*(.58*pow(sun,21.)+3.*pow(sun,175.));
-     gl_FragColor=vec4(mix(c,vec3(.31,.28,.4),smoothstep(46.,275.,distance(p,cameraPosition))),1.);
+     gl_FragColor=vec4(mix(c,vec3(.119,.201,.352),smoothstep(46.,275.,distance(p,cameraPosition))),1.);
      #include <colorspace_fragment>
    }`
  }),0,-6,0)

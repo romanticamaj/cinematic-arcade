@@ -44,7 +44,11 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
  mesh(pad,new T.TorusGeometry(3.8,.19,10,44,1.16),light,0,0,0).rotation.z=-PI/2-.58
  const target=ring(scene,warm,.62,.085,0,0,0),outer=ring(scene,dark,3.8,.058,0,0,0)
  ring(scene,light,3.8,.035,0,0,-4)
- const streak=mesh(scene,new T.CylinderGeometry(.08,.2,1,8),warm,0,0,0)
+ const trail=Array.from({length:18},()=>V())
+ const streak=new T.InstancedMesh(new T.SphereGeometry(1,8,6),warm,trail.length)
+ streak.frustumCulled=false
+ scene.add(streak)
+ const sample=new T.Object3D()
  let angle,goal,depth,z,hits,life,started,forward,points,early,flash
  function reset(){angle=goal=depth=hits=points=z=flash=0;life=3;started=false;forward=true;early=false}
  reset()
@@ -85,7 +89,16 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
    ball.position.set(r*sin(b),-r*cos(b),z-.32)
    lens.rotation.z+=dt*.15
    flare.position.copy(ball.position)
-   streak.position.copy(ball.position);streak.position.z-=.55;streak.rotation.x=PI/2
+   if(!started||trail[0].distanceTo(ball.position)>4)for(const p of trail)p.copy(ball.position)
+   streak.visible=started
+   for(let i=trail.length-1;i>=0;i--){
+     trail[i].lerp(i?trail[i-1]:ball.position,1-Math.exp(-dt*44))
+     sample.position.copy(trail[i])
+     sample.scale.setScalar(.238*(1-i/trail.length))
+     sample.updateMatrix()
+     streak.setMatrixAt(i,sample.matrix)
+   }
+   streak.instanceMatrix.needsUpdate=true
    camera.position.set(0,0,Math.max(12.7,11.4/camera.aspect))
    camera.lookAt(0,0,-12)
  }
@@ -141,7 +154,13 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  for(let i=0;i<24;i++){
    const a=i*PI/12
    const x=16*sin(a),z=16*cos(a),h=-4+i%5
-   mesh(tower,new T.CylinderGeometry(.57,.87,13,8),enamel,x,h-6.5,z)
+   const length=5+i%4*1.71
+   mesh(tower,new T.CylinderGeometry(.69,.015,length,7),enamel,x,h-length/2,z)
+   ring(tower,bronze,.98,.036,x,h-.79,z).rotation.x=PI/2
+   for(let n=0;n<5;n++){
+     const c=n*tau/5+a
+     mesh(tower,new T.OctahedronGeometry(.185),n%2?ivory:bronze,x+.82*sin(c),h-1.41,z+.82*cos(c)).scale.y=3.1
+   }
    for(let k=0;k<4;k++)mesh(tower,new T.CylinderGeometry(.72,.68,.082,8),k===1?ivory:bronze,x,h-k*.19,z)
    mesh(tower,new T.OctahedronGeometry(.68),bronze,x,h+.62,z).scale.y=1.5
  }

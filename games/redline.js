@@ -12,7 +12,7 @@ export const orbit = {
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
  create({scene,camera,api}){
-   atmosphere(scene,'orbit')
+   atmosphere(scene,'orbit','redline-orbit')
    scene.fog=new T.FogExp2(0xa44936,.025)
    const hot=neon(0xff2206,5),cold=neon(0x52ffed,4),metal=alloy(0x26232d)
    wetFloor(scene,new T.CircleGeometry(5.2,100),0x311720,0)
@@ -33,6 +33,12 @@ export const orbit = {
    }
    for(let i=0;i<3;i++){
      ring(architecture,i===1?metal:hot,5.7+i*.25,i===1?.22:.035,0,4,-15)
+   }
+   const gilt=alloy(0xe29c42,.68,.22)
+   for(const r of [4.19,4.32,4.79])ring(architecture,gilt,r,.015,0,.02,0).rotation.x=Math.PI/2
+   for(let i=0;i<96;i++){
+     const a=i*Math.PI/48
+     box(architecture,i%8?gilt:hot,4.38*Math.sin(a),.022,4.38*Math.cos(a),i%8?.023:.08,.017,i%8?.14:.38).rotation.y=a+.42
    }
    weld(architecture)
    const player=android(scene,false),rival=android(scene,true)

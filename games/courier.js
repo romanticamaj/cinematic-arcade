@@ -105,26 +105,36 @@ export const courier = {
   buttons:[['up','↑','向上'],['left','←','向左'],['down','↓','向下'],['right','→','向右'],['turn','轉視角'],['map','俯瞰'],['pulse','脈衝'],['vault','越牆']],
   create({scene,camera,api}) {
     const drawMap=radar()
-    atmosphere(scene,'courier')
+    atmosphere(scene,'courier','night-shift')
     scene.fog=new T.FogExp2(0x163342,.048)
     wetFloor(scene,new T.PlaneGeometry(14,14),0x06171d,0)
     const pivot=new T.Vector3()
-    const wall=alloy(0x183038,.42,.54), slate=alloy(0x324348,.57,.39)
+    const wall=alloy(0x152755,.37,.41), slate=alloy(0x25508a,.42,.29)
     const trim=alloy(0x70898d), cyan=neon(0x5affda), amber=neon(0xffa331), red=neon(0xff1836)
     const rng=random(1991), city=new T.Group()
     scene.add(city)
     for(let i=0;i<50;i++){
-      const a=rng()*Math.PI*2,r=10+rng()*12,x=Math.sin(a)*r,z=Math.cos(a)*r
+      const a=rng()*Math.PI*2,r=10+rng()*12,x=Math.sin(a+.115)*r,z=Math.cos(a+.115)*r
       const h=1+rng()*4
+      if(i%3===0){
+        box(city,trim,x,h-1,z,.045,2,.045)
+        box(city,trim,x,h-.07,z,2.1,.046,.055)
+        for(const side of [-1,1]){
+          const u=x+.87*side
+          mesh(city,new T.SphereGeometry(.23,12,9),red,u,h-.45,z).scale.y=1.32
+          for(let k=-2;k<=2;k++)ring(city,amber,.233-.019*k*k,.009,u,h-.45+.11*k,z).rotation.x=Math.PI/2
+          box(city,amber,u,h-.94,z,.045,.41,.045)
+        }
+      }
       box(city,wall,x,h/2-12,z,1,h+20,1)
-      for(let j=0;j<9;j++)box(city,j%4?trim:cyan,x,h-2-j*.29,z,1.02,.018,1.02)
+      for(let j=0;j<9;j++)box(city,j===0?slate:j%4?trim:cyan,x,h-2-j*.29,z,1.02,.018,1.02)
     }
     for(let z=0;z<size;z++) for(let x=0;x<size;x++) {
       const a=x-offset,b=z-offset
       if(floor.has(index(x,z))){
         for(const side of [-1,1])box(city,trim,a+side*.34,.005,b,.012,.009,.21)
       }else{
-        const h=.36+rng()*.14
+        const h=.34+rng()*.13
         box(city,wall,a,h/2,b,.98,h,.98)
         for(const s of [-1,1]){
           box(city,trim,a+s*.481,h*.45,b,.023,.04,.88)
@@ -163,22 +173,23 @@ export const courier = {
         mesh(body,new T.CylinderGeometry(.067,.04,.04,16),trim,x,0,z)
       }
       weld(body)
-      fit(body,light===red?'Vex':'Mica')
+      fit(body,light===red?'Vex':'Fenn')
       if(light!==red){
-        body.userData.tails=['MicaLeft','MicaRight'].map(name=>{
+        body.userData.tails=['BrushTail'].map(name=>{
           const tail=new T.Group()
           body.add(tail);fit(tail,name)
           return tail
         })
       }
-      glow(body,color,1.1,0,.16,0)
+      if(light===red)glow(body,color,1.1,0,.16,0)
       const lamp=new T.PointLight(color,.7,1.8)
-      lamp.position.y=.23
+      lamp.position.set(.41,.21,.29)
       body.add(lamp)
       body.position.y=.62
       return body
     }
     const courierBody=drone(cyan,0x00ffce)
+    courierBody.scale.setScalar(1.15)
     const pulseRing=ring(scene,cyan,1,.018,0,.06,0)
     pulseRing.rotation.x=-Math.PI/2
     const parcels=parcelCells.map(cell=>{
@@ -315,7 +326,7 @@ export const courier = {
       }
       // The gimbal keeps Mica's face readable as the pilot pans the camera.
       const sway=Math.sin(viewAngle+heading*Math.PI/2)
-      courierBody.rotation.set(-.29-.18*zoom,viewAngle+sway*.48+.08*Math.sin(elapsed*2),-.15*sway)
+      courierBody.rotation.set(-.46-.18*zoom,viewAngle+sway*.48+.08*Math.sin(elapsed*2),-.15*sway)
       courierBody.rotation.order='YXZ'
       courierBody.userData.tails.forEach((tail,i)=>{
         tail.rotation.x=.15*Math.sin(elapsed*8+i)+Math.max(0,air)
