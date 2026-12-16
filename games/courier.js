@@ -117,15 +117,20 @@ export const courier = {
       const a=rng()*Math.PI*2,r=10+rng()*12,x=Math.sin(a)*r,z=Math.cos(a)*r
       const h=1+rng()*4
       box(city,wall,x,h/2-12,z,1,h+20,1)
-      for(let j=0;j<9;j++)box(city,j%4?trim:cyan,x,h-2-j*.29,z,1.02,.023,1.02)
+      for(let j=0;j<9;j++)box(city,j%4?trim:cyan,x,h-2-j*.29,z,1.02,.018,1.02)
     }
     for(let z=0;z<size;z++) for(let x=0;x<size;x++) {
       const a=x-offset,b=z-offset
       if(floor.has(index(x,z))){
         for(const side of [-1,1])box(city,trim,a+side*.34,.005,b,.012,.009,.21)
       }else{
-        const h=.53+rng()*.19
+        const h=.36+rng()*.14
         box(city,wall,a,h/2,b,.98,h,.98)
+        for(const s of [-1,1]){
+          box(city,trim,a+s*.481,h*.45,b,.023,.04,.88)
+          box(city,trim,a,h*.45,b+s*.481,.88,.04,.023)
+          if(rng()<.24)box(city,cyan,a,h*.72,b+s*.495,.51,.019,.013)
+        }
         box(city,slate,a,h,b,.94,.07,.94)
         box(city,wall,a,h+.042,b,.8,.028,.8)
         for(const sign of [-1,1]){
@@ -167,7 +172,7 @@ export const courier = {
         })
       }
       glow(body,color,1.1,0,.16,0)
-      const lamp=new T.PointLight(color,1.6,2.1)
+      const lamp=new T.PointLight(color,.7,1.8)
       lamp.position.y=.23
       body.add(lamp)
       body.position.y=.62
@@ -226,11 +231,11 @@ export const courier = {
       const aspect=camera.aspect
       const viewAngle=angle+(this.yaw||0)
       const diagonal=Math.abs(Math.sin(viewAngle))+Math.abs(Math.cos(viewAngle))
-      const distance=Math.max(4.6,2.9/aspect)
+      const distance=Math.max(4.25,2.72/aspect)
       const height=Math.max(15,14.5/aspect)*diagonal
       pivot.copy(courierBody.position).multiplyScalar(1-zoom)
       pivot.y=.29
-      camera.position.set(Math.sin(angle)*distance*(1-zoom*.92),distance*.64+(height-distance*.64)*zoom,Math.cos(angle)*distance*(1-zoom*.92)).add(pivot)
+      camera.position.set(Math.sin(angle)*distance*(1-zoom*.92),distance*.81+(height-distance*.81)*zoom,Math.cos(angle)*distance*(1-zoom*.92)).add(pivot)
       camera.lookAt(pivot)
       if(!active) return
       elapsed+=dt;playerWait-=dt;hunterWait-=dt;cooldown-=dt;stunned-=dt;invincible-=dt
@@ -302,7 +307,7 @@ export const courier = {
         api.finish('配送完成', points+' 分 · ' + elapsed.toFixed(1) + ' 秒',points);return
       }
       shower.position.y=-(elapsed*4%2)
-      courierBody.position.lerp(world(player).setY(.62+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
+      courierBody.position.lerp(world(player).setY(.79+.045*Math.sin(elapsed*6)),1-Math.exp(-dt*21))
       if(flight>0)courierBody.position.y=2.12+.12*Math.sin(elapsed*5)
       if(air>0){
         courierBody.position.lerpVectors(takeoff,world(player),1-air/.34)

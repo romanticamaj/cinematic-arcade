@@ -1,5 +1,5 @@
 import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,glow,weld} from './terminal.js'
-import {illuminate} from './stage.js'
+import {cloudBank} from './cinema.js'
 
 const {sin,cos,abs,max,min}=Math, V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
 const smooth=T.MathUtils.smoothstep
@@ -61,10 +61,11 @@ function road(scene){
      for(const side of [-1,1]){
        const a=surface(d,width(d,side)),b=surface(d+4,width(d+4,side)),mid=a.clone().lerp(b,.5)
        if(i<25){
-         for(const [h,y,m] of [[.55,.18,nickel],[.105,.5,side<0?amber:mint]]){
+         for(const [h,y,m] of [[.24,.08,iron],[.15,.31,nickel],[.055,.422,side<0?amber:mint],[.047,.62,nickel]]){
            const rail=box(g,m,mid.x,mid.y+y,mid.z,.18,h,a.distanceTo(b)+.09)
            rail.lookAt(b.x,b.y+y,b.z)
          }
+         box(g,iron,a.x,a.y+.29,a.z,.12,.76,.17)
          if(i%2===0){
            if(Math.abs(width(d,side))>11){
              const stripePoint=surface(d,side*(side>0?18:9.5))
@@ -96,10 +97,14 @@ function road(scene){
      }else{
        for(const side of [-1,1]){
          const q=surface(d,width(d,side))
-         box(g,nickel,q.x,q.y+3,-d,.27,7,.3)
+         box(g,nickel,q.x,q.y+3,-d,.18,7,.21)
+         box(g,iron,q.x,q.y+.5,-d,.47,1.26,.51)
+         box(g,nickel,q.x-side*.58,q.y+6.28,-d,1.33,.16,.33)
+         box(g,amber,q.x-side*.74,q.y+6.17,-d,.88,.07,.18)
+         box(g,nickel,q.x-side*.4,q.y+5.84,-d,.1,1.16,.13).rotation.z=side*.71
          box(g,side>0?mint:amber,q.x,q.y+6,-d,.34,1.1,.35)
        }
-       if(t<60||t>550){
+       if(t>510&&t<550){
          for(const side of [-1,1])box(g,iron,p.x+side*10,2,-d,1.2,29,1.8)
          box(g,nickel,p.x,10,-d,26,2,2)
          for(const side of [-1,1]){
@@ -122,27 +127,121 @@ function road(scene){
  return root
 }
 export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與右推角度，煞車會滑回內圈。貼車補電，三次分流後抵港。','← → 轉向　Space 渦輪　↓ 煞車　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
- illuminate(scene,0xffc297)
+ cloudBank(scene,true)
+ scene.add(new T.HemisphereLight(0xffe6cb,0x71506c,1.22))
  if(typeof window!=='undefined'){
    const env=new T.TextureLoader().load('archipelago.png')
    env.colorSpace=T.SRGBColorSpace;env.mapping=T.EquirectangularReflectionMapping
    scene.environment=env;scene.environmentIntensity=1.32
-   scene.background=env
-   scene.backgroundRotation.y=-Math.PI*.25
+   const coast=new T.TextureLoader().load('worlds/sunward.webp')
+   coast.colorSpace=T.SRGBColorSpace
+   const sky=mesh(scene,new T.SphereGeometry(312,40,26),new T.ShaderMaterial({
+     uniforms:{coast:{value:coast}},side:T.BackSide,depthWrite:false,
+     vertexShader:`varying vec3 ray;
+      void main(){ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}`,
+     fragmentShader:`varying vec3 ray;uniform sampler2D coast;
+      void main(){
+       vec3 v=normalize(ray);
+       float u=.59+atan(v.x,-v.z)*.49;
+       float h=.565+.75*asin(v.y);
+       vec3 c=texture2D(coast,vec2(1.-abs(mod(u,2.)-1.),clamp(h,.01,.99))).rgb;
+       float mist=1.-smoothstep(-.025,.098,v.y);
+       c=mix(c,vec3(.31,.28,.4),mist);
+       gl_FragColor=vec4(c,1.);
+       #include <colorspace_fragment>
+      }`
+   }),0,0,0)
+   sky.frustumCulled=false;sky.renderOrder=-100
  }
  const sun=new T.DirectionalLight(0xffdfb4,3.8)
  sun.castShadow=true
  Object.assign(sun.shadow.camera,{left:-22,right:22,top:22,bottom:-22,near:.1,far:100})
  sun.shadow.mapSize.set(1024,1024);sun.shadow.normalBias=.025
  scene.add(sun,sun.target)
- scene.fog=new T.FogExp2(0xe9aa86,.0049)
+ scene.fog=new T.FogExp2(0xcc8a71,.0034)
  camera.far=380
- const track=road(scene),sea=mesh(scene,new T.PlaneGeometry(650,650,90,90),alloy(0x17536a,.47,.23),0,-6,0)
+ const track=road(scene)
+ const waterTime={value:0}
+ const sea=mesh(scene,new T.PlaneGeometry(720,720),new T.ShaderMaterial({
+  uniforms:{clock:waterTime},
+  vertexShader:`varying vec3 p;void main(){
+    vec4 w=modelMatrix*vec4(position,1.);
+    p=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;
+  }`,
+  fragmentShader:`varying vec3 p;uniform float clock;
+   float waves(vec2 w){
+     return .31*sin(w.x*.82+w.y*1.12+clock)+.15*cos(w.y*2.+clock*1.31+sin(.73*w.x+clock))
+      +.07*sin(w.x*3.15+.34*w.y+clock*2.)+.021*sin(w.y*8.+w.x*3.+clock);
+   }
+   void main(){
+     vec2 w=p.xz;float h=waves(w);
+     vec3 n=normalize(vec3(h-waves(w+vec2(.16,0)),.38,h-waves(w+vec2(0,.16))));
+     vec3 view=normalize(cameraPosition-p);
+     vec3 sky=reflect(-view,n);
+     float sun=max(0.,dot(sky,normalize(vec3(.59,.26,-1.))));
+     vec3 c=mix(vec3(.008,.059,.094),vec3(.047,.254,.32),.48+.67*h);
+     c+=vec3(.21,.19,.25)*pow(1.-max(dot(view,n),0.),4.);
+     c+=vec3(1.65,.65,.24)*(.58*pow(sun,21.)+3.*pow(sun,175.));
+     gl_FragColor=vec4(mix(c,vec3(.31,.28,.4),smoothstep(46.,275.,distance(p,cameraPosition))),1.);
+     #include <colorspace_fragment>
+   }`
+ }),0,-6,0)
  sea.rotation.x=-Math.PI/2
- const pos=sea.geometry.attributes.position
- for(let i=0;i<pos.count;i++)pos.setZ(i,Math.sin(i*53)*.85)
- sea.geometry.computeVertexNormals()
+ // Separate elevated return viaduct. The changing offset reads as parallax from the road.
+ const coastworks=new T.Group()
+ scene.add(coastworks)
+ const concrete=alloy(0x766460,.28,.65),edge=alloy(0x91370e,.65,.26),guide=neon(0xfcb358,1.02)
+ const path=d=>V(52+20*sin(d*.016),6+4*cos(d*.022),-d)
+ for(let d=-100;d<2060;d+=10){
+   const a=path(d),b=path(d+10),m=a.clone().lerp(b,.5)
+   for(const [y,w,h,mat] of [[0,7,1.21,concrete],[.53,7.2,.42,edge],[.88,7.24,.096,guide]]){
+     box(coastworks,mat,m.x,m.y+y,m.z,w,h,a.distanceTo(b)+.95).lookAt(b.x,b.y+y,b.z)
+   }
+   if(d%30===0){
+     box(coastworks,concrete,a.x,a.y-10,a.z,2.39,19,2.77)
+     for(const s of [-1,1])box(coastworks,concrete,a.x,a.y-3,a.z+s*2,1.7,7.5,1.51).rotation.x=-s*.75
+   }
+ }
+ // Irregular basalt outcrops overlap the atmospheric horizon.
+ const stone=alloy(0x604953,.19,.84),basalt=alloy(0x362d38,.22,.75)
+ const chalk=alloy(0xe2b79d,.1,.47)
+ const crag=new T.IcosahedronGeometry(1,2)
+ const v=crag.getAttribute('position')
+ for(let k=0;k<v.count;k++){
+   const x=v.getX(k),y=v.getY(k),z=v.getZ(k)
+   const growth=.94+.14*sin(x*6+z*7)*cos(y*6)+.078*sin(11*y+z*4+x*9)
+   v.setXYZ(k,x*growth,y*growth,z*growth)
+ }
+ crag.computeVertexNormals()
+ for(const mat of [stone,basalt])mat.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 cliff;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ncliff=position;')
+   shader.fragmentShader='varying vec3 cliff;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+     float bed=cliff.y+.23*cliff.x+.19*sin(cliff.z*1.4+cliff.y);
+     float strata=sin(12.*bed+.34*sin(9.*cliff.z))*.1+.18*sin(3.1*bed);
+     float grit=fract(sin(dot(floor(cliff*25.),vec3(12.91,42.52,6.38)))*7851.91);
+     diffuseColor.rgb*=.71+strata+.41*grit;
+     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.016,.031,.041),.8*(1.-smoothstep(-5.5,-2.,cliff.y)));
+     roughnessFactor=.81+strata*.47;
+   `)
+ }
+ for(let j=0;j<118;j++){
+   const z=100-j*18.1
+   const x=-48-12*sin(j*.49)-8*cos(j*.92)
+   const height=8+8*sin(j*.61)+4*cos(j*1.2)
+   for(let k=0;k<4;k++){
+     const h=max(2,height*(1-k*.227))
+     const rock=mesh(coastworks,crag,(k+j)%3?stone:basalt,x+4*k,-7,z+sin(j*k)*6)
+     rock.scale.set(10-k*1.71,h,11-k*1.37)
+     rock.rotation.set(.16*cos(j*1.97),j*.78,.23*sin(j))
+   }
+   const foam=mesh(coastworks,crag,chalk,x+13,-6.21,z)
+   foam.scale.set(6.4,.36,8.51)
+ }
+ weld(coastworks)
+ coastworks.traverse(m=>{m.castShadow=false})
  const car=artifact(scene,'Vector'),thrusters=[-1,1].map(s=>glow(car,0x5bffff,2,s*.68,.32,2.3))
+ const tail=new T.PointLight(0xff3414,1.13,3.6)
+ tail.position.set(0,.55,2.5);car.add(tail)
  const spoiler=box(car,alloy(0x1f2732),0,1,1.86,2,.065,.38)
  const shadow=mesh(car,new T.CircleGeometry(1,32),new T.MeshBasicMaterial({color:0x070f19,opacity:.65,transparent:true}),0,-.06,0)
  shadow.scale.set(1.045,2.05,1);shadow.rotation.x=-Math.PI/2
@@ -207,14 +306,15 @@ export const tidal=game('sunward','左行穿橋，右推爬牆。維持速度與
      }
      pose(ghost,...old)
    }
+   waterTime.value=clock
    sea.position.z=-s.d
    for(const g of track.children)g.visible=g.userData.d>s.d-140&&g.userData.d<s.d+260
    pose(car,s.d,s.u)
    car.rotateY(-s.dx*.012)
    spoiler.rotation.x=h.has('down')?-.55:-.12
-   thrusters.forEach(o=>o.scale.setScalar(s.boost?3.9:1.3))
+   thrusters.forEach(o=>o.scale.setScalar(s.boost?2.95:.72))
    const portrait=camera.aspect<1
-   const eye=car.position.clone().addScaledVector(ahead,portrait?-10.6:-7.65).addScaledVector(normal,1.5).addScaledVector(up,1.88)
+   const eye=car.position.clone().addScaledVector(ahead,portrait?-8.74:-6.65).addScaledVector(normal,1.5).addScaledVector(up,1.58)
    if(!active&&!finished)eye.add(portrait?V(0,1,0):V(-4.4,.4,-1))
    camera.position.copy(eye)
    sun.position.copy(car.position).add(V(-19,23,-16));sun.target.position.copy(car.position)

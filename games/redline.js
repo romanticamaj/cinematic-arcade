@@ -151,8 +151,8 @@ export const orbit = {
      const span=player.position.distanceTo(rival.position)
      const distance=Math.max(3.62,(span+1.02)*1.16/camera.aspect)
      const shoulder=player.position.clone().sub(rival.position).normalize()
-     camera.position.copy(position(cam,distance*.78)).add(pivot).addScaledVector(shoulder,distance*.69)
-     camera.position.y=1.57+Math.max(0,impact)*.23
+     camera.position.copy(position(cam,distance*1.08)).add(pivot).addScaledVector(shoulder,distance*.15)
+     camera.position.y=1.78+Math.max(0,impact)*.23
      camera.lookAt(pivot)
      marker.position.copy(rival.position);marker.position.y=.035
      marker.visible=phase==='windup'||phase==='open'

@@ -1,15 +1,31 @@
-import {T,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
+import {T,weld,mesh,glow,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
 
 export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避開貨車，踏上木筏，等浮台降低再跳上去。到金環送燈。空白鍵可暫停車流與水流，限時 90 秒。','方向鍵 跳躍　Space 凝時',[['up','↑'],['left','←'],['down','↓'],['right','→'],['action','凝時']],({scene,camera,api})=>{
  const field=stage(scene,'tideway',12,14),pivot=new T.Vector3()
  const pip=artifact(scene,'Pip',0,0,6,.96)
  const sky=scene.children.find(o=>o.isMesh&&o.material.isShaderMaterial)
  sky.visible=true
+ const pier=new T.Group();scene.add(pier)
+ box(pier,alloy(0x51351e),0,.02,7.5,12,.1,2)
+ const oak=alloy(0x6d331d,.13,.48),edge=alloy(0xa47343,.61,.24)
+ for(const z of [8,7,6,1,-5,-6])for(let i=0;i<7;i++){
+   const x=(i-3)*1.7
+   for(let k=-2;k<3;k++)box(pier,(i+k)%3?oak:edge,x,.083,z+k*.193,1.68,.036,.184)
+   for(const sign of [-1,1])box(pier,edge,x+sign*.72,.103,z,.063,.019,.97)
+ }
+ for(const s of [-1,1])for(let i=0;i<7;i++){
+   const z=6-i*2
+   box(pier,oak,s*5.95,.48,z,.182,1.35,.182)
+   box(pier,edge,s*5.95,1.16,z,.24,.14,.24)
+   if(i<6)for(let k=0;k<2;k++)box(pier,oak,s*5.95,.5+k*.48,z-1,.1,.11,2)
+ }
+ weld(pier)
  const route=[-3,3,0],lights=[],lanes=[]
- const pavement=alloy(0x293348,.24),bank=alloy(0x238276,.21),wood=alloy(0xb86636,.12),lamp=neon(0xffa314)
+ const pavement=alloy(0x253040,.18,.57),bank=alloy(0x553723,.16),lamp=neon(0xffa314)
  for(let n=0;n<=12;n++){
    const road=n>=1&&n<=4,river=n>=6&&n<=10,z=6-n
-   if(!river)box(scene,road?pavement:bank,0,.015,z,12,.12,.968)
+   if(!river)box(scene,road?pavement:bank,0,.015,z,12,.12,.999)
+   if(n===1||n===4)for(let k=-3;k<=3;k++)box(scene,field.gold,k*1.69,.078,z+(n===1?.43:-.43),1.64,.012,.044)
    if(road)for(let i=-5;i<=5;i++)box(scene,field.gold,i,.083,z-.47,.51,.014,.045)
    if(!river&&!road)continue
    const speed=(n%2?1:-1)*(river?1.04+n*.07:1.78+n*.32)
@@ -17,9 +33,16 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    for(let j=0;j<3;j++){
      const obj=new T.Group();obj.name=river?"raft":"traffic";scene.add(obj);obj.position.z=z
      if(river){
-       for(const k of [-1,0,1])box(obj,wood,0,.104,k*.288,3.34,.156,.263)
-       for(const k of [-1,1])box(obj,field.accent,k*1.26,.196,0,.059,.026,.852)
-     }else artifact(obj,'Comet',0,.077,0,.72).rotation.y=-Math.sign(speed)*Math.PI/2
+       artifact(obj,'LanternRaft')
+     }else{
+       const car=artifact(obj,'Comet',0,.077,0,.72)
+       const shade=mesh(obj,new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x080817,transparent:true,opacity:.65,depthWrite:false}),.02,.099,.03)
+       shade.rotation.x=-Math.PI/2;shade.scale.set(1.015,.46,1)
+       car.rotation.y=-Math.sign(speed)*Math.PI/2
+       const variant=[0x176a77,0x9d1616,0x25458d,0xc07018][(j+n)%4]
+       obj.userData.paint=variant
+       for(const s of [-1,1])glow(obj,0xff7625,.46,-Math.sign(speed)*.84,.28,s*.23,.55)
+     }
      pieces.push(obj)
    }
    lanes.push({n,speed,pieces,river})
@@ -39,8 +62,8 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    if(['up','left','right','down'].includes(key))waiting=key
  }
  function update(dt,active,h){
-   pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-1.85))
-   camera.position.set(x*.8,5.1,Math.max(-5.8,pip.position.z-1.85)+(camera.aspect<1?7:5.3))
+   pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-2.68))
+   camera.position.set(x*.8,4.59,Math.max(-5.8,pip.position.z-2.68)+(camera.aspect<1?6.55:5.63))
    camera.lookAt(pivot)
    if(!active)dt=0
    field.tick(dt);time-=dt;ice-=dt;cool-=dt;penalty-=dt
@@ -48,6 +71,14 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    clock+=delta
    for(const lane of lanes)lane.pieces.forEach((o,i)=>{
      o.position.x=mod(lane.speed*clock+i*5+lane.n*2.1+7.5,15)-7.5
+     if(!lane.river&&o.userData.paint&&o.children[0].userData.ready){
+       o.children[0].traverse(m=>{
+         if(m.isMesh&&m.material.name==='Racing red'){
+           m.material=m.material.clone();m.material.color.setHex(o.userData.paint)
+         }
+       })
+       o.userData.paint=null
+     }
      if(lane.river)o.position.y=.39+.39*Math.sin(clock*2.4+lane.n*1.03)
    })
    lights.forEach((o,i)=>{o.visible=i===delivered;o.rotation.y=.47*Math.sin(clock*2);o.position.y=.62+.1*Math.sin(time*4)})

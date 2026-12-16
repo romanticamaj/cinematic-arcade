@@ -12,7 +12,7 @@ export function sling(body,velocity,anchor,dt){
  return force
 }
 export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方或下方。按住 A 繫住亮起的吊環，放開沿切線掠取 5 枚礦芯。B 減速。','方向鍵 飛行　Space 磁索　X 煞車',[['action','磁索'],['alt','煞車']],({scene,camera,api})=>{
- atmosphere(scene,'courier')
+ atmosphere(scene,'courier','drift')
  scene.fog=new T.FogExp2(0x13233a,.016)
  const steel=alloy(0x566575),black=alloy(0x202739),gold=alloy(0xc26e2d),hot=neon(0xff8a26),mint=neon(0x5affef)
  const ship=artifact(scene,'Winch',0,0,0,.71)
@@ -22,7 +22,7 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
  scene.add(...lights)
  const checkpoints=[]
  const cable=box(scene,hot,0,0,0,.046,.046,1)
- const jet=[-1,1].map(s=>glow(ship,0x47eaff,2.35,s*.74,0,1.28))
+ const jet=[-1,1].map(s=>glow(ship,0x47eaff,1.38,s*.74,0,1.28))
  for(let i=0;i<14;i++){
    const z=-39-44*i,sign=i%2?-1:1
    const group=new T.Group();group.position.z=z;geo.add(group)
@@ -30,6 +30,14 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
    for(let j=-3;j<=3;j++){
      box(group,black,j*3.45,0,0,3.37,3.4,3.5)
      for(let k=-1;k<=1;k++)box(group,steel,j*3.45+k*1.46,0,1.8,.11,3.32,.18)
+     for(let rib=-3;rib<=3;rib++){
+       box(group,steel,j*3.45+rib*.347,0,1.755,.118,2.88,.05)
+     }
+     for(const s of [-1,1]){
+       box(group,gold,j*3.45+s*1.41,0,1.95,.073,2.94,.083)
+       box(group,steel,j*3.45,s*1.46,1.93,3.2,.17,.12)
+       box(group,hot,j*3.45+s*1.12,1.25,1.84,.51,.116,.045)
+     }
      box(group,gold,j*3.45,0,1.91,.15,4.2,.09).rotation.z=.72
      for(const side of [-1,1])box(group,side===sign?hot:mint,j*3.45,side*1.7,1.84,2.7,.087,.12)
    }

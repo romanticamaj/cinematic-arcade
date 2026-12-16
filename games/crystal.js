@@ -13,18 +13,42 @@ export function clearCrystal(stacks){
  return remove
 }
 export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，集滿 24 顆。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
- atmosphere(scene,'courier')
+ atmosphere(scene,'courier','bloom')
+ const atrium=new T.Group()
+ const frame=alloy(0x7b4421,.69,.31),trim=alloy(0xffc36c),jade=alloy(0x063524,.31,.51)
+ scene.add(atrium)
+ for(const r of [5.3,5.38,5.75,7.4])ring(atrium,trim,r,.049,0,-.81,0).rotation.x=PI/2
+ for(let j=0;j<20;j++){
+   const a=j*PI/10
+   const x=sin(a),z=cos(a)
+   box(atrium,frame,x*5.85,-.88,z*5.85,.19,.2,3.44).rotation.y=a
+   if(z<.5){
+     if(j%2===0)artifact(scene,'Herbarium',x*7.36,-.93,z*7.36,.65+(j%3)*.19)
+     box(atrium,trim,x*8,4,z*8,.074,14,.074)
+   }
+   for(let k=0;k<4;k++){
+     const leaf=mesh(atrium,new T.SphereGeometry(1,8,5),jade,(5.2+.47*k)*x,-.75+.18*k,(5.2+.47*k)*z)
+     leaf.scale.set(.29,.084,1.48)
+     leaf.rotation.order='YXZ';leaf.rotation.y=a+k*.24;leaf.rotation.x=.18-k*.16
+   }
+ }
+ mesh(atrium,new T.CylinderGeometry(4.5,4.95,.47,64),jade,0,-.47,0)
+ weld(atrium)
  const pivot=new T.Group();scene.add(pivot)
  const dark=alloy(0x33223d),brass=alloy(0xb67d45),white=neon(0x98fefe)
- const colors=[0xff4368,0x5cf6ff,0xffcf44,0x8df26c]
- const forms=[new T.OctahedronGeometry(.49),new T.BoxGeometry(.69,.69,.69),new T.IcosahedronGeometry(.45),new T.ConeGeometry(.47,.92,6)]
- const surfaces=colors.map(c=>new T.MeshStandardMaterial({color:c,metalness:.47,roughness:.14,emissive:c,emissiveIntensity:.26}))
+ const colors=[0xea0f50,0x12cbff,0xff9d09,0x37d952]
+ const forms=[new T.OctahedronGeometry(.435),new T.BoxGeometry(.57,.57,.57),new T.IcosahedronGeometry(.39),new T.ConeGeometry(.4,.79,6)]
+ const cuts=forms.map(f=>new T.EdgesGeometry(f))
+ const edgeMaterial=new T.LineBasicMaterial({color:0xffeac4,transparent:true,opacity:.51})
+ const surfaces=colors.map(c=>new T.MeshPhysicalMaterial({color:c,metalness:.24,roughness:.19,clearcoat:1,clearcoatRoughness:.09,flatShading:true,emissive:c,emissiveIntensity:.09}))
+ const selected=surfaces.map(m=>{const v=m.clone();v.emissiveIntensity=.61;v.clearcoat=1;return v})
+ const subdued=surfaces.map(m=>{const v=m.clone();v.color.multiplyScalar(.47);v.emissiveIntensity=.026;return v})
  const pools=[new T.Group(),new T.Group()]
  const flower=artifact(scene,'Sage',0,1.1,0,.92)
  const aura=glow(scene,0xff61cb,5,0,1.7,0)
  for(const [i,group] of pools.entries()){
    pivot.add(group)
-   const r=2+i*1.48
+   const r=2.15+i*1.83
    for(const k of [-1,1])ring(group,brass,r+k*.47,.07,0,-.1,0).rotation.x=PI/2
    for(let j=0;j<8;j++){
      const a=j*PI/4
@@ -33,8 +57,11 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    }
    weld(group)
  }
- const column=mesh(scene,new T.CylinderGeometry(.57,.57,5.6,12,1,true),new T.MeshBasicMaterial({color:0x9affec,opacity:.1,transparent:true,depthWrite:false}),0,2.8,0)
- const cursor=ring(scene,white,.55,.04,0,0,0);cursor.rotation.x=PI/2
+ const column=mesh(scene,new T.CylinderGeometry(.57,.57,5.6,12,1,true),new T.MeshBasicMaterial({color:0x9affec,opacity:.033,transparent:true,depthWrite:false}),0,2.8,0)
+ const cursor=ring(scene,neon(0xffe8a1,3),.62,.056,0,0,0);cursor.rotation.x=PI/2
+ const baseGlow=mesh(scene,new T.CylinderGeometry(.59,.65,.11,36),neon(0xffae38,1.7),0,.024,0)
+ const notch=mesh(scene,new T.ConeGeometry(.16,.33,3),neon(0xffdf99),0,.15,0)
+ notch.rotation.x=-PI/2
  const halo=artifact(scene,'Dock',0,-.6,0,1.1)
  halo.rotation.x=PI/2
  const preview=[new T.Group(),new T.Group()]
@@ -43,8 +70,10 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  const pick=()=>Math.floor(Math.random()*4)
  function add(l,j,color){
    const obj=mesh(pools[l],forms[color],surfaces[color],0,5,0)
+   const wire=new T.LineSegments(cuts[color],edgeMaterial)
+   obj.add(wire)
    const a=j*PI/4
-   obj.position.set((2+l*1.48)*sin(a),.45+stacks[l][j].length*.95,(2+l*1.48)*cos(a))
+   obj.position.set((2.15+l*1.83)*sin(a),.45+stacks[l][j].length*.95,(2.15+l*1.83)*cos(a))
    stacks[l][j].push({color,obj})
  }
  function reset(){
@@ -89,21 +118,28 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    pivot.rotation.y+=(-idx*PI/4-pivot.rotation.y)*Math.min(1,dt*14)
    for(let l=0;l<2;l++){
      pools[l].visible=l===0||level===1
-     stacks[l].forEach(col=>col.forEach(({obj},k)=>{
+     pools[l].rotation.y+=( (level===1&&l===0?PI/8:0)-pools[l].rotation.y)*Math.min(1,dt*15)
+     stacks[l].forEach((col,j)=>col.forEach(({obj,color},k)=>{
+       const activeColumn=l===level&&j===slot(idx)
+       obj.material=(activeColumn?selected:l===level?surfaces:subdued)[color]
+       obj.children[0].visible=activeColumn
        obj.position.y+=(k*.95+.45-obj.position.y)*Math.min(1,dt*15)
        obj.rotation.y+=dt*.42
      }))
    }
-   const r=2+level*1.48
-   column.position.z=r
-   cursor.position.set(0,.08+stacks[level][slot(idx)].length*.95,r)
+   const r=2.15+level*1.83
+   const turn=pivot.rotation.y+idx*PI/4
+   cursor.position.set(sin(turn)*r,.154,cos(turn)*r)
+   baseGlow.position.set(cursor.position.x,.036,cursor.position.z)
+   notch.position.set(cursor.position.x,.149,cursor.position.z+.91)
+   column.position.x=cursor.position.x;column.position.z=cursor.position.z
    preview.forEach((g,i)=>{
-     g.position.set(i?1.56:0,6.35,i?1:r)
+     g.position.set(i?1.76:0,7.42,i?1:r)
      g.children.forEach((obj,k)=>obj.visible=k===(i?next:current))
      g.rotation.y+=dt
    })
    flower.rotation.y+=dt*.82;aura.material.opacity=.33+Math.max(0,flash)*.65
-   camera.position.set(0,7.5,camera.aspect<1?15:11.9);camera.lookAt(0,2.55,0)
+   camera.position.set(0,11.45,camera.aspect<1?15.9:11.4);camera.lookAt(0,1.9,0)
  }
  return {press,reset,update}
 },true)

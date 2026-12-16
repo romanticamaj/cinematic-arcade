@@ -1,4 +1,4 @@
-import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
+import {cloudBank,atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
 import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
 const beat=60/112
@@ -25,25 +25,27 @@ export const rhythm={
  keys:'D 左　F 中　J 右　 在音符抵達發光線時按下',
  buttons:[['lane0','左 · D'],['lane1','中 · F'],['lane2','右 · J']],
  create({scene,camera,api}){
-  atmosphere(scene,'rhythm')
+  atmosphere(scene,'rhythm');cloudBank(scene)
   scene.fog=new T.FogExp2(0xf8aabb,.026)
   const pivot=new T.Vector3()
-  const rim=alloy(0x9581b4),line=neon(0xffdfa5),pearl=alloy(0xfff6ed,.56,.2),carbon=alloy(0x16152e)
-  const surfaces=colors.map(color=>neon(color,1.6))
-  wetFloor(scene,new T.PlaneGeometry(7.1,58),0x241932,0,-18)
+  const rim=alloy(0x9581b4),line=neon(0xffdfa5),pearl=alloy(0x514568,.67,.28),carbon=alloy(0x16152e)
+  const surfaces=colors.map(color=>neon(color,1.16))
+  wetFloor(scene,new T.PlaneGeometry(7.1,58),0x0b0c25,0,-18)
   const city=new T.Group()
   scene.add(city)
   for(const x of [-3.5,-1.08,1.08,3.5]){
     box(city,rim,x,.025,-16,.085,.045,47)
     box(city,line,x,.052,-16,.018,.012,47)
   }
-  box(city,line,0,.03,hitZ,6.95,.055,.13)
+  box(city,carbon,0,.04,hitZ,6.95,.068,.59)
+  box(city,neon(0xffdd5a,2.8),0,.09,hitZ,6.95,.064,.127)
+  for(const x of lanes)for(const s of [-1,1])box(city,line,x+s*.87,.11,hitZ,.082,.05,.61)
   const strips=Array.from({length:28},(_,i)=>box(scene,rim,0,.012,-36+i*1.55,6.98,.022,.035))
   const portals=Array.from({length:6},(_,i)=>{
     const hoop=new T.Group()
     scene.add(hoop)
     ring(hoop,pearl,5.45,.148,0,0,0)
-    ring(hoop,surfaces[i%3],5.28,.042,0,0,0)
+    ring(hoop,rim,5.28,.034,0,0,0)
     for(let j=0;j<25;j++){
       const a=j*Math.PI/24
       box(hoop,carbon,5.45*Math.cos(a),5.45*Math.sin(a),0,.42,.09,.41).rotation.z=a
@@ -79,7 +81,20 @@ export const rhythm={
     runner.add(joint);fit(joint,name)
     return joint
   })
-  const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.69,.27,.51),done:false}))
+  const graphite=alloy(0x090a13,.08,.72)
+  const cues=chart.map(note=>({...note,object:box(scene,surfaces[note.lane],lanes[note.lane],.14,0,1.78,.27,.79),done:false}))
+  for(const note of cues){
+    const body=note.object
+    body.material=graphite
+    const radiance=surfaces[note.lane]
+    box(body,radiance,0,.51,0,.78,.06,.67)
+    box(body,radiance,0,0,.52,.81,.57,.09)
+    for(const sign of [-1,1]){
+      box(body,carbon,sign*.49,.05,0,.05,1.09,1.1)
+      box(body,carbon,sign*.09,.02,.586,.21,.2,.046).rotation.z=sign*.71
+    }
+    glow(body,colors[note.lane],1.31,0,.44,.41,.22)
+  }
   const trails=colors.map(color=>new T.MeshBasicMaterial({color,transparent:true,opacity:.68}))
   for(const note of cues){
     if(Math.round((note.time-opening)/beat)%8!==3)continue
@@ -146,7 +161,7 @@ export const rhythm={
     runner.position.y=.07+bob+altitude
     runner.rotation.z+=Math.PI*altitude/2.15
     pivot.set(runner.position.x*.08,.34+altitude*.29,-3)
-    camera.position.set(runner.position.x*.32, camera.aspect<1?5.4:3.1+bob, camera.aspect<1?14.5:11.2)
+    camera.position.set(runner.position.x*.32, camera.aspect<1?5.8:3.84+bob, camera.aspect<1?14.5:11.2)
     camera.lookAt(pivot)
     if(!active)return
     time=clock

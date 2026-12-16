@@ -4,17 +4,23 @@ const {sin,cos,abs,PI}=Math,tau=PI*2
 const V=(...p)=>new T.Vector3(...p)
 const diff=(a,b)=>Math.atan2(sin(a-b),cos(a-b))
 function hall(scene,hue){
- atmosphere(scene,hue)
+ atmosphere(scene,hue,'echo')
  scene.fog=new T.FogExp2(hue==='courier'?0x0e2344:0x63345b,.021)
  const dark=alloy(0x253549),light=neon(hue==='courier'?0x72ffee:0xffb63f)
+ const brass=alloy(0xbe8136,.78,.26)
  const shell=new T.Group()
  scene.add(shell)
  for(let i=0;i<12;i++){
    const z=5-i*4
+   for(const s of [-1,1])ring(shell,brass,6.18,.054,0,0,z+s*.31)
    ring(shell,dark,6.15,.21,0,0,z)
    ring(shell,light,5.92,.028,0,0,z)
    for(let j=0;j<24;j++){
      const a=j*tau/24
+     if(j%3===0){
+       for(const s of [-1,1])box(shell,brass,6.04*sin(a+s*.062),6.04*cos(a+s*.062),z-2,.073,.081,3.8).rotation.z=-a
+       box(shell,brass,5.89*sin(a),5.89*cos(a),z,.49,.51,.14).rotation.z=-a
+     }
      box(shell,j%3?dark:light,sin(a)*5.91,cos(a)*5.91,z,.24,.42,.2).rotation.z=-a
    }
  }
@@ -27,7 +33,10 @@ function hall(scene,hue){
 }
 export const tunnel=game('echo','左右繞環接球。把青色球拍對準金色預測環。按住 B 前壓到內環，提早截球賺雙倍。接滿 7 球。','← → 繞環　Space 發球　X 前壓',[['action','發球'],['alt','前壓']],({scene,camera,api})=>{
  const {light,dark}=hall(scene,'courier')
- const warm=neon(0xffaf26)
+ const warm=neon(0xff9921,3)
+ const lens=artifact(scene,'Aperture',0,0,-24,4.8)
+ const flare=new T.PointLight(0xff9627,26,8)
+ scene.add(flare)
  const bat=artifact(scene,'Baton'),ball=mesh(scene,new T.SphereGeometry(.36,26,16),warm,0,0,0)
  ball.name='Resonator';glow(ball,0xffbc3b,3.1,0,0,0)
  const pad=new T.Group()
@@ -74,6 +83,8 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
    const f=clamp(1+z/20,0,1),b=forward?goal:goal+z*.084
    const r=forward?3.8*f:3.8*Math.min(1,f*1.3)
    ball.position.set(r*sin(b),-r*cos(b),z-.32)
+   lens.rotation.z+=dt*.15
+   flare.position.copy(ball.position)
    streak.position.copy(ball.position);streak.position.z-=.55;streak.rotation.x=PI/2
    camera.position.set(0,0,Math.max(12.7,11.4/camera.aspect))
    camera.lookAt(0,0,-12)
@@ -81,15 +92,41 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準金�
  return {update,reset,press}
 })
 export const vault=game('prism','左右繞塔，放開會吸附到最近一面。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
- atmosphere(scene,'orbit')
+ atmosphere(scene,'orbit','prism')
  const bronze=alloy(0x9b592b),lava=neon(0xff9135),cyan=neon(0x60fff5)
  const seat=artifact(scene,'Baton')
  const tower=new T.Group();scene.add(tower)
  const panels=[]
+ const ivory=alloy(0xffdda9,.51,.27)
+ const enamel=alloy(0x281639,.58,.23)
+ const spire=mesh(tower,new T.OctahedronGeometry(1.61),ivory,0,4.1,0)
+ spire.scale.y=1.55
  for(let j=0;j<2;j++)for(let i=0;i<8;i++){
    const a=i*PI/4,y=j?1.42:-1.42
    const tile=box(scene,alloy([0xc83267,0x6728a8,0x146a88,0xd65b24][(i+j)%4],.48,.18),3.6*sin(a),y,3.6*cos(a),2.48,2.38,.32)
    tile.rotation.y=a
+   tile.material.color.multiplyScalar(.45)
+   const bezel=new T.Group()
+   tile.add(bezel)
+   bezel.scale.set(1/2.48,1/2.38,1/.32)
+   for(const side of [-1,1]){
+     box(bezel,bronze,side*1.19,0,.172,.089,2.43,.118)
+     box(bezel,ivory,0,side*1.12,.178,2.25,.048,.081)
+     for(const k of [-1,1]){
+       box(bezel,bronze,side*.991,k*.919,.188,.22,.22,.069).rotation.z=PI/4
+       box(bezel,ivory,side*.991,k*.919,.231,.086,.086,.069).rotation.z=PI/4
+     }
+   }
+   for(let k=0;k<3;k++){
+     const w=.86+k*.18
+     const mark=box(bezel,k===1?ivory:enamel,0,0,.229-k*.029,w,w,.032)
+     mark.rotation.z=PI/4
+   }
+   if((i+j)%2===0){
+     const crystal=mesh(bezel,new T.OctahedronGeometry(.395),j?cyan:lava,0,0,.36)
+     crystal.scale.y=1.39
+   }
+   weld(bezel)
    const gem=mesh(scene,new T.OctahedronGeometry(.76),j?cyan:lava,-1.84*sin(a),y,-1.84*cos(a))
    glow(gem,j?0x61efff:0xff9631,3,0,0,0)
    panels.push({tile,gem,marked:(i+j)%2===0})
@@ -103,7 +140,10 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
  }
  for(let i=0;i<24;i++){
    const a=i*PI/12
-   box(tower,bronze,18*sin(a),-9,18*cos(a),1.3,14+i%5,1.3)
+   const x=16*sin(a),z=16*cos(a),h=-4+i%5
+   mesh(tower,new T.CylinderGeometry(.57,.87,13,8),enamel,x,h-6.5,z)
+   for(let k=0;k<4;k++)mesh(tower,new T.CylinderGeometry(.72,.68,.082,8),k===1?ivory:bronze,x,h-k*.19,z)
+   mesh(tower,new T.OctahedronGeometry(.68),bronze,x,h+.62,z).scale.y=1.5
  }
  weld(tower)
  const beam=box(scene,cyan,0,0,0,.1,.1,1)
@@ -141,7 +181,7 @@ export const vault=game('prism','左右繞塔，放開會吸附到最近一面�
    seat.position.set(7*sin(angle),y-.48,7*cos(angle));seat.rotation.y=angle
    beam.visible=cool>.095
    panels.forEach(({gem})=>gem.rotation.y+=dt)
-   const d=camera.aspect<1?16:13.6
+   const d=camera.aspect<1?19.6:14.9
    camera.position.set(d*sin(angle),y+2.32,d*cos(angle))
    camera.lookAt(0,y-.11,0)
  }

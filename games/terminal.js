@@ -12,7 +12,7 @@ export function game(id,guide,keys,buttons,create,step=false){
 }
 export function stage(scene,theme,w,d){
  const park=theme==='tideway',space=theme==='drift',desert=theme==='sunward'
- atmosphere(scene,desert?'orbit':park?'rhythm':'courier')
+ atmosphere(scene,desert?'orbit':park?'rhythm':'courier',park?'tideway':null)
  if(!desert){
    const colors={echo:0x051f25,prism:0x220e2a,tideway:0x0c5062,drift:0x010416,bloom:0x17072c}
    scene.background=new T.Color(colors[theme])

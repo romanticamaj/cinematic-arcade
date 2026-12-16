@@ -5,6 +5,7 @@ import {sunward as oldSunward} from './sunward.js'
 import {handheld} from './handheld.js'
 import '../arcade/glass.js'
 import {gallery} from './gallery.js'
+import {lens} from './lens.js'
 import {T} from './stage.js'
 import {courier} from './courier.js'
 import {orbit} from './redline.js'
@@ -63,7 +64,10 @@ function cabinet({game,keys}) {
   $('task').textContent='✦ '+chapter.goal
   $('read').href='archive.html#'+id+'-history'
   $('next').href='./#'+order[(index+1)%order.length]
-  document.querySelector('header a').href='./#'+id
+  const back=document.querySelector('header a')
+  back.href='./#'+id
+  back.setAttribute('aria-label','回到畫展 · '+chapter.name)
+  back.innerHTML='<span>←</span>'+chapter.title
 
   $('title').textContent=chapter.title
   $('description').textContent=game.description
@@ -86,6 +90,7 @@ function cabinet({game,keys}) {
   renderer.toneMappingExposure=1.12
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
+  const draw=lens(renderer)
   const scene=new T.Scene(), camera=new T.PerspectiveCamera(52,1,.08,120)
   const keyboard=new Map(), pointers=new Map()
   let state='ready',audio,bus,muted=false,elapsed=0,previous=performance.now()
@@ -99,7 +104,16 @@ function cabinet({game,keys}) {
   try{record=Number(localStorage.getItem(recordKey))||0}catch{}
   const api={
     learn:()=>{if(!backup)lesson.unlock()},
-    stats:text=>changed('stats',text),
+    stats:text=>{
+      const row=$('stats')
+      if(row.dataset.value===text)return
+      row.dataset.value=text
+      row.replaceChildren(...text.split('　').filter(Boolean).map(v=>{
+        const cell=document.createElement('span')
+        cell.textContent=v
+        return cell
+      }))
+    },
     cue:text=>changed('cue',text),
     finish(title,description,score){
       if(Number.isFinite(score)){
@@ -174,7 +188,7 @@ function cabinet({game,keys}) {
     menu.dataset.phase=next
     $('notes').open=false
     menu.scrollTop=0
-    if(next==='pause')changed('description',$('stats').textContent||game.description)
+    if(next==='pause')changed('description',$('stats').dataset.value||game.description)
     keyboard.clear();pad.reset();touches.clear()
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
@@ -274,6 +288,6 @@ function cabinet({game,keys}) {
       camera.lookAt(pivot)
       camera.rotateZ(session.bank||0)
     }
-    renderer.render(scene,camera)
+    draw(scene,camera)
   })
 }

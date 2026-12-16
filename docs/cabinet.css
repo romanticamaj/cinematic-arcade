@@ -88,6 +88,37 @@ body[data-art] #menu .card{background:linear-gradient(135deg,#132235df,#050d1fc4
 #menu .card h1{font-size:clamp(32px,6vw,65px)}
 @media(max-width:650px){body[data-art] #menu{padding-inline:4vw;padding-bottom:12px}.card{padding:16px}#menu .card p{font-size:13px;margin:6px 0}}
 
+/* Restrict exhibition typography to the live game. */
+body:has(#controls:not([hidden])) header{padding-inline:3vw;background:linear-gradient(#061123e3,transparent);padding-bottom:22px;pointer-events:none}
+body header :is(a,button){pointer-events:auto}
+body[data-art] header a{display:flex;align-items:center;gap:12px;color:#fff4da;font:italic 26px/1 "Times New Roman",serif;letter-spacing:-.035em;text-shadow:0 1px 6px #000}
+body[data-art] header a span{font:600 18px Space,sans-serif;letter-spacing:0}
+body[data-art] header button{padding:7px 15px;min-height:40px;border-radius:50px;font-size:14px}
+body[data-art] #stats{z-index:4;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;row-gap:4px;background:#061524ca;color:#fff6de;box-shadow:0 2px 15px #0208172b;border:1px solid #fff6de4d;padding:10px 6px;top:max(15px,env(safe-area-inset-top));border-radius:6px;font:600 15px/1.2 Space,system-ui,sans-serif;letter-spacing:.02em}
+body[data-art] #stats:empty{display:none}
+#stats span{padding:0 13px}
+#stats span+span{border-left:1px solid #fff6de59}
+#stats span:first-child{color:var(--accent)}
+body[data-art] #cue:not(:empty){width:max-content;max-width:85vw;top:11%;left:50%;transform:translateX(-50%);font:600 clamp(14px,1.1vw,18px)/1.5 Space,system-ui;letter-spacing:.075em;padding:5px 15px;color:#fff8e6;text-shadow:0 1px 6px #000;background:#07121cc7;border-bottom:2px solid var(--accent);border-radius:4px}
+body[data-art] #keys{font:500 15px/1.5 system-ui;letter-spacing:.03em;color:#fff5e2;background:#051423b8;padding:8px 19px;border-radius:24px;bottom:2vh}
+body[data-art] #callsign{font-family:"Times New Roman",serif;font-style:italic;color:#fff6de}
+body[data-art] .lesson:not([hidden]){top:auto;bottom:12%;right:3%;font-size:14px;max-width:min(280px,32vw);line-height:1.5}
+@media(max-width:1020px),(pointer:coarse){
+ body[data-art] header a{font-size:21px;gap:7px}
+ body[data-art] #stats{font-size:13px;top:calc(60px + env(safe-area-inset-top));padding:7px 3px}
+ #stats span{padding:0 7px}
+ body[data-art] #cue:not(:empty){top:calc(104px + env(safe-area-inset-top));font-size:14px}
+ body[data-art] .lesson:not([hidden]){font-size:12px;max-width:70vw;bottom:25%}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body[data-art] #stats{top:9px;font-size:12px;max-width:48vw;padding:6px 2px}
+ body[data-art] header a{font-size:16px}
+ body[data-art] #cue:not(:empty){top:58px;font-size:12px;padding:2px 9px}
+ body[data-art] header button{padding:5px 10px}
+ body[data-art] .lesson:not([hidden]){bottom:2%;max-width:46vw;left:27%}
+}
+@media(max-width:380px){body[data-art] #stats{font-size:12px}#stats span{padding:0 5px}}
+
 /* Shared optical layers. The rim and reflections still work without backdrop blur. */
 :root{
 

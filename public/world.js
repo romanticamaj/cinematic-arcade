@@ -2,6 +2,7 @@ import {interceptor} from './jet.js'
 import * as T from 'three'
 
 import {solid} from './pilot.js'
+import {lens} from '../games/lens.js'
 import {model} from './scene.js'
 import skyURL from './meridian.png'
 import rearURL from './vista.png'
@@ -122,6 +123,7 @@ function orbit(scene){
 export class World{
   constructor(){
     this.r=new T.WebGLRenderer({canvas:document.querySelector('#game'),antialias:true,powerPreference:'high-performance'})
+    this.draw=lens(this.r)
     this.cam=new T.PerspectiveCamera(68,1,.25,14000)
     const scene=this.scene=new T.Scene()
     this.animate=orbit(scene)
@@ -136,6 +138,16 @@ export class World{
         const arc=new T.Mesh(new T.TorusGeometry(r,r===43?1.3:.27,8,80),new T.MeshBasicMaterial({color:r===43?0x24384a:0x68efd7}))
         hoop.add(arc)
       }
+      const struts=instances(hoop,new T.BoxGeometry(),new T.MeshStandardMaterial({metalness:.38,roughness:.37}),96)
+      const lights=instances(hoop,new T.BoxGeometry(),new T.MeshBasicMaterial(),96)
+      const axis=new T.Vector3(0,0,1)
+      for(let j=0;j<48;j++){
+        const a=Math.PI*j/24,x=Math.cos(a),y=Math.sin(a)
+        const q=new T.Quaternion().setFromAxisAngle(axis,a)
+        put(struts,42.9*x,42.9*y,0,j%6?3.4:6.5,1.38,3.4,j%6?0x477999:0xe29f55,q)
+        put(lights,40.4*x,40.4*y,1.84,.69,j%6?1.16:3.8,.46,j%6?0x56ffe2:0xffbb63,q)
+      }
+      refresh(struts);refresh(lights)
       return hoop
     })
     this.chase=false
@@ -153,7 +165,7 @@ export class World{
   render(game,t,dt,bank){
     const {cam,fx}=this
     this.animate(t)
-    game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p);this.gates[i].visible=!g.done})
+    game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p);this.gates[i].visible=!g.done;this.gates[i].rotation.z=t*(i%2?.17:-.16)})
     const bob=Math.sin(t*1.3)*.45
     cam.position.copy(game.pos)
     cam.quaternion.copy(game.q)
@@ -204,7 +216,7 @@ export class World{
       put(fx,p.x,p.y,p.z,2*a.life,2*a.life,2*a.life,a.life>.55?0xffed97:0xff5b14)
     }
     refresh(fx)
-    this.r.render(this.scene,cam)
+    this.draw(this.scene,cam)
   }
 }
 

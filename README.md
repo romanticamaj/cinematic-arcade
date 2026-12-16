@@ -15,6 +15,16 @@
 
 每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
 
+## 遊戲實景
+
+[![日落公路即時三維畫面](art/Sunward-play.jpg)](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=sunward)
+
+引擎在支援浮點渲染的裝置上分離高光，用多層縮圖合成柔光，最後做色調映射。行動版限制渲染像素，無法建立浮點色彩附件的裝置沿用直接渲染。雲海終章與日落公路的風場、雲密度和向光面分開計算，設計參考 [Cloud Lab](https://github.com/lovisdotio/cloud-lab)，本作的 [Three.js 雲層著色器](games/cinema.js) 為獨立實作。
+
+[Blender 原檔](art/Terminal.blend) · [車身、引擎、木筏與機械飾件](art/inlay.py) · [六幅環境貼圖](arcade/worlds/) · [Codex CLI 生圖提示詞](art/Worlds.json)
+
+用本機 8056 服務執行 `python check-play.py`，可取得含遊戲操作介面的桌機與手機截圖。測試使用 Chromium 軟體 WebGL，沒有量測實體手機幀率。
+
 ## 走進畫裡
 
 每款作品有一幅專屬內頁插畫。展開「玩法與手記」查看操作和任務，從「下一幅」接回首頁的觀展順序。遊戲開始時，畫作讓位給即時 3D 場景。另有[聲音展廳](https://romanticamaj.github.io/cinematic-arcade/archive.html#history)與[收藏手記](https://romanticamaj.github.io/cinematic-arcade/archive.html#passport)。
