@@ -40,14 +40,18 @@ function menu(next){
   keys.clear();drag=null;flip=false;state=next
   touch.show(next==='play')
   $('main').hidden=next==='play'
+  $('main').dataset.phase=next
+  $('#notes').open=false
+  $('main').scrollTop=0
+  $('#description').textContent=next==='ready'?'駕駛巡防艇穿越光環，修復船體，攔下逼近的四排艦隊。':'第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
   $('#pause').disabled=next==='ready'||next==='over'
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
   $('#pause path').setAttribute('d',next==='pause'?'M7 5L18 12L7 19Z':'M8 4v16M16 4v16')
   if(next==='play')return
   lesson.hide()
   if(hum)hum.gain.setTargetAtTime(0,audio.currentTime,.05)
-  $('h1').textContent={pause:'PAUSED',over:'HULL LOST',ready:'STARFALL'}[next]
-  $('#start').textContent='▶  '+({pause:'RESUME',over:'RELAUNCH',ready:'LAUNCH'}[next])
+  $('h1').textContent={pause:'遊戲暫停',over:'航程結束',ready:'Starfall Meridian'}[next]
+  $('#start').textContent=({pause:'繼續遊戲',over:'再玩一次',ready:'開始遊戲'}[next])
 }
 function start(){
   sound()
@@ -81,7 +85,7 @@ onkeydown=e=>{
   if(e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
   if($('dialog').open){if(k==='KeyH')$('dialog').close();return}
-  if(k==='Enter'&&document.activeElement.matches('button'))return
+  if((k==='Enter'||k==='Space')&&document.activeElement.matches('button,summary,a'))return
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault()
   if(e.repeat)return
   const action={KeyV:'view',KeyP:'pause',Escape:'pause',KeyF:'full',KeyH:'help',KeyM:'sound'}[k]

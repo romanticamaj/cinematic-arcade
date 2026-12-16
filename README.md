@@ -15,6 +15,14 @@
 
 每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
 
+## 走進畫裡
+
+每款作品有一幅專屬內頁插畫。展開「玩法與手記」查看操作和任務，從「下一幅」接回首頁的觀展順序。遊戲開始時，畫作讓位給即時 3D 場景。另有[聲音展廳](https://romanticamaj.github.io/cinematic-arcade/archive.html#history)與[收藏手記](https://romanticamaj.github.io/cinematic-arcade/archive.html#passport)。
+
+![日落公路開場](art/Interior.jpg)
+
+[十二幅作品](arcade/prints/)由 Codex CLI 內建生圖工具製作。[四組提示詞](art/Interiors.json)各按上、中、下順序產生三張畫作。執行 `python check-interiors.py` 驗證內頁及操作流程。
+
 ## 這次的五款重製
 
 波形球場要沿圓周移動、前壓截球。稜鏡金庫要繞塔切換高度。失重鑄場要在三維空間借力滑行。日落公路讓車速決定爬牆高度。礦石溫室則把方格改成內外雙環。這五站都可從遊戲選單回到初版。

@@ -365,3 +365,24 @@ body :is(button:not(:disabled):active,#era-play:active,#controls button[data-hel
  body[data-art] #menu{align-items:safe center;padding-block:56px 10px}
  body:not([data-art]) main{top:16%}
 }
+
+.terminal:before{background:linear-gradient(0deg,#102030 0%,transparent 42%),linear-gradient(90deg,#0c1a2aef,#112338a6 45%,#0a1a2c72),url(prints/collection.webp) center/cover}
+.terminal .intro h1,#history h2,dialog h2,.soundPrint div,.collectionPrint{font-family:"Times New Roman","PMingLiU",serif;font-weight:400;letter-spacing:-.045em;color:#fff5dc}
+.terminal .intro h1{font-style:italic}
+body .terminal header,body #timeline,body .terminal nav a,body .terminal button,body .terminal #watch{background:none;border:0;box-shadow:none;backdrop-filter:none}
+body .terminal #era-play{background:#fff5dc;color:#112132;border-radius:40px;box-shadow:none}
+body #timeline{border-block:1px solid #fff5dc55;border-radius:0}
+body #timeline button[role=tab]{background:none;border:none;box-shadow:none}
+body #timeline button[aria-selected=true]{color:#fff5dc;border-bottom:3px solid currentColor}
+#history{padding-top:0;background:none}
+.soundPrint{margin:0 calc(50% - 50vw) 64px;padding:4vh 7vw 8vh;display:flex;flex-direction:column;justify-content:space-between;min-height:65svh;background:linear-gradient(90deg,#071621bd,transparent 85%),url(prints/sound.webp) 66% center/cover}
+.soundPrint div,.collectionPrint{font-style:italic;font-size:clamp(64px,10vw,172px);line-height:.95;max-width:5em}
+#history .soundPrint a{color:#fff5dc;text-decoration:none;font-size:16px}
+body #history :is(.prologue,details,aside),body #history details button{background:transparent;border:0;box-shadow:none;border-radius:0;backdrop-filter:none}
+body #history details{border-top:1px solid #fff5dc55}
+body dialog:has(#stamps){width:min(700px,96vw);border:0;padding:0 6% 26px;background:#102030;color:#fff5dc;box-shadow:none;border-radius:0;overflow-x:hidden}
+.collectionPrint{max-width:none;margin:0 -28% 18px;padding:120px 28% 25px;background:linear-gradient(0deg,#102030,transparent 75%),url(prints/collection.webp) 65% center/cover;font-size:clamp(50px,7vw,95px)}
+body dialog #close{position:absolute;top:12px;right:12px;color:#102030;background:#fff5dc;border-radius:50%;width:44px;height:44px;padding:0;font-size:25px}
+body dialog #stamps a{background:none;box-shadow:none;border:0;border-top:1px solid #fff5dc55;border-radius:0;display:flex;justify-content:space-between;gap:10px;padding:14px 0}
+body #stamps a span{font-size:13px}
+@media(max-width:720px){.soundPrint{min-height:52svh}.terminal:before{background:linear-gradient(0deg,#102030 40%,transparent),url(prints/collection.webp) 70% top/auto 62% no-repeat}body dialog #stamps a{flex-wrap:wrap}}

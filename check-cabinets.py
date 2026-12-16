@@ -16,7 +16,7 @@ with sync_playwright() as playwright:
   page.on('pageerror',lambda error: errors.append(str(error)))
   page.on('console',lambda msg: errors.append(msg.text) if msg.type=='error' or 'Procedural model active' in msg.text else None)
   for era,title,slug,control,touch in cases:
-   page.goto(base)
+   page.goto(base+'archive.html' if base.endswith('/') else base)
    page.locator('#era-'+era).click()
    expect(page.get_by_role('heading',name=title)).to_be_visible()
    page.locator('#era-play').click()

@@ -1,5 +1,9 @@
 // Keep the specular reflection over the pointer without animating the WebGL scene.
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
+const notes=document.getElementById('notes')
+notes?.addEventListener('toggle',()=>{
+ if(notes.open)notes.scrollIntoView({block:'nearest'})
+})
 const surfaces='button,#era-play,#watch,#sheet,#stamps a,.card nav a,.terminal nav a'
 function reflect(event){
  if(motion.matches)return

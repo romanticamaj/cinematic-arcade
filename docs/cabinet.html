@@ -13,17 +13,21 @@
 <header><a href="./">← CINEMATIC <b>ARCADE</b></a><div><button id="mute" aria-pressed="false">靜音</button><button id="pause" disabled>暫停</button></div></header>
 <div id="stats" aria-label="遊戲狀態"></div>
 <div id="cue" aria-live="off"></div>
-<main id="menu">
- <div class="card">
+<main id="menu" class="print">
+ <div class="mast"><a id="home" href="./">←　回到畫展</a><span>Cinematic Arcade</span></div>
+ <div class="labelText">
   <p id="era"></p>
   <h1 id="title"></h1>
+  <h2 id="work"></h2>
   <p id="description"></p>
-  <p id="guide" class="guide"></p>
-  <p id="task"></p>
-  <button id="start" disabled>載入中</button>
-  <button id="showCast">角色圖鑑</button>
-  <nav><a id="read">設計與音樂史</a><a id="next">下一站 →</a></nav>
+  <div class="actions"><button id="start" disabled>載入中</button><button id="showCast">角色圖鑑 ↗</button></div>
+  <details id="notes"><summary>玩法與手記</summary>
+   <p id="guide"></p>
+   <p id="task"></p>
+   <nav><a id="read">設計與音樂史 ↗</a></nav>
+  </details>
  </div>
+ <a id="next">下一幅 →</a>
 </main>
 <section id="gallery" hidden aria-label="3D 角色圖鑑">
  <button id="closeCast">返回遊戲</button>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-Hant">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Starfall · Meridian</title><link rel="icon" href="data:,">
@@ -13,11 +13,21 @@
  <button id="pause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><path stroke-width="4" d="M8 4v16M16 4v16"/></svg></button>
  <button id="full" aria-label="Toggle fullscreen" title="Fullscreen (F)"><svg viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
 </header>
-<main>
- <h1>STARFALL</h1>
- <p>MERIDIAN &nbsp; / &nbsp; ORBITAL DEFENSE</p>
- <button id="start" disabled>LOADING</button>
- <nav class="chapter"><a href="./#starfall">← 車站</a>　<a href="./#starfall-history">1978 · 設計與音樂史</a>　✦ 擊退兩艘敵艦 · 穿環維修　<a href="./#drift">下一站 →</a></nav>
+<main id="menu" class="print">
+ <div class="mast"><a id="home" href="./#starfall">←　回到畫展</a><span>Cinematic Arcade</span></div>
+ <div class="labelText">
+  <p id="era">PLATE 03　 ───　 1978</p>
+  <h1 id="title"></h1>
+  <h2 id="work">子午線防衛　／　座艙射擊</h2>
+  <p id="description"></p>
+  <div class="actions"><button id="start" disabled>載入中</button></div>
+  <details id="notes"><summary>玩法與手記</summary>
+   <p id="guide">方向鍵瞄準，空白鍵射擊，T 鎖定，V 換視角。手機用左手搖桿瞄準，右手按住 FIRE。</p>
+   <p id="task">✦ 擊退兩艘敵艦，解鎖手記。</p>
+   <nav><a id="read" href="archive.html#starfall-history">設計與音樂史 ↗</a></nav>
+  </details>
+ </div>
+ <a id="next" href="./#night-shift">下一幅 →</a>
 </main>
 <footer>
  <aside>WASD &nbsp; THRUST &nbsp; / &nbsp; DRAG &nbsp; STEER &nbsp; / &nbsp; SHIFT &nbsp; BOOST</aside>

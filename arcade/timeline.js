@@ -124,6 +124,7 @@ function passport(){
 }
 function locate(){
  const hash=location.hash.slice(1)
+ if(hash!=='passport'&&document.querySelector('dialog').open)document.querySelector('dialog').close()
  const i=archive.findIndex(e=>hash===e.id||hash===e.id+'-history')
  if(i>=0)select(i,false)
  if(hash==='passport'&&!document.querySelector('dialog').open)$('passport').click()
@@ -135,7 +136,7 @@ function locate(){
 }
 $('passport').onclick=()=>{passport();document.querySelector('dialog').showModal()}
 $('close').onclick=()=>document.querySelector('dialog').close()
-document.querySelector('dialog').onclose=stop
+document.querySelector('dialog').onclose=()=>{stop();if(location.hash==='#passport')history.replaceState(null,'',location.pathname)}
 $('encore').onclick=e=>play(e.currentTarget,archive.map(x=>x.id))
 $('listen').onclick=e=>play(e.currentTarget,[archive[active].id])
 $('previous').onclick=()=>select(active-1)

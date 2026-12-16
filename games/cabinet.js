@@ -52,13 +52,20 @@ function cabinet({game,keys}) {
   const id=new URLSearchParams(location.search).get('game')
   const chapter=archive.find(e=>e.id===id)
   const lesson=journey(id),music=score(game.art)
-  $('era').textContent=chapter.year+' · '+chapter.reference+'　/　'+chapter.genre
+  const order=['sunward','drift','starfall','night-shift','tideway','echo','prism','bloom','redline-orbit','cloudline']
+  const index=order.indexOf(id)
+  const print=$('menu')
+  print.style.setProperty('--painting','url(prints/'+id+'.webp)')
+  print.dataset.id=id
+  $('home').href='./#'+id
+  $('era').textContent='PLATE '+String(index+1).padStart(2,'0')+'　 ───　 '+chapter.year
+  $('work').textContent=chapter.name+'　／　'+chapter.genre
   $('task').textContent='✦ '+chapter.goal
-  $('read').href='./#'+id+'-history'
-  $('next').href='./#'+archive[(archive.indexOf(chapter)+1)%archive.length].id
+  $('read').href='archive.html#'+id+'-history'
+  $('next').href='./#'+order[(index+1)%order.length]
   document.querySelector('header a').href='./#'+id
 
-  $('title').textContent=game.title
+  $('title').textContent=chapter.title
   $('description').textContent=game.description
   if(original){
     const link=document.createElement('a')
@@ -164,6 +171,10 @@ function cabinet({game,keys}) {
 
   function show(next){
     state=next
+    menu.dataset.phase=next
+    $('notes').open=false
+    menu.scrollTop=0
+    if(next==='pause')changed('description',$('stats').textContent||game.description)
     keyboard.clear();pad.reset();touches.clear()
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
@@ -246,15 +257,6 @@ function cabinet({game,keys}) {
     const realDelta=Math.max(0,(now-previous)/1000)
     previous=now
     if(cast.visible){cast.render(now/1000);return}
-    if(state==='ready'){
-      if(!backup)session.update(Math.min(.05,realDelta),false,new Set(),0)
-      else{
-        camera.position.set(0,23,9)
-        camera.lookAt(0,0,0)
-      }
-      renderer.render(scene,camera)
-      return
-    }
     if(state!=='play')return
     elapsed+=realDelta
     pad.tick(Math.min(.08,realDelta))

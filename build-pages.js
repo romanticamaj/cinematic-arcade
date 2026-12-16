@@ -3,6 +3,8 @@ import { buildSync } from 'esbuild'
 import './build.js'
 import {archive} from './arcade/archive.js'
 
+mkdirSync('docs/prints',{recursive:true})
+for(const id of [...archive.map(e=>e.id),'sound','collection'])copyFileSync('arcade/prints/'+id+'.webp','docs/prints/'+id+'.webp')
 mkdirSync('docs/exhibition', { recursive: true })
 copyFileSync('arcade/index.html','docs/archive.html')
 copyFileSync('arcade/gallery.html','docs/index.html')
@@ -15,7 +17,7 @@ for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENS
 for (const name of ['archipelago.png','arcade.glb', 'mica.png', 'tide.png', 'lyra.png', 'cabinet.html',  'horizons.png', 'courier.png', 'orbit.png', 'rhythm.png']) copyFileSync('games/' + name, 'docs/' + name)
 const glass=readFileSync('arcade/glass.css','utf8')
 for(const [folder,name] of [['arcade','arcade.css'],['games','cabinet.css']]){
-  writeFileSync('docs/'+name,readFileSync(folder+'/'+name,'utf8')+'\n'+glass)
+  writeFileSync('docs/'+name,readFileSync(folder+'/'+name,'utf8')+'\n'+glass+'\n'+readFileSync(folder==='games'?'arcade/print.css':'arcade/museum.css','utf8'))
 }
 copyFileSync('Starfall.html', 'docs/starfall.html')
 writeFileSync('docs/.nojekyll', '')
