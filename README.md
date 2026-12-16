@@ -3,13 +3,15 @@
 [![Play Cinematic Arcade](https://img.shields.io/badge/Play-Cinematic_Arcade-8efff2?style=for-the-badge)](https://romanticamaj.github.io/cinematic-arcade/)
 [![GitHub stars](https://img.shields.io/github/stars/romanticamaj/cinematic-arcade?style=for-the-badge)](https://github.com/romanticamaj/cinematic-arcade/stargazers)
 
-**軌道月台**　1972 – 2002　/　Ten original browser games, one playable history of arcade sound.
+**可以玩的街機畫展**　1972 – 2002　／　Ten illustrated worlds, ten playable games.
 
-![軌道月台首頁，可拖曳的磁輪跑車與時間軸](art/Station.jpg)
+[![日落公路畫展封面](art/Exhibition.jpg)](https://romanticamaj.github.io/cinematic-arcade/)
 
-**[進入 3D 機庫](https://romanticamaj.github.io/cinematic-arcade/)　·　[看 1 分 50 秒街機史](https://romanticamaj.github.io/cinematic-arcade/#film)　·　[閱讀設計筆記](https://romanticamaj.github.io/cinematic-arcade/#history)**
+**[逛畫展](https://romanticamaj.github.io/cinematic-arcade/)　·　[3D 機庫](https://romanticamaj.github.io/cinematic-arcade/archive.html)　·　[街機史與試聽](https://romanticamaj.github.io/cinematic-arcade/archive.html#history)**
 
-拖曳展台上的跑車，從 1986 年出發。右轉駛上磁軌，車身會跟著彎道立起來。按下煞車滑回橋下，再換到 1979 年，試著用磁索把採礦艇甩過貨櫃。
+從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
+
+在 3D 機庫裡，拖曳展台上的跑車，從 1986 年出發。右轉駛上磁軌，車身會跟著彎道立起來。按下煞車滑回橋下，再換到 1979 年，試著用磁索把採礦艇甩過貨櫃。
 
 每站完成一個小任務，便能在聲音護照解開一則設計手記。集滿十枚印記，點首頁右上角聽終章串燒。進度留在目前瀏覽器。
 
@@ -112,11 +114,11 @@ npm run build:pages
 python -m http.server 8000 --bind 127.0.0.1 --directory docs
 ```
 
-開啟 [本機入口](http://127.0.0.1:8000/)。入口原始碼在 [arcade/](arcade/)，Starfall 原始碼在 [public/](public/)，其他九款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
+開啟 [本機入口](http://127.0.0.1:8000/)。畫展首頁在 [gallery.html](arcade/gallery.html)、[gallery.js](arcade/gallery.js) 與 [gallery.css](arcade/gallery.css)，機庫入口在 [arcade/index.html](arcade/index.html)，Starfall 原始碼在 [public/](public/)，其他九款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
 
 ### 測試與影片製作
 
-安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。執行 `python check-hangar.py` 檢查十個展台、五款初版與磁軌進出。Node 測試另涵蓋重製版的通關路徑。
+安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。先用 `python check-exhibition.py` 檢查畫展版面和遊戲連結。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。執行 `python check-hangar.py` 檢查十個展台、五款初版與磁軌進出。Node 測試另涵蓋重製版的通關路徑。
 
 `python capture.py` 會更新機台螢幕截圖，之後重新執行網頁建置。重製短片需要 FFmpeg、繁中文字型和正在執行的本機網站。執行 `python film/render.py` 將畫面與離線合成的音軌輸出至 docs/history.mp4。一般網頁建置直接保留已提交的影片。
 

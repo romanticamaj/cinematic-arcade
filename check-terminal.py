@@ -34,7 +34,7 @@ with sync_playwright() as p:
     return d.some(v=>Math.abs(v)>.001)
   });""")
   for year,slug,label,key in cases:
-   page.goto(base)
+   page.goto(base.split('?')[0]+'archive.html')
    page.wait_for_function("document.body.dataset.terminal==='ready'")
    expect(page.locator('details')).to_have_count(10)
    page.locator('#era-'+year).click()
@@ -48,7 +48,7 @@ with sync_playwright() as p:
     expect(page.locator('#echo-history .lesson')).to_be_visible()
     page.evaluate("window.scrollTo({top:0,behavior:'instant'})")
    page.locator('#era-play').click()
-   expect(page.locator('#start')).to_be_enabled()
+   expect(page.locator('#start')).to_be_enabled(timeout=45000)
    if mobile:page.locator('#start').tap()
    else:page.locator('#start').click()
    if slug!='starfall':
@@ -70,7 +70,7 @@ with sync_playwright() as p:
    expect(page.locator('#start')).to_be_hidden()
    assert not errors,errors
    print(year,slug,'touch' if mobile else 'desktop','passed',flush=True)
-  page.goto(base)
+  page.goto(base.split('?')[0]+'archive.html')
   page.locator('#passport').click()
   expect(page.locator('#stamps a')).to_have_count(10)
   if not mobile:

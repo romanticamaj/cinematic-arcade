@@ -1,0 +1,77 @@
+@font-face{font-family:Space;src:url(space-grotesk.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+:root{--paper:#fff6df;--ink:#121f2a;--edge:5vw;scroll-snap-type:y proximity;scroll-behavior:smooth;background:var(--ink);color:var(--paper);font:16px Space,"PingFang TC","Microsoft JhengHei",sans-serif}
+body,h1,h2,p{margin:0}
+button,a{font:inherit;color:inherit;background:none;border:0;text-decoration:none;cursor:pointer;padding:0;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:3px solid currentColor;outline-offset:5px}
+header,.row,.folio,.folio>*,.label,.name,.play,.brand,#open,footer,nav a{display:flex;align-items:center}
+header,.folio,.row,footer{justify-content:space-between}
+header{position:fixed;inset:0 0 auto;z-index:2;padding:max(18px,env(safe-area-inset-top)) var(--edge) 6vh;background:linear-gradient(#071422ba,transparent);pointer-events:none;text-shadow:0 1px 9px #13151c85}
+header>*{pointer-events:auto;min-height:48px}
+.brand{font-size:clamp(19px,1.8vw,31px);font-weight:700;letter-spacing:-.055em;gap:.55em}
+.brand i{width:1.14em;height:.95em;transform:skewX(-19deg);background:linear-gradient(90deg,currentColor 23%,transparent 23% 38%,currentColor 38% 61%,transparent 61% 76%,currentColor 76%)}
+#open{gap:16px;font-weight:600;font-size:15px;letter-spacing:.1em}
+#open span{width:29px;height:9px;border-block:2px solid}
+section{isolation:isolate;position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;padding:106px 7vw 94px;scroll-snap-align:start;background:var(--ink);overflow:hidden}
+.art,section:before{position:absolute;inset:0;width:100%;height:100%;z-index:-2;object-fit:cover;object-position:var(--focus,67%) center}
+section:before{content:"";z-index:-1;background:linear-gradient(90deg,#07111ec2, #0d1b2a8c 27%,transparent 62%),linear-gradient(0deg,#081222a6,transparent 22%)}
+#sunward:before{background:linear-gradient(90deg,#08162966,#08162970 31%,transparent 58%),linear-gradient(0deg,#08122299,transparent 20%)}
+#sunward{--focus:72%}#tideway{--focus:70%}#night-shift{--focus:63%}#bloom{--focus:73%}#cloudline{--focus:64%}
+.caption{max-width:48vw;text-shadow:0 2px 18px #080d1666}
+.label,.folio>div{font-size:13px;font-weight:600;letter-spacing:.16em;gap:16px}
+.label i{width:61px;height:1px;background:currentColor}
+h1,section h2{font:italic 400 clamp(68px,8.1vw,162px)/.95 "Times New Roman",serif;letter-spacing:-.064em;margin:.19em 0 .26em -.035em;text-wrap:balance}
+h1{font-size:clamp(90px,10.4vw,210px)}
+.name{gap:20px}
+.name b{font-family:"Songti TC","Noto Serif TC","PMingLiU",serif;font-size:clamp(24px,2vw,38px);letter-spacing:.14em}
+.name span{font-size:14px;font-weight:600;border-left:1px solid #fff6dfa3;padding-left:20px;letter-spacing:.08em}
+.caption p{font-size:clamp(16px,1.2vw,20px);line-height:1.85;letter-spacing:.04em;max-width:min(20em,31vw);margin:20px 0 30px;text-wrap:pretty}
+.play{background:var(--paper);color:var(--ink);width:max-content;padding:0 34px;min-height:56px;border-radius:40px;gap:13px;letter-spacing:.12em;font-weight:700;text-shadow:none;transition:transform .2s,background .2s}
+.play:hover{transform:translateY(-3px);background:white}
+.folio{position:absolute;bottom:max(22px,env(safe-area-inset-bottom));left:var(--edge);right:var(--edge);text-shadow:0 1px 6px #111}
+.folio a{min-height:44px;font-size:14px;letter-spacing:.16em;gap:14px}
+.folio span{font-size:24px}
+.folio i{width:11vw;height:2px;background:linear-gradient(to right,currentColor var(--progress),#fff6df55 var(--progress))}
+body:has(dialog[open]){overflow:hidden}
+dialog{position:fixed;margin:0 0 0 auto;width:min(100%,560px);max-width:none;height:100dvh;max-height:none;padding:28px clamp(20px,4vw,46px);color:var(--ink);background:var(--paper);border:none;overscroll-behavior:contain}
+dialog::backdrop{background:#06132699;backdrop-filter:blur(7px)}
+.row{padding-bottom:20px;border-bottom:2px solid}
+#close{width:44px;height:44px;font-size:24px}
+nav a{gap:14px;min-height:clamp(48px,7vh,76px);border-bottom:1px solid #17283940}
+nav a:hover,footer a:hover{color:#ab3a1e}
+nav b{font-size:17px}
+nav em{font:italic 18px Georgia,serif}
+nav small:last-child{margin-left:auto}
+.done small:first-child{color:#a52b13;text-decoration:underline}
+footer{padding:25px 0;font-size:14px;font-weight:600}
+@media(max-aspect-ratio:1/1){
+ section{padding:34svh 7vw max(84px,10svh);align-items:flex-end}
+ #starfall{--focus:80%}#redline-orbit{--focus:80%}#tideway{--focus:86%}#night-shift{--focus:70%}#drift{--focus:64%}
+ .art{height:72%;object-position:var(--focus,67%) center}
+ section:before,#sunward:before{background:linear-gradient(transparent 30%,#111e2d59 41%,#101f30ed 67%,var(--ink) 72%)}
+ .caption{max-width:100%}
+ h1,section h2{font-size:min(13vw,10svh);line-height:.92;margin:.25em 0 .32em}
+ h1{font-size:min(19vw,13svh)}
+ .name{gap:12px}.name span{padding-left:12px;font-size:13px;letter-spacing:0}
+ .name b{font-size:clamp(19px,5vw,28px);letter-spacing:.07em}
+ .caption p{margin:14px 0 21px;line-height:1.65;max-width:25em}
+ .play{min-height:52px}
+ .folio{bottom:max(12px,env(safe-area-inset-bottom))}
+ .folio i{width:20vw}
+ .label,.folio>div{font-size:12px;gap:10px}
+ #open{font-size:14px;gap:10px}#open span{width:21px}
+ header{padding-top:max(10px,env(safe-area-inset-top))}
+}
+@media(max-width:490px){nav em{font-size:15px}nav a{gap:8px}.brand{font-size:18px}}
+@media(max-width:389px){nav em{display:none}.caption p{font-size:15px}.name{gap:8px}.name span{padding-left:8px}.brand{font-size:16px}}
+@media(max-height:600px) and (orientation:landscape){
+ header{padding-top:2px}.brand{font-size:17px}
+ section{padding:55px 6vw 52px}
+ h1,section h2{font-size:min(8vw,14vh);margin:.14em 0 .2em}
+ .caption{max-width:56vw}
+ .caption p{font-size:14px;max-width:36vw;margin:7px 0 12px;line-height:1.55}
+ .name b{font-size:19px}.name span,.label,.folio>div{font-size:12px}
+ .play{min-height:44px;font-size:14px;padding:0 24px}
+ .folio{bottom:3px}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto;scroll-snap-type:none}.play{transition:none}}

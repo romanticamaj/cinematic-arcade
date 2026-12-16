@@ -126,6 +126,7 @@ function locate(){
  const hash=location.hash.slice(1)
  const i=archive.findIndex(e=>hash===e.id||hash===e.id+'-history')
  if(i>=0)select(i,false)
+ if(hash==='passport'&&!document.querySelector('dialog').open)$('passport').click()
  if(hash==='history'||hash==='timeline')$(hash).scrollIntoView()
  if(hash.endsWith('-history')&&i>=0){
    $(hash).open=true

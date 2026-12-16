@@ -3,8 +3,12 @@ import { buildSync } from 'esbuild'
 import './build.js'
 import {archive} from './arcade/archive.js'
 
-mkdirSync('docs', { recursive: true })
-for (const name of ['index.html', 'terminal.glb','terminal.png','history.jpg',...archive.map(e=>e.id+'.jpg')]) copyFileSync('arcade/' + name, 'docs/' + name)
+mkdirSync('docs/exhibition', { recursive: true })
+copyFileSync('arcade/index.html','docs/archive.html')
+copyFileSync('arcade/gallery.html','docs/index.html')
+copyFileSync('arcade/gallery.css','docs/gallery.css')
+for(const {id} of archive)copyFileSync('arcade/exhibition/'+id+'.webp','docs/exhibition/'+id+'.webp')
+for (const name of ['terminal.glb','terminal.png','history.jpg',...archive.map(e=>e.id+'.jpg')]) copyFileSync('arcade/' + name, 'docs/' + name)
 for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENSE.txt', 'three-LICENSE.txt']) {
   copyFileSync('public/' + name, 'docs/' + name)
 }
@@ -16,7 +20,7 @@ for(const [folder,name] of [['arcade','arcade.css'],['games','cabinet.css']]){
 copyFileSync('Starfall.html', 'docs/starfall.html')
 writeFileSync('docs/.nojekyll', '')
 buildSync({
-  entryPoints: {arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
+  entryPoints: {gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
   bundle:true,
   minify:true,
   outdir:'docs'

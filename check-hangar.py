@@ -8,11 +8,11 @@ with sync_playwright() as p:
  errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)[:180]))
  page.on('console',lambda m:errors.append(m.text[:200]) if m.type=='error' else None)
- page.goto(base)
+ page.goto(base.split('?')[0]+'archive.html')
  page.wait_for_function("document.body.dataset.terminal==='ready'")
  page.wait_for_timeout(1300)
  assert page.locator('#yearmark').inner_text()=='1986'
- if '127.0.0.1' in base:page.screenshot(path='art/Station.jpg',quality=93)
+ if '127.0.0.1' in base:page.screenshot(path='bay-home.png')
  for y in [1972,1976,1978,1979,1980,1981,1986,1990,1991,2002,1986]:
   page.locator('#era-'+str(y)).click()
   page.wait_for_timeout(780)
