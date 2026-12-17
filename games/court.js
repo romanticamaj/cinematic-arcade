@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {T,box,mesh,ring,glow,alloy,neon,clamp,artifact,axis,game,stage,overhead} from './terminal.js'
 export const echo=game('echo','左右移動底線的球拍，按空白鍵發球。金環可充能一次，接球前按 X 打出加速曲球。先得 5 分獲勝。','← → 移動　Space 發球　X 曲球',[['action','發球'],['alt','曲球']],ctx=>court(ctx,false))
@@ -117,5 +118,5 @@ function court({scene,camera,api},bricks){
    api.stats((bricks?'第 '+level+' 層　命 '+life+'　充能 '+charge+'/4':us+' : '+them+'　'+(charge?'曲球就緒':'穿過金環'))+'　'+score+' 分')
    api.cue(waiting?'發球　·　SPACE':spin>0?(bricks?'穿透 '+spin.toFixed(1):'曲球待發'):'')
  }
- return {reset,press,update,pivot}
+ return {portraits:[photoAnchor(bat,.18,1.35),...bricks?[]:[photoAnchor(ai,.18,1.35,'對手')]],reset,press,update,pivot}
 }

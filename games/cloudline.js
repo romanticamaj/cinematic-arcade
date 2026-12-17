@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {cloudBank,atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
 import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
@@ -366,6 +367,6 @@ export const rhythm={
       api.finish('滑道完成 · '+grade,'反軌完美 '+skyHits+' · 命中 '+hits+'/'+cues.length+' · 最長連擊 '+best+' · '+score+' 分',score,true)
     }
   }
-  return {reset,press,update,pivot,get bank(){return hips.position.x*.022}}
+  return {portraits:[photoAnchor(hips,.66,1.05)],reset,press,update,pivot,get bank(){return hips.position.x*.022}}
  }
 }

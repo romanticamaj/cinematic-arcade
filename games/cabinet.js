@@ -1,3 +1,4 @@
+import {portrait} from '../arcade/portrait.js'
 import {Inputs, phaseAfter} from '../arcade/inputs.js'
 import {handlePlayFocus} from '../arcade/play-focus.js'
 import {echo as oldEcho,prism as oldPrism} from './court.js'
@@ -145,6 +146,7 @@ function cabinet({game,keys}) {
     }
   }
   const session=game.create({scene,camera,api})
+  const photos=portrait(scene,session.portraits)
   const cast=gallery(renderer,scene,game.art)
   $('showCast').onclick=()=>{
     menu.hidden=true
@@ -242,6 +244,7 @@ function cabinet({game,keys}) {
   if(game.art==='drift'){available.add('up');available.add('down')}
   const pad=handheld(controls,game,session,pointers,()=>state==='play',touchInput)
   addEventListener('keydown',event=>{
+    if(photos.open)return
     if(cast.visible){
       if(event.code==='Escape')$('closeCast').click()
       if(event.code==='ArrowRight')$('nextCast').click()
@@ -303,6 +306,7 @@ function cabinet({game,keys}) {
       camera.lookAt(pivot)
       camera.rotateZ(session.bank||0)
     }
+    photos.update(camera)
     draw(scene,camera)
   })
 }

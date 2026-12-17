@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {T,mesh,ring,glow,neon,alloy,clamp,mod,artifact,axis,game,stage,overhead} from './terminal.js'
 
@@ -96,5 +97,5 @@ export const drift=game('drift','左右旋轉，↑ 推進、↓ 煞車。搖桿
    api.cue(magnet>0?'磁場牽引':'')
    if(life<=0||gems>=8)api.finish(gems>=8?'鑄場重啟':'失去訊號',gems+' 枚礦芯 · '+score+' 分',score,gems>=8)
  }
- return {reset,press,update,pivot,get intensity(){return Math.min(.96,t/68)}}
+ return {portraits:[photoAnchor(ship,.3,1.65)],reset,press,update,pivot,get intensity(){return Math.min(.96,t/68)}}
 })

@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,weld} from './terminal.js'
 import {wake} from './wake.js'
@@ -397,5 +398,5 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
      api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60),s.d>=length)
    }
  }
- return {reset,press,update,get intensity(){return radio},get ambience(){return {speed:s.speed/50,brake:s.brake>.25}}}
+ return {portraits:[photoAnchor(car,.88,1.36)],reset,press,update,get intensity(){return radio},get ambience(){return {speed:s.speed/50,brake:s.brake>.25}}}
 })

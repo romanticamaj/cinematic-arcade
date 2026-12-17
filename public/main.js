@@ -1,3 +1,4 @@
+import {portrait} from '../arcade/portrait.js'
 import {flight,flightAxes} from '../arcade/flight-input.js'
 import {locks} from '../arcade/locks.js'
 import {Inputs,phaseAfter} from '../arcade/inputs.js'
@@ -18,6 +19,17 @@ const touch=new TouchFlight(() => state==='play', () => { flip=true })
 let state='ready',game=new Pilot(effect),best=0,muted=false
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
 try{best=Number(localStorage.meridianBest)||0}catch{}
+const portraits=portrait(world.scene,[
+ {label:'駕駛員',size:8,place(point,camera){
+   if(world.jet.visible)world.jet.localToWorld(point.set(0,3,0))
+   else point.set(-.55,.045,.6).unproject(camera)
+ }},
+ {label:'敵方指揮官',size:61,place(point){
+   const target=game.enemies.find(e=>e.i===10)||game.enemies[0]
+   if(!target)return false
+   point.copy(target.p)
+ }}
+])
 function effect(type,p){
   if(type!=='end')music.cue(type,p?Math.tanh((p.x-game.pos.x)/105):0)
   if(type==='kill'||type==='chip')world.burst(p,type==='kill'?68:14)
@@ -74,6 +86,7 @@ document.addEventListener('click',e=>{
   if(e.detail&&e.target.closest('button'))e.target.closest('button').blur()
 })
 onkeydown=e=>{
+  if(portraits.open)return
   if(e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
   if($('dialog').open){if(k==='KeyH')$('dialog').close();return}
@@ -208,7 +221,7 @@ function frame(now){
   }
   const delta=state==='pause'?0:dt
   clock+=delta
-  world.render(game,clock,delta,bank);hud()
+  world.render(game,clock,delta,bank,portraits);hud()
   requestAnimationFrame(frame)
 }
 resize();menu('ready');$('#start').disabled=false;requestAnimationFrame(frame)

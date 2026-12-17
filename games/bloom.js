@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {T,box,mesh,ring,neon,alloy,artifact,game,stage,overhead} from './terminal.js'
 const width=6,rows=10
 const offsets=[[1,0],[0,1],[-1,0],[0,-1]]
@@ -94,5 +95,5 @@ export const bloom=game('bloom','方向鍵左右移動，↑ 旋轉，↓ 加快
    api.cue(until>0?combo+' 連鎖':'')
    if(total>=36||over)api.finish(total>=36?'溫室甦醒':'晶體溢出',total+' 顆 · '+score+' 分',score,total>=36)
  }
- return {reset,press,update,pivot,get intensity(){return Math.min(1,total/36)}}
+ return {portraits:[photoAnchor(sage,.52,1.56)],reset,press,update,pivot,get intensity(){return Math.min(1,total/36)}}
 },true)

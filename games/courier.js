@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {screenHeading} from '../arcade/inputs.js'
 import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
@@ -411,6 +412,6 @@ export const courier = {
       if(hud!==last){api.stats(hud);last=hud}
       api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':rush?'青環急件 '+Math.ceil(rushUntil-elapsed)+'s · +300':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
     }
-    return {reset,press,update,pivot,cancelInput(){wanted=null;launch=false}}
+    return {portraits:[photoAnchor(courierBody,.24,1.04),photoAnchor(hunters[0].object,.21,1.12,'追擊者')],reset,press,update,pivot,cancelInput(){wanted=null;launch=false}}
   }
 }

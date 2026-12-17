@@ -1,6 +1,6 @@
 import { readFileSync, copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { buildSync } from 'esbuild'
-import './build.js'
+import {flightPage} from './build.js'
 import {archive} from './arcade/archive.js'
 
 mkdirSync('docs/gouache',{recursive:true})
@@ -21,11 +21,15 @@ for (const name of ['space-grotesk.woff2', 'meridian.png', 'space-grotesk-LICENS
   copyFileSync('public/' + name, 'docs/' + name)
 }
 for (const name of ['archipelago.png','arcade.glb', 'mica.png', 'tide.png', 'lyra.png', 'cabinet.html',  'horizons.png', 'courier.png', 'orbit.png', 'rhythm.png']) copyFileSync('games/' + name, 'docs/' + name)
-const glass=readFileSync('arcade/glass.css','utf8')
+const glass=readFileSync('arcade/glass.css','utf8')+'\n'+readFileSync('arcade/portrait.css','utf8')
+const vision='node_modules/@mediapipe/tasks-vision/'
+for(const name of ['LICENSE','NOTICE','vision_bundle.mjs','wasm/vision_wasm_internal.js','wasm/vision_wasm_internal.wasm']){
+  copyFileSync(vision+name,'docs/portrait/'+name.split('/').pop())
+}
 for(const [folder,name] of [['arcade','arcade.css'],['games','cabinet.css']]){
   writeFileSync('docs/'+name,readFileSync(folder+'/'+name,'utf8')+'\n'+glass+'\n'+readFileSync(folder==='games'?'arcade/print.css':'arcade/museum.css','utf8'))
 }
-copyFileSync('Starfall.html', 'docs/starfall.html')
+writeFileSync('docs/starfall.html', flightPage)
 writeFileSync('docs/.nojekyll', '')
 buildSync({
   entryPoints: {music:'soundtrack/player.js',gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},

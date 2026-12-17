@@ -193,7 +193,7 @@ export class World{
   burst(p,n){
     for(let i=0;i<n;i++)this.debris.push({p:p.clone(),v:new T.Vector3().randomDirection().multiplyScalar(18+Math.random()*55),life:.3+Math.random()*.7})
   }
-  render(game,t,dt,bank){
+  render(game,t,dt,bank,portraits){
     const {cam,fx}=this
     this.animate(t)
     game.gates.forEach((g,i)=>{this.gates[i].position.copy(g.p)
@@ -252,6 +252,7 @@ export class World{
       put(fx,p.x,p.y,p.z,2*a.life,2*a.life,2*a.life,a.life>.55?0xffed97:0xff5b14)
     }
     refresh(fx)
+    portraits?.update(cam)
     this.draw(this.scene,cam)
   }
 }

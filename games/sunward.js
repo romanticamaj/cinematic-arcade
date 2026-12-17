@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {T,box,mesh,glow,weld,ring,neon,alloy,clamp,mod,artifact,axis,game,stage} from './terminal.js'
 export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。擦身超車補能，空白鍵渦輪，X 換電台。每 600 公尺左行走海岸、右行闖山道賺加分。','← → 轉向　↓ 煞車　Space 渦輪　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
@@ -122,5 +123,5 @@ export const sunward=game('sunward','自動加速，左右轉向、↓ 煞車。
      api.finish(segment===3?'抵達日落港':'錯過末班車',pass+' 次擦身 · '+score+' 分',score,segment===3)
    }
  }
- return {reset,press,update,pivot,get intensity(){return radio},get ambience(){return {speed:speed/52,brake}}}
+ return {portraits:[photoAnchor(car,.66,1.34)],reset,press,update,pivot,get intensity(){return radio},get ambience(){return {speed:speed/52,brake}}}
 })

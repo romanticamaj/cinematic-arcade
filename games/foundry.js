@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {T,mesh,box,ring,artifact,axis,game,neon,alloy,glow,weld,clamp} from './terminal.js'
 import {atmosphere} from './cinema.js'
 const V=(...p)=>new T.Vector3(...p)
@@ -166,5 +167,5 @@ export const foundry=game('drift','左桿上下左右飛行，穿過貨櫃上方
      }
    }
  }
- return {press,reset,update,get intensity(){return tension/44},get ambience(){return {speed:-velocity.z/10,brake:velocity.z> -6}}}
+ return {portraits:[photoAnchor(ship,.42,1.24)],press,reset,update,get intensity(){return tension/44},get ambience(){return {speed:-velocity.z/10,brake:velocity.z> -6}}}
 })

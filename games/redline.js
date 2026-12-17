@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {android} from './android.js'
 import {atmosphere,wetFloor,neon,alloy,glow,weld} from './cinema.js'
@@ -237,6 +238,6 @@ export const orbit = {
      shock.scale.setScalar(.2+(.52-shockTime)*8)
      marker.scale.setScalar(phase==='windup'?1+timer:.9)
    }
-   return {reset,press,update,pivot}
+   return {portraits:[photoAnchor(player.getObjectByName('Chest'),.745,.64),photoAnchor(rival.getObjectByName('Chest'),.745,.7,'魔王')],reset,press,update,pivot}
  }
 }

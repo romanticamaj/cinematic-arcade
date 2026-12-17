@@ -11,6 +11,17 @@
 
 從日落公路滑到雲海終章。每一幅插畫都能直接開始玩，右上角的展覽目錄可以跳到指定作品。插畫由 Codex CLI 生成，遊戲以 Three.js 即時繪製。[逐鍵操作表](formal/BUTTONS.md) · [TLA+ 驗證與修正紀錄](formal/README.md) · [十幅展圖](arcade/exhibition/) · [生圖提示詞](art/Exhibition.md)
 
+## 照片入戲
+
+十款遊戲與五個初版都可直接開始。想客串時，在開始、暫停或結算頁右上角點「照片入戲」，拍攝或選取單人半身照。瀏覽器自動去背，若能定位臉部，就能在「頭像」及「完整人像」間切換。按「套用照片」確認後再開玩。
+
+- [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/cabinet.html?game=redline-orbit) 可選主角或魔王。Night Shift 可選追擊者，Prism 新版可選塔主，Echo 初版可選對手，Starfall 可選駕駛員或敵方指揮官。角色貼圖會跟著模型移動，不改變難度或碰撞判定。
+- 遊戲中點眼睛切換顯示，暫停後可更換或移除。隱藏會在該頁保留照片。重新整理或離頁會清除選取的照片。
+- 照片在本頁處理，不傳送到伺服器或寫入瀏覽器儲存空間。只有選擇拍照才要求相機權限，不開啟麥克風。拍下、取消或切到背景即停止鏡頭。相機需要安全連線或 localhost，相簿仍可選檔。
+- 網頁首次處理照片才載入約 16 MB 的本機推論程式和模型。單檔 Starfall 另內嵌壓縮資源，離線去背需瀏覽器支援 DecompressionStream。低光、遮擋、多人、複雜背景都可能影響結果，請先預覽再套用。
+- [MediaPipe Tasks Vision](https://www.npmjs.com/package/@mediapipe/tasks-vision) 1.4.0 的 [授權](docs/portrait/LICENSE) 和 [第三方聲明](docs/portrait/NOTICE) 隨程式提供。模型來自 [Selfie Segmenter](https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite) 與 [BlazeFace Short Range](https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite)。臉部框只用於裁切，沒有身份比對。
+- 建置後可執行 `python check-portrait.py` 或 `python check-portrait.py offline`。測試使用 Playwright Chromium 虛擬攝影機與 scikit-image 的 astronaut 範例，需安裝 Playwright、Pillow、scikit-image。測試圖留在已忽略的 playproof 目錄。
+
 ## 動作校正紀錄
 
 [36 項瑕疵、修法與十款逐格回放](art/Motion.md) · [渦輪與煞車](art/motion/sunward.jpg) · [雙機交手](art/motion/redline-orbit.jpg) · [換軌與翻轉](art/motion/cloudline.jpg)

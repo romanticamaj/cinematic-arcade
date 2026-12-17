@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {T,mesh,box,ring,artifact,game,neon,alloy,glow,weld} from './terminal.js'
 import {atmosphere} from './cinema.js'
 const {sin,cos,PI}=Math
@@ -184,5 +185,5 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    flower.rotation.y+=dt*.82;aura.material.opacity=.33+Math.max(0,flash)*.65
    camera.position.set(0,11.45,camera.aspect<1?15.9:11.4);camera.lookAt(0,1.9,0)
  }
- return {press,reset,update}
+ return {portraits:[photoAnchor(flower,.46,2.3)],press,reset,update}
 },true)

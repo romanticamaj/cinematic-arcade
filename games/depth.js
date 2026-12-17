@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {T,mesh,box,ring,alloy,neon,glow,weld,game,axis,artifact,clamp} from './terminal.js'
 import {atmosphere} from './cinema.js'
@@ -115,7 +116,7 @@ export const tunnel=game('echo','左右繞環接球。把青色球拍對準收�
    camera.position.set(0,0,Math.max(12.7,11.4/camera.aspect))
    camera.lookAt(0,0,-12)
  }
- return {update,reset,press,get ambience(){return {focus,push:depth< -2}}}
+ return {portraits:[photoAnchor(bat,0,1.65)],update,reset,press,get ambience(){return {focus,push:depth< -2}}}
 })
 export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎外殼，再射入缺口摧毀背面核心。B 切換高度。交替上下層取得核心可讓下一顆一擊貫穿。60 秒找齊 8 顆核心。','← → 環繞　Space 發球　X 換層',[['action','發球'],['alt','換層']],({scene,camera,api})=>{
  atmosphere(scene,'orbit','prism')
@@ -245,5 +246,5 @@ export const vault=game('prism','短推轉一面，長推連續繞塔。A 擊碎
    camera.position.set(d*sin(angle),y+2.32,d*cos(angle))
    camera.lookAt(0,y-.11,0)
  }
- return {reset,press,update}
+ return {portraits:[photoAnchor(seat,0,1.48),photoAnchor(spire,0,2.6,'塔主')],reset,press,update}
 })

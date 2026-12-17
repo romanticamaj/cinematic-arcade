@@ -1,3 +1,4 @@
+import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {fit} from './models.js'
 import {T,weld,mesh,glow,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
@@ -169,5 +170,5 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      api.finish(delivered===3?'燈塔點亮':'錯過船班',delivered+' 盞 · '+score+' 分',score,delivered===3)
    }
  }
- return {reset,press,update,pivot,cancelInput(){waiting=null},get intensity(){return n>=6?1:0},get ambience(){return {frozen:ice>0}}}
+ return {portraits:[photoAnchor(pip,.79,1.01)],reset,press,update,pivot,cancelInput(){waiting=null},get intensity(){return n>=6?1:0},get ambience(){return {frozen:ice>0}}}
 },true)
