@@ -43,7 +43,7 @@ Overlay ==
 
 Next ==
  \/ \E s \in Sources,e \in {"down","up","cancel","sample"}: Input(s,e)
- \/ \E e \in {"start","pause","finish","hide","rotate"}: Lifecycle(e)
+ \/ \E e \in {"start","pause","finish","hide","rotate","leave"}: Lifecycle(e)
  \/ Blur \/ Overlay
  \/ muted'=~muted /\ UNCHANGED <<phase,panel,slots,button,pending,physical>>
 
@@ -58,6 +58,14 @@ LifecycleOK ==
  /\ Phases[phase]["start"]="play"
  /\ Phases[phase]["finish"] = IF phase="play" THEN "over" ELSE phase
  /\ Phases[phase]["rotate"]=phase
+ /\ Phases[phase]["leave"] = IF phase="pause" THEN "ready" ELSE phase
+ /\ ExitChoice[phase] = IF phase="pause" THEN <<"confirm","leave">> ELSE <<"ignore","ignore">>
+ModeLock ==
+ LET modes == {"practice","arcade","expert"}
+ IN /\ Records["arcade"]="score"
+    /\ \A a,b \in modes:
+       /\ Selected[phase][a][b] = (IF phase \in {"ready","over"} THEN b ELSE a)
+       /\ (Records[a]=Records[b]) = (a=b)
 Mapping ==
  LET key == button[2]
      lane == button[1]="cloudline"

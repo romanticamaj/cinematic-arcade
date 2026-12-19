@@ -1,0 +1,52 @@
+@font-face{font-family:Space;src:url(space-grotesk.woff2) format("woff2");font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#f6f2e8;color:#122934;font:16px/1.65 Space,"Microsoft JhengHei",system-ui,sans-serif;display:grid;grid-template-columns:39% 1fr}
+button,select,textarea,a{font:inherit;color:inherit;touch-action:manipulation}
+a{text-underline-offset:4px}
+button,select,textarea{border:1px solid #1c313e50;background:transparent;border-radius:6px;padding:8px 14px}
+button,select{cursor:pointer;min-height:44px;font-weight:600;font-size:14px}
+:focus-visible{outline:3px solid #d5752d;outline-offset:3px}
+aside{align-self:start;height:100svh;position:sticky;top:0;color:#fff6de;display:flex;flex-direction:column;justify-content:space-between;padding:4vh 3vw 7vh;background:linear-gradient(#061422b3,transparent 25%,transparent 35%,#081f30ed 80%,#081f30),var(--cover) 69% center/cover,#102531}
+.bar,.choice,.toolbar,footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.bar,.kicker,#plate{font-size:13px;font-weight:700;letter-spacing:.11em}
+.kicker{color:#825029}
+h1{font:italic clamp(40px,5.7vw,108px)/.94 Georgia,serif;letter-spacing:-.055em;margin:.24em 0 .4em}
+h2{font-size:clamp(25px,2.6vw,44px);letter-spacing:-.03em;line-height:1.3;margin:16px 0}
+p{margin:10px 0 18px}
+#game{min-width:43%;border-color:#fff6de80;background:#102531eb}
+#launch,#save{border:none;background:#112e39;color:#fff5e2;padding:11px 17px;border-radius:6px;text-decoration:none;font-weight:700;font-size:14px}
+#launch{background:#fff2cf;color:#102531}
+#rules span{display:block}
+#rules{font-size:14px;color:#eee2c4;margin:15px 0 0}
+main{padding:7vh clamp(22px,5vw,100px);max-width:1120px;min-width:0}
+.toolbar{justify-content:flex-start;align-items:end;margin:25px 0 19px}
+.toolbar label,#count,footer{font-size:14px}
+.toolbar select{display:block;margin-top:5px}
+#save{margin-left:auto}
+#count{font-variant-numeric:tabular-nums}
+progress{display:block;width:100%;height:7px;margin-top:10px;accent-color:#116556}
+article{padding:24px 0;border-bottom:1px solid #273e4733}
+h3{margin:0;font-size:19px}
+h3 span{font-size:13px;color:#825029;padding-right:14px}
+article p{margin:7px 0 4px}
+.expected{color:#3e5c60;display:block;font-size:15px;border-left:3px solid #669a88;padding:0 12px}
+fieldset{display:flex;gap:6px;margin:15px 0 0;padding:0;border:none;min-width:0}
+fieldset button{font-size:14px;padding:7px 17px}
+button[aria-pressed=true]{color:white;background:#475c65}
+button[data-mark=ok][aria-pressed=true]{background:#116556}
+button[data-mark=issue][aria-pressed=true]{background:#a23d22}
+textarea{display:block;width:100%;resize:vertical;margin-top:10px;font-size:16px;background:#fffaf0}
+[hidden]{display:none!important}
+footer{padding:28px 0;justify-content:flex-start}
+footer p{margin:4px 0;color:#425962}
+@media(max-width:940px){
+ body{display:block}
+ aside{position:relative;height:auto;min-height:350px;padding:17px 6vw 24px;background-position:70% 40%}
+ h1{font-size:clamp(40px,10vw,74px)}
+ main{padding:30px 6vw 45px;margin:auto}
+ #game{min-width:0;max-width:55%}
+ .toolbar{gap:8px}
+ .toolbar select,button,#save{padding:8px 10px}
+ #save{margin-left:0}
+}
+@media(max-height:575px) and (min-width:941px){aside{position:relative;height:auto;min-height:420px}}

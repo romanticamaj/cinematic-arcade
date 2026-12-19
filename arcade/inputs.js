@@ -9,6 +9,9 @@ export function transition(state,event){
 export class Inputs {
  slots=new Map()
  down(id,key,min=.065){
+   // A released tap must not cancel a deliberate reversal before the next frame.
+   const opposite={up:'down',down:'up',left:'right',right:'left',rise:'dive',dive:'rise',strafeL:'strafeR',strafeR:'strafeL',forward:'reverse',reverse:'forward'}
+   for(const [other,slot] of this.slots)if(slot.state==='tap'&&slot.key===opposite[key])this.cancel(other)
    this.slots.set(id,{key,left:min,state:transition('idle','down')})
  }
  up(id){
@@ -38,6 +41,7 @@ export function screenHeading(index,yaw){
 }
 export function wrapIndex(i,size){return ((i%size)+size)%size}
 export function phaseAfter(phase,event){
+ if(phase==='pause'&&event==='leave')return 'ready'
  if(event==='start'&&['ready','pause','over'].includes(phase))return 'play'
  if(event==='pause'&&phase==='pause')return 'play'
  if(phase==='play'){

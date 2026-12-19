@@ -1,4 +1,5 @@
 import {anchor as photoAnchor} from '../arcade/portrait.js'
+import {modeIndex} from '../arcade/pace.js'
 import {blocked} from '../arcade/locks.js'
 import {android} from './android.js'
 import {atmosphere,wetFloor,neon,alloy,glow,weld} from './cinema.js'
@@ -10,7 +11,7 @@ const position=(angle,r=radius)=>new T.Vector3(Math.sin(angle)*r,0,Math.cos(angl
 export const orbit = {
  title:'Redline Orbit',era:'1990 · 格鬥對戰',theme:'#ff9f9c',art:'orbit',
  description:'操控藍隼 TIDE 對決赤角 KILN。看清牛角壓低的瞬間，閃過重擊，再用連拳反擊。',
- guide:'反制後可按住出拳連打，或按格擋消耗一格能量修復 18 體力。按住格擋退到外圈。A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。先拿下兩回合就獲勝。',
+ guide:'對手會封住重複的刺拳。腳下光圈縮至白線時反制，接著可按住出拳連打，或按格擋消耗一格能量修復 18 體力。按住格擋退到外圈。A／D 繞場，J 出拳，K 格擋，L 閃身。直拳格擋，重擊閃身。最後 0.11 秒反制可延長破綻。成功兩次後按空白鍵釋放超載。街機與挑戰先拿下兩回合就獲勝。',
  keys:'A / D 繞場　J 出拳　K 格擋　L 閃身　Space 超載',
  buttons:[['left','←','向左繞場'],['right','→','向右繞場'],['hit','出拳'],['parry','格擋'],['dodge','閃身'],['burst','超載']],
  create({scene,camera,api}){
@@ -49,7 +50,10 @@ export const orbit = {
    const pivot=new T.Vector3()
    const marker=ring(scene,hot,.52,.045,0,.05,0)
    marker.rotation.x=-Math.PI/2
-   let sightBias=0
+   const targetRing=ring(scene,new T.MeshBasicMaterial({color:0xfff3c9}),.53,.02,0,0,0)
+   targetRing.name='Counter timing'
+   targetRing.rotation.x=-Math.PI/2
+   let sightBias=0,framing=0,difficulty,required,window,stale,blockedUntil
    let angle,enemy,cam,health,hp,wins,losses,phase,timer,guard,evade,cooldown,attack,impact,roundTime,round
    const amber=neon(0xffa018,4)
    const flash=glow(scene,0xffbc64,2,0,0,0)
@@ -73,13 +77,19 @@ export const orbit = {
    }
    weld(sparks)
    function roundReset(){
+     framing=stale=blockedUntil=0
      dodgeDirection=recoil=0;pending=connected=false;stepA=stepB=motionA=motionB=0
      repaired=0;radiusShift=0;cycle=energy=combo=flare=shockTime=0;heavy=false
      angle=cam=sightBias=0;enemy=.59;health=100;hp=100;phase='approach';timer=.55
      guard=-.22;evade=cooldown=attack=impact=roundTime=0
      round++
    }
-   function reset(){score=wins=losses=round=0;roundReset()}
+   function reset(){
+     difficulty=modeIndex(api.mode)
+     window=[.55,.40,.29][difficulty]
+     required=difficulty===0?1:2
+     score=wins=losses=round=0;roundReset()
+   }
    reset()
 
    const range = () => Math.hypot(wrap(enemy-angle),radiusShift/radius)
@@ -101,12 +111,13 @@ export const orbit = {
        api.sound?.('burst')
      }
      if(action==='hit'){
-       cooldown=.34;attack=.30;connected=false;api.sound?.('swing',-.4)
+       // One third of a second rounds to the same cadence at 30, 60 and 120 Hz.
+       cooldown=.33;attack=.30;connected=false;api.sound?.('swing',-.4)
        pending=true
      }
-     if(action==='parry'){guard=.3;api.sound?.('guard')}
+     if(action==='parry'){guard=window;api.sound?.('guard')}
      if(action==='dodge'){
-       evade=.3;cooldown=.44
+       evade=window;cooldown=Math.max(.44,window+.06)
        dodgeDirection=-Math.sign(wrap(enemy-angle)||1)
        api.sound?.('dash',-dodgeDirection*.7)
      }
@@ -120,31 +131,37 @@ export const orbit = {
        }else{
          roundTime+=dt;flare-=dt;shockTime-=dt
          // Integrate the same angular distance at every frame rate.
-         const slide=t=>T.MathUtils.smoothstep(.3-t,0,.15)
+         const slide=t=>T.MathUtils.smoothstep(window-t,0,.15)
          angle+=dodgeDirection*.32*(slide(evade-dt)-slide(evade))
          cooldown-=dt;evade-=dt;recoil-=dt;guard-=dt;attack-=dt;impact-=dt;timer-=dt
          if(phase==='recover'&&timer<=0){phase='approach';timer=.38}
          if(phase==='open'&&held.has('hit')&&cooldown<=0)press('hit')
-         if(pending&&attack<=.20){
+         const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
+         radiusShift+=(depth-radiusShift)*(1-Math.exp(-dt*10))
+         if(pending&&attack<=.20+1e-7){
            pending=false
            const vulnerable=phase==='open'
-           if(range()<.54){
+           if(!vulnerable&&range()<.54&&stale>=2){
+             // The rival learns a repeated jab. A successful defence breaks the guard.
+             blockedUntil=roundTime+.46
+             api.sound?.('guard')
+           }else if(range()<.54){
+             if(!vulnerable)stale++
              combo=vulnerable?combo+1:0
-             const damage=(vulnerable?12+combo*3:4)+(radiusShift<-.4?5:0)
+             const damage=(vulnerable?9+combo*2:4)+(vulnerable&&radiusShift<-.4?3:0)
              hp=Math.max(0,hp-damage);score+=damage*5;flare=.16
              landed=connected=true
              api.sound?.(vulnerable?'critical':'punch')
            }else api.sound?.('miss')
          }
-         const depth=held.has('parry') ? .94:held.has('hit')?-.72:0
-         radiusShift+=(depth-radiusShift)*Math.min(1,dt*10)
          angle+=(Number(held.has('right'))-Number(held.has('left')))*dt*1.35*(this.throttle||1)
          const delta=wrap(angle-enemy)
          if(phase==='approach'&&Math.abs(delta)>.31)enemy+=Math.sign(delta)*dt*(1.5+round*.12)
          if(phase==='approach'&&timer<=0&&range()<.42){
            phase='windup'
-           heavy=[false,true,false,false,true,true][cycle++%6]
-           timer=(heavy?1.12:.86)-round*.065-(cycle%3)*.035
+           const sequence=difficulty===0?[false,false,true]:difficulty===2?[true,false,true,true,false,false,true]:[false,true,false,false,true,true]
+           heavy=sequence[(cycle+++(round-1)*2)%sequence.length]
+           timer=(heavy?1.12:.86)-round*.065-(cycle%3)*.035+[.26,0,-.07][difficulty]
            api.sound?.(heavy?'heavy':'light')
          }
          else if(phase==='windup'&&timer<=0){
@@ -152,9 +169,10 @@ export const orbit = {
            const counter=heavy?evade>0&&range()<.88:guard>0&&range()<=.56
            if(counter){
              if(!heavy)api.learn?.()
-             const perfect=heavy?evade>=.19:guard>=.19
+             stale=0
+             const perfect=(heavy?evade:guard)>=window-.11
              if(perfect){score+=220;cooldown=0}
-             phase='open';timer=perfect?1.42:1.14;energy=Math.min(2,energy+1);combo=0;score+=150
+             phase='open';timer=(perfect?1.42:1.14)+[.28,0,-.28][difficulty];energy=Math.min(2,energy+1);combo=0;score+=150
              if(heavy){dodgeDirection=0;enemy=angle+Math.sign(wrap(enemy-angle)||1)*.32}
              api.sound?.(perfect?'perfect':'parry')
            }
@@ -166,13 +184,17 @@ export const orbit = {
          if(hp<=0||health<=0||roundTime>=60){
            const won=hp<health
            if(won){wins++;score+=health*5}else losses++
-           if(wins===2||losses===2){
-             api.finish(wins===2?'擂台之王':'挑戰結束',wins+' : '+losses+' 回合 · '+score+' 分',score,wins===2)
+           if(wins===required||losses===required){
+             api.finish(wins===required?'擂台之王':'挑戰結束',wins+' : '+losses+' 回合 · '+score+' 分',score,wins===required)
            }else{phase='round';timer=1.8;api.sound?.('round')}
          }
        }
-       const tell=phase==='recover'?'修復 +'+repaired:phase==='windup' ? (heavy?(timer>.26?'琥珀重擊 · 等待':'現在閃身'):(timer>.24?'紅色直拳 · 等待':'現在格擋')) : phase==='open'?(combo?combo+' HIT · 出拳':health<100&&energy?'出拳 或 格擋修復':'破綻 · 按住出拳'):phase==='round'?'下一回合':''
-       api.cue(tell)
+       const ready=timer<=window-.04
+       const tell=phase==='recover'?'修復 +'+repaired:phase==='windup' ? (heavy?(ready?'現在閃身':'琥珀重擊 · 等待'):(ready?'現在格擋':'紅色直拳 · 等待')) : phase==='open'?(energy===2?'出拳 或 超載':combo?combo+' HIT · 出拳':health<100&&energy?'出拳 或 格擋修復':'破綻 · 按住出拳'):phase==='round'?'下一回合':impact>0?(heavy?'重擊要閃身':'直拳要格擋'):blockedUntil>roundTime?'對手封拳，等反擊':''
+       const defence=heavy?'dodge':'parry'
+       const prompt=phase==='windup'&&ready&&guard<=0&&evade<=0?defence:phase==='open'?(energy===2?'burst':'hit'):''
+       api.suggest?.(prompt)
+       api.cue(tell,phase==='windup'||phase==='open')
        api.stats('你 '+health+'%　對手 '+hp+'%　回合 '+wins+' : '+losses+'　'+Math.max(0,Math.ceil(60-roundTime))+'s　'+(energy===2?'超載就緒':'能量 '+energy+'/2'))
      }
      cam+=wrap(angle+wrap(enemy-angle)*.5-cam)*Math.min(1,dt*9)
@@ -209,7 +231,10 @@ export const orbit = {
      pivot.copy(player.position).lerp(rival.position,.5)
      pivot.y=1.02
      const span=player.position.distanceTo(rival.position)
-     const distance=Math.max(3.62,(span+1.02)*1.16/camera.aspect)
+     const needed=Math.max(3.85,(span+1.19)*1.16/camera.aspect)
+     // Back away immediately to fit both fighters, ease in after a dodge.
+     framing=Math.max(needed,framing+(needed-framing)*(1-Math.exp(-dt*4)))
+     const distance=framing
      const shoulder=player.position.clone().sub(rival.position).normalize()
      // Keep the silhouettes apart when a guard moves onto the outer lane.
      // Use the nearer broadside, with a bounded correction when fighters pass.
@@ -237,6 +262,9 @@ export const orbit = {
      shock.position.copy(player.position);shock.position.y=.12
      shock.scale.setScalar(.2+(.52-shockTime)*8)
      marker.scale.setScalar(phase==='windup'?1+timer:.9)
+     targetRing.visible=windup
+     targetRing.position.copy(marker.position);targetRing.position.y+=.012
+     targetRing.scale.setScalar(1+window-.04)
    }
    return {portraits:[photoAnchor(player.getObjectByName('Chest'),.745,.64),photoAnchor(rival.getObjectByName('Chest'),.745,.7,'魔王')],reset,press,update,pivot}
  }

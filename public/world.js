@@ -1,7 +1,7 @@
 import {interceptor} from './jet.js'
 import * as T from 'three'
 
-import {solid} from './pilot.js'
+import {baseFov,flightCamera} from './flight-camera.js'
 import {lens} from '../games/lens.js'
 import {model} from './scene.js'
 import skyURL from '../arcade/gouache/starfall.webp'
@@ -173,10 +173,11 @@ export class World{
       return hoop
     })
     this.chase=false
+    this.steady=matchMedia('(prefers-reduced-motion: reduce)')
   }
   resize(w,h){
     this.cam.aspect=w/h
-    this.cam.fov=Math.max(67,Math.min(105,T.MathUtils.radToDeg(2*Math.atan(.59/this.cam.aspect))))
+    this.cam.fov=baseFov(this.cam.aspect)
     this.r.setPixelRatio(Math.min(1.5,devicePixelRatio))
     this.r.setSize(w,h,false)
     this.cam.updateProjectionMatrix()
@@ -201,25 +202,7 @@ export class World{
       this.gates[i].children[0].material.color.setHex(active?0xffce68:0x377884)
       this.gates[i].children[1].material.color.setHex(active?0xc56c26:0x24384a)
       this.gates[i].visible=!g.done;this.gates[i].rotation.z=t*(i%2?.17:-.16)})
-    const bob=Math.sin(t*1.3)*.45
-    cam.position.copy(game.pos)
-    cam.quaternion.copy(game.q)
-    cam.rotateZ(-bank*.15+game.hit*.027*Math.sin(t*53))
-    cam.position.y+=bob
-    let external=this.chase
-    if(external){
-      const offset=new T.Vector3(0,15,49).applyQuaternion(cam.quaternion)
-      for(let i=1;i<=8;i++){
-        if(solid(game.pos.clone().addScaledVector(offset,i/8),1)){external=false;break}
-      }
-      if(external){cam.position.add(offset);cam.rotateX(-.075)}
-    }
-    if(!external)cam.rotateZ(game.roll)
-    const base=Math.max(67,Math.min(105,T.MathUtils.radToDeg(2*Math.atan(.59/cam.aspect))))
-    cam.fov+=((base+(game.boost?16:0))-cam.fov)*(1-Math.exp(-dt*6))
-    cam.updateProjectionMatrix()
-
-
+    const external=flightCamera(cam,game,t,dt,bank,this.chase,this.steady.matches)
     for(const m of this.models.flat())m.count=0
     const drawShip=(p,q,row,k)=>{
       for(const m of this.models[row])put(m,p.x,p.y,p.z,k,k,k,null,q)
@@ -229,7 +212,8 @@ export class World{
     const q=new T.Quaternion(),front=new T.Vector3(0,0,1)
     for(const e of game.enemies){
       q.setFromUnitVectors(front,game.pos.clone().sub(e.p).normalize())
-      drawShip(e.p,q,3-e.row,.86)
+        drawShip(e.p,q,3-e.row,e.hp>1?1.15:.86)
+        if(e.hp>1)put(fx,e.p.x,e.p.y+18,e.p.z,26,1.7,1.7,0xffcd64,q)
     }
     this.jet.visible=external
     if(external){

@@ -1,4 +1,5 @@
 import {transition,wrapIndex,screenHeading,phaseAfter} from '../arcade/inputs.js'
+import {chooseMode,exitAction,modes,recordFor} from '../arcade/pace.js'
 import {bindings} from '../games/bindings.js'
 import {resolve} from 'node:path'
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
@@ -76,11 +77,15 @@ const axisTable=Array.from({length:16},(_,mask)=>{
  const {yaw,pitch}=flightAxes(keys,new Set(),null,false,false)
  return seq([yaw,pitch])
 })
+const phases=['ready','play','pause','over']
 const table=[
  '---- MODULE Runtime ----','EXTENDS Integers',
  'Buttons == {'+contexts.join(',\n')+'}',
  'Move == '+record(['idle','held','seen','tap'],s=>record(['down','up','cancel','sample'],e=>q(old&&s==='held'&&e==='up'?'idle':transition(s,e)))),
- 'Phases == '+record(['ready','play','pause','over'],p=>record(['start','pause','finish','hide','rotate'],e=>q(phaseAfter(p,e)))),
+ 'Phases == '+record(phases,p=>record(['start','pause','finish','hide','rotate','leave'],e=>q(phaseAfter(p,e)))),
+ 'Selected == '+record(phases,p=>record(modes,a=>record(modes,b=>q(chooseMode(p,a,b))))),
+ 'ExitChoice == '+record(phases,p=>seq([q(exitAction(p,false)),q(exitAction(p,true))])),
+ 'Records == '+record(modes,m=>q(recordFor('score',m))),
  'Flight == '+seq(axisTable),
  'Prev == '+seq(Array.from({length:10},(_,i)=>wrapIndex(i-1,10))),
  'NextIndex == '+seq(Array.from({length:10},(_,i)=>wrapIndex(i+1,10))),

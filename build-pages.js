@@ -16,6 +16,7 @@ mkdirSync('docs/exhibition', { recursive: true })
 copyFileSync('soundtrack/music.html','docs/music.html')
 copyFileSync('arcade/index.html','docs/archive.html')
 copyFileSync('arcade/gallery.html','docs/index.html')
+for(const ext of ['html','css'])copyFileSync('qa/playtest.'+ext,'docs/playtest.'+ext)
 copyFileSync('arcade/gallery.css','docs/gallery.css')
 for(const {id} of archive)copyFileSync('arcade/exhibition/'+id+'.webp','docs/exhibition/'+id+'.webp')
 for (const name of ['terminal.glb','terminal.png','history.jpg',...archive.map(e=>e.id+'.jpg')]) copyFileSync('arcade/' + name, 'docs/' + name)
@@ -34,7 +35,7 @@ for(const [folder,name] of [['arcade','arcade.css'],['games','cabinet.css']]){
 writeFileSync('docs/starfall.html', flightPage)
 writeFileSync('docs/.nojekyll', '')
 buildSync({
-  entryPoints: {music:'soundtrack/player.js',gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
+  entryPoints: {playtest:'qa/playtest.js',music:'soundtrack/player.js',gallery:'arcade/gallery.js',arcade:'arcade/timeline.js',cabinet:'games/cabinet.js'},
   bundle:true,
   minify:true,
   outdir:'docs'

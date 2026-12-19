@@ -12,12 +12,12 @@ export function inkPad(root){
  function make(){
    const mat=new T.ShaderMaterial({
      transparent:true,depthWrite:false,depthTest:false,
-     uniforms:{extent:{value:new T.Vector2()},styleId:{value:0},held:{value:0},angle:{value:0}},
+     uniforms:{extent:{value:new T.Vector2()},styleId:{value:0},held:{value:0},guided:{value:0},vertical:{value:0},angle:{value:0}},
      vertexShader:`varying vec2 p;
      void main(){p=uv-.5;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
      fragmentShader:`varying vec2 p;
      uniform vec2 extent;
-     uniform float styleId,held,angle;
+     uniform float styleId,held,guided,vertical,angle;
      float line(float d,float w){return 1.-smoothstep(w,w+.85,abs(d));}
      void main(){
        vec2 x=p*extent;
@@ -41,6 +41,10 @@ export function inkPad(root){
          float tick=step(.93,cos(a*32.))*step(-14.,d);
          vec2 arrow=vec2(abs(x.x)-r*.69,x.y);
          float mark=line(arrow.x+abs(arrow.y)-3.,1.)*step(abs(arrow.y),6.);
+         if(vertical>.5){
+           vec2 lift=vec2(abs(x.y)-r*.69,x.x);
+           mark=max(mark,line(lift.x+abs(lift.y)-3.,1.)*step(abs(lift.y),6.));
+         }
          c=mix(c,cream,max(tick*.64,mark));
          c=mix(c,cream,.25*line(d+r*.41,.46));
        }
@@ -48,6 +52,11 @@ export function inkPad(root){
        if(styleId==3.){
          vec2 u=mat2(cos(angle),-sin(angle),sin(angle),cos(angle))*x;
          c=mix(c,cream,line(u.x+abs(u.y)*.84-3.,1.45)*step(abs(u.y),7.));
+       }
+       if(guided>.5&&held<.5){
+         vec3 mint=vec3(.51,1.,.90);
+         c=mix(c,vec3(.012,.30,.32),.72);
+         c=mix(c,mint,max(line(d+1.5,1.35),line(d+5.,.58)));
        }
        gl_FragColor=vec4(c,(1.-smoothstep(-.65,.3,d))*(styleId==1.?.75:.92));
      }`
@@ -86,14 +95,21 @@ export function inkPad(root){
      u.extent.value.set(b.width,b.height)
      u.styleId.value=el.matches('.stick,#joystick')?1:el.matches('span')?2:el.closest('.cross')?3:el.closest('.rhythm')?4:el.matches('[data-letter=A],#touch-fire')?5:0
      u.held.value=el.matches('[data-held],[aria-pressed=true]')?1:0
+     u.vertical.value=el.matches('#joystick,[data-vertical]')?1:0
+     u.guided.value=el.hasAttribute('data-guide')?1:0
      u.angle.value=({left:Math.PI,up:Math.PI/2,down:-Math.PI/2})[el.dataset.key]||0
      obj.renderOrder=u.styleId.value===2?1:0
    }
    renderer.render(scene,cam)
  }
  function invalidate(){if(!frame)frame=requestAnimationFrame(redraw)}
- new ResizeObserver(invalidate).observe(root)
- new MutationObserver(invalidate).observe(root,{subtree:true,attributes:true,attributeFilter:['style','data-held','aria-pressed','hidden','data-active']})
+ // Repaint on the resize notification itself. Waiting for another RAF can leave
+ // the previous orientation's buttons underneath already-moved touch targets.
+ new ResizeObserver(()=>{
+   if(frame)cancelAnimationFrame(frame)
+   redraw()
+ }).observe(root)
+ new MutationObserver(invalidate).observe(root,{subtree:true,attributes:true,attributeFilter:['style','data-held','data-guide','aria-pressed','hidden','data-active']})
  window.addEventListener('resize',invalidate)
  invalidate()
 }

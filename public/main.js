@@ -1,5 +1,6 @@
+import {coach,paceMenu,recordFor,titles,modeIndex} from '../arcade/pace.js'
 import {portrait} from '../arcade/portrait.js'
-import {flight,flightAxes} from '../arcade/flight-input.js'
+import {flight,flightAxes,tracking} from '../arcade/flight-input.js'
 import {locks} from '../arcade/locks.js'
 import {Inputs,phaseAfter} from '../arcade/inputs.js'
 import {handlePlayFocus} from '../arcade/play-focus.js'
@@ -8,7 +9,7 @@ import {journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
 const lesson=journey('starfall'),music=score('starfall')
 import {instruments} from './instruments.js'
-import {Pilot} from './pilot.js'
+import {Pilot,incoming} from './pilot.js'
 import {World} from './world.js'
 import {TouchFlight} from './touch-flight.js'
 const $=s=>document.querySelector(s)
@@ -18,7 +19,17 @@ const world=new World(),glass=$('#glass'),g=instruments(glass)
 const touch=new TouchFlight(() => state==='play', () => { flip=true })
 let state='ready',game=new Pilot(effect),best=0,muted=false
 let clock=0,prev=0,acc=0,bank=0,w,h,drag=null,flip=false
-try{best=Number(localStorage.meridianBest)||0}catch{}
+const choice=paceMenu('starfall',()=>music.ui('select'),()=>{
+  menu(phaseAfter(state,'leave'))
+  $('#start').focus({preventScroll:true})
+})
+let mode='arcade'
+const suggest=coach(touch.controls,()=>mode)
+function loadBest(){
+  best=0
+  try{best=Number(localStorage.getItem(recordFor('meridianBest',mode)))||0}catch{}
+}
+loadBest()
 const portraits=portrait(world.scene,[
  {label:'駕駛員',size:8,place(point,camera){
    if(world.jet.visible)world.jet.localToWorld(point.set(0,3,0))
@@ -36,13 +47,17 @@ function effect(type,p){
   if(type==='end')menu('over')
 }
 function menu(next){
+  choice.disarm();suggest()
+  const wasLocked=touch.locked
+  const restoreLock=next==='pause'||next==='play'&&state==='pause'
   flightKeys.reset();keys.clear();drag=null;flip=false;state=next
   touch.show(next==='play')
+  if(restoreLock){touch.locked=wasLocked;touch.updateLock()}
   $('main').hidden=next==='play'
   $('main').dataset.phase=next
   $('#notes').open=false
   $('main').scrollTop=0
-  $('#description').textContent=next==='ready'?'鎖定敵艦持續射擊，或開啟鎖定再按住衝刺穿過光環，換取六秒雙倍得分。':'第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
+  $('#description').textContent=next==='ready'?'鎖定敵艦持續射擊，或開啟鎖定再按住衝刺穿過光環，換取六秒雙倍得分。':titles[modeIndex(mode)]+' 第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
   $('#pause').disabled=next==='ready'||next==='over'
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
   $('#pause').textContent=next==='pause'?'繼續':'暫停'
@@ -54,9 +69,13 @@ function menu(next){
   $('#start').textContent=({pause:'繼續遊戲',over:'再玩一次',ready:'開始遊戲'}[next])
 }
 function start(){
-  if(state==='over'){inputHintUntil=0;lesson.reset();game=new Pilot(effect);world.debris=[];bank=acc=0}
+  if(state!=='pause'){
+    mode=choice.active();loadBest()
+    inputHintUntil=0;lesson.reset();game=new Pilot(effect,mode);world.debris=[];bank=acc=0
+  }
+  prev=performance.now()
   music.start(game.time,state==='pause')
-  document.activeElement.blur();menu(phaseAfter(state,'start'))
+  document.activeElement.blur();menu(phaseAfter(state,'start'));resize()
 }
 $('#start').onclick=start
 $('#pause').onclick=()=>state==='pause'?start():menu('pause')
@@ -122,13 +141,16 @@ function controls(dt){
   if(dt>0){touch.unsampled=false;touch.flick=null}
   return flightAxes(keys,buttons,stick,touch.locked,flip)
 }
+let density
 function resize(){
-  w=glass.clientWidth;h=glass.clientHeight
-  if(!w||!h)return
+  const width=glass.clientWidth,height=glass.clientHeight
+  if(!width||!height||w===width&&h===height&&density===devicePixelRatio)return
+  w=width;h=height;density=devicePixelRatio
   g.resize(w,h)
   world.resize(w,h)
 }
 new ResizeObserver(resize).observe(glass)
+addEventListener('resize',resize)
 matchMedia('(orientation: portrait)').addEventListener('change',()=>{
   flightKeys.reset();keys.clear()
   const lock=touch.locked
@@ -136,7 +158,7 @@ matchMedia('(orientation: portrait)').addEventListener('change',()=>{
   drag=null;flip=false
 })
 function hud(){
-  if(game.score>best){best=game.score;try{localStorage.meridianBest=best}catch{}}
+  if(state==='play'&&game.score>best){best=game.score;try{localStorage.setItem(recordFor('meridianBest',mode),String(best))}catch{}}
   for(const [sel,n,size] of [['#points',game.score,6],['#best',best,6],['#wave',game.wave,2]]){
     const s=String(n).padStart(size,'0')
     if($(sel).textContent!==s)$(sel).textContent=s
@@ -149,7 +171,7 @@ function hud(){
   if(state==='pause'||state==='over')g.rect(0,0,w,h,'#06121e',.69)
   const target=game.route||game.focus()
   if(state==='play'){
-    if(game.streak>0)text('連擊 '+game.streak+'   /   '+(game.streak%3===0?'修復':game.window.toFixed(1)+'s'),mid,h*.21,amber)
+    if(game.streak>0)text('連擊 '+game.streak+'   /   '+(game.streak%3===0?(mode==='expert'?'回充':'修復'):game.window.toFixed(1)+'s'),mid,h*.21,amber)
     if(target){
       const v=target.p.clone().project(cam)
       const x=mid+v.x*mid,y=cy-v.y*cy
@@ -177,12 +199,17 @@ function hud(){
       }
     }
     const edge=Math.abs(game.pos.x)>1260||Math.abs(game.pos.z)>1500||Math.abs(game.pos.y-160)>920
-    const mode=inputHintUntil>game.time?inputHint:edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':(key('lock')||touch.locked&&!touch.steering)?'追蹤':game.boost?'衝刺':key('drift')?'漂移':''
-    if(mode)text(mode,mid,h*.29,amber)
+    const danger=incoming(game)
+    const warning=danger<Infinity&&game.immune<danger
+    suggest(warning&&danger<.52&&game.dash<=0?'roll':game.time<4&&!touch.locked&&!touch.steering&&!key('lock')?'lock':'')
+    const evade=game.dash>0?'敵火接近，移動閃避':danger<.52?'現在翻滾':'敵火接近'
+    const hint=warning?evade:edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':inputHintUntil>game.time?inputHint:game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':game.travel<10?game.pattern:tracking(keys,touch.steering||drag,touch.locked)?'追蹤':game.boost?'衝刺':key('drift')?'漂移':''
+    if(hint)text(hint,mid,h*.29,warning?'#ff9671':amber)
   }
-  const y=h*.692
+  const compact=w<700&&w>h
+  const y=h*(compact?.8:.692)
   for(const s of [-1,1]){
-    const x=mid+s*w*.245,r=Math.max(44,w*.045),n=s<0?game.health:game.energy
+    const x=mid+s*w*(compact?.148:.245),r=compact?37:Math.max(44,w*.045),n=s<0?game.health:game.energy
     g.rect(x-r-8,y-unit*2.8,2*r+16,unit*2.8+16,'#0a2031',.85)
     text((s<0?'船體　':'推力　')+Math.round(n)+'%',x,y,n<24?'#ff7951':cyan)
     line(x-r,y+8,x+r,y+8,'#071929',5)
@@ -208,7 +235,7 @@ function frame(now){
     const input=controls(Math.floor(acc*120)/120)
     const reason=(input.flip&&locks.roll({cool:game.dash>0}))||
       (input.boost&&locks.thrust({empty:game.energy<=0,exhausted:game.exhausted}))
-    if(reason){music.cue('blocked');inputHint=reason;inputHintUntil=game.time+.6}
+    if(reason&&inputHintUntil<=game.time){music.cue('blocked');inputHint=reason;inputHintUntil=game.time+.6}
     while(acc>=1/120){
       game.step(1/120,input);flip=input.flip=false;acc-=1/120
     }

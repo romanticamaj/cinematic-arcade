@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {T} from './games/stage.js'
-import {drive,surface,tidal} from './games/tidal.js'
+import {drive,surface,tidal,splits} from './games/tidal.js'
 import {foundry,reach,sling} from './games/foundry.js'
 import {tunnel,vault} from './games/depth.js'
 import {crystal,clearCrystal} from './games/crystal.js'
@@ -32,11 +32,16 @@ test('wall ride: one entry, steering, coasting and braking diverge',()=>{
 test('complete three tidal sectors on the high line',()=>{
  const f=fixture(tidal)
  f.press('alt');assert.equal(f.session.intensity,1)
+ const car=f.scene.getObjectByName('Vector')
  for(let i=0;i<4000&&!f.result;i++){
    if(i%290===0)f.press('action')
-   f.tick(['right'])
+   const d=Math.max(0,-car.position.z)
+   const goal=surface(d,splits[Math.min(2,Math.floor(d/600))][1])
+   const error=goal.x-car.position.x
+   f.tick(Math.abs(error)<.45?[]:error>0?['right']:['left'])
  }
  assert.ok(f.learned)
+ assert.match(f.stats,/過門 3\/2/)
  assert.equal(f.result?.[0],'抵達日落港',f.stats)
 })
 test('foundry: height changes collection, cable pulls without removing tangential motion',()=>{
@@ -49,8 +54,9 @@ test('foundry: height changes collection, cable pulls without removing tangentia
 test('foundry: pilot alternate gaps and extract five cores',()=>{
  const f=fixture(foundry),p=f.scene.getObjectByName('Winch').position
  for(let i=0;i<4400&&!f.result;i++){
-   const k=Math.max(0,Math.floor(-p.z/44)),sign=k%2?-1:1
-   const x=(2+k%3)*sign-p.x,y=4*sign-p.y,h=[]
+   const target=f.scene.children.find(o=>o.name==='Ore'&&o.position.z>=p.z-44&&o.position.z<=p.z)?.position
+   if(!target){f.tick();continue}
+   const x=target.x-p.x,y=target.y-p.y,h=[]
    if(Math.abs(x)>.3)h.push(x>0?'right':'left')
    if(Math.abs(y)>.3)h.push(y>0?'up':'down')
    f.tick(h)

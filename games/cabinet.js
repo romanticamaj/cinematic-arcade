@@ -1,3 +1,6 @@
+import {frameView,zoomFor,slices} from './view.js'
+import {coach,paceMenu,recordFor,titles,modeIndex} from '../arcade/pace.js'
+import {stepRepeat} from '../arcade/repeat.js'
 import {portrait} from '../arcade/portrait.js'
 import {Inputs, phaseAfter} from '../arcade/inputs.js'
 import {handlePlayFocus} from '../arcade/play-focus.js'
@@ -85,7 +88,7 @@ function cabinet({game,keys}) {
       $('task').textContent='經典模式 · 獨立紀錄'
     }
   }
-  $('guide').textContent=game.guide
+  $('guide').textContent=game.guide+(backup?'':'　按 C 或畫面上方的視野鍵，切換廣角並回正鏡頭。練習時，青色雙框提示可以按的鍵。')
   $('keys').textContent=game.keys
   const pause=$('pause'), controls=$('controls'), menu=$('menu')
   const renderer=new T.WebGLRenderer({canvas:$('field'),antialias:true,alpha:true})
@@ -104,11 +107,19 @@ function cabinet({game,keys}) {
     const element=$(id)
     if(element.textContent!==value)element.textContent=value
   }
-  const recordKey=(backup?'arcade.best.':'arcade.orbit.best.')+game.art
-  let record=0
-  try{record=Number(localStorage.getItem(recordKey))||0}catch{}
+  const choice=backup?null:paceMenu(id,()=>music.ui('select'),()=>{
+    show(phaseAfter(state,'leave'))
+    changed('title',chapter.title)
+    changed('description',game.description)
+    api.stats('')
+    launch.focus({preventScroll:true})
+  })
+  let mode='arcade'
+  const recordBase=(backup?'arcade.best.':'arcade.orbit.best.')+game.art
   const api={
+    get mode(){return mode},
     clock:()=>music.time(elapsed),
+    suggest:coach(controls,()=>mode),
     learn:()=>{if(!backup&&lesson.unlock())music.cue('unlock')},
     stats:text=>{
       const row=$('stats')
@@ -127,15 +138,22 @@ function cabinet({game,keys}) {
         action.setAttribute('aria-label',value)
       }
     },
-    feedback(text){music.cue('blocked');hint=text;hintUntil=elapsed+.75;changed('cue',text)},
-    cue:text=>changed('cue',elapsed<hintUntil?hint:text),
+    feedback(text,duration=.62,blocked=true){if(blocked)music.cue('blocked');hint=text;hintUntil=elapsed+duration;changed('cue',text)},
+    cue(text,priority=false){
+      if(priority)hintUntil=0
+      changed('cue',elapsed<hintUntil?hint:text)
+    },
     finish(title,description,score,won){
       music.finish(won)
       if(Number.isFinite(score)){
+        const recordKey=recordFor(recordBase,mode)
+        let record=0
+        try{record=Number(localStorage.getItem(recordKey))||0}catch{}
         const improved=score>record
         record=Math.max(record,score)
         try{localStorage.setItem(recordKey,String(record))}catch{}
-        description+=' · '+(improved?'新紀錄':'最佳')+' '+record
+        if(!description.includes(score+' 分'))description+=' · '+score+' 分'
+        description+=' · '+(backup?'':titles[modeIndex(mode)])+(improved?'新紀錄':'最佳')+' '+record
       }
       show(phaseAfter(state,'finish'))
       changed('title',title)
@@ -146,6 +164,7 @@ function cabinet({game,keys}) {
     }
   }
   const session=game.create({scene,camera,api})
+  const repeats=stepRepeat(game,k=>session.press(k))
   const photos=portrait(scene,session.portraits)
   const cast=gallery(renderer,scene,game.art)
   $('showCast').onclick=()=>{
@@ -164,6 +183,22 @@ function cabinet({game,keys}) {
   const view={yaw:0,pitch:0,zoom:1}
   const surface=renderer.domElement
   const touches=new Map()
+  const wide=document.createElement('button')
+  wide.id='wide'
+  wide.title='切換視野並回正鏡頭 (C)'
+  wide.textContent='廣角'
+  wide.setAttribute('aria-pressed','false')
+  if(!backup) $('mute').before(wide)
+  let panorama=false
+  function resetView(){Object.assign(view,{yaw:0,pitch:0,zoom:1});touches.clear()}
+  wide.onclick=()=>{
+    panorama=!panorama
+    resetView()
+    wide.textContent=panorama?'標準':'廣角'
+    wide.setAttribute('aria-pressed',String(panorama))
+    music.ui('select')
+  }
+  surface.classList.toggle('orbitable',!!session.pivot)
   const span=()=>{
     const [a,b]=touches.values()
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))
@@ -179,28 +214,31 @@ function cabinet({game,keys}) {
     if(touches.size===2){
       const old=span()
       drag.x=event.clientX;drag.y=event.clientY
-      view.zoom=T.MathUtils.clamp(view.zoom*old/span(),.7,1.25)
+      view.zoom=T.MathUtils.clamp(view.zoom*old/span(),.9,1.25)
       return
     }
+    if(!session.pivot)return
     view.yaw+=(event.clientX-drag.x)/innerWidth*3
     if(game.art!=='courier')view.yaw=T.MathUtils.clamp(view.yaw,-.42,.42)
-    view.pitch=T.MathUtils.clamp(view.pitch+(event.clientY-drag.y)/innerHeight,-.35,.48)
+    const pitchLimit=game.art==='courier'?.28:game.art==='orbit'?.13:.16
+    view.pitch=T.MathUtils.clamp(view.pitch+(event.clientY-drag.y)/innerHeight,-pitchLimit,pitchLimit)
     drag.x=event.clientX;drag.y=event.clientY
   }
   surface.onlostpointercapture=event=>touches.delete(event.pointerId)
   surface.onwheel=event=>{
-    if(cast.visible)return
-    view.zoom=T.MathUtils.clamp(view.zoom+event.deltaY*.001,.7,1.25)
+    if(cast.visible||state!=='play'||event.ctrlKey)return
+    view.zoom=T.MathUtils.clamp(view.zoom+event.deltaY*.001,.9,1.25)
   }
   surface.ondblclick=()=>Object.assign(view,{yaw:0,pitch:0,zoom:1})
 
   function show(next){
+    choice?.disarm();api.suggest()
     state=next
     menu.dataset.phase=next
     $('notes').open=false
     menu.scrollTop=0
-    if(next==='pause')changed('description',$('stats').dataset.value||game.description)
-    session.cancelInput?.()
+    if(next==='pause')changed('description',(backup?'':titles[modeIndex(mode)]+' · ')+($('stats').dataset.value||game.description))
+    session.cancelInput?.();repeats.reset()
     hintUntil=0;keyboard.reset();pad.reset();touches.clear()
     menu.hidden=next==='play'
     controls.hidden=next!=='play'
@@ -213,8 +251,10 @@ function cabinet({game,keys}) {
   }
   function start(){
     if(state!=='pause'){
+      mode=choice?.active()??'arcade'
       elapsed=0
       Object.assign(view,{yaw:0,pitch:0,zoom:1})
+      camera.zoom=zoomFor(panorama)
       session.reset()
       lesson.reset()
       api.stats('')
@@ -223,6 +263,9 @@ function cabinet({game,keys}) {
     previous=performance.now()
     launch.blur()
     show(phaseAfter(state,'start'))
+    // The portrait control deck changes the canvas height as soon as it opens.
+    // Size it before the first draw so ResizeObserver cannot erase that frame.
+    resize()
   }
 
   function togglePause(){if(state==='play')show(phaseAfter(state,'pause'));else if(state==='pause')start()}
@@ -257,12 +300,14 @@ function cabinet({game,keys}) {
       return
     }
     if(state!=='play')return
+    if(!backup&&event.code==='KeyC'){if(!event.repeat)wide.click();return}
     if(event.code==='Space'&&document.activeElement.matches('button,summary,a'))return
     const action=keys[event.code]
     if(!action||!available.has(action))return
     event.preventDefault()
     if(!event.repeat){
       keyboard.down(event.code,action)
+      repeats.start(action)
       session.press(action)
     }
   })
@@ -270,17 +315,20 @@ function cabinet({game,keys}) {
   handlePlayFocus(controls,()=>{
     if(state==='play')show(phaseAfter(state,'pause'))
   },()=>keyboard.reset())
+  let drawnWidth=0,drawnHeight=0
   function resize(){
     const w=surface.clientWidth,h=surface.clientHeight
-    if(!w||!h)return
+    if(!w||!h||w===drawnWidth&&h===drawnHeight)return
+    drawnWidth=w;drawnHeight=h
     renderer.setSize(w,h,false)
     camera.aspect=w/h
     camera.updateProjectionMatrix()
   }
   new ResizeObserver(resize).observe(surface)
+  addEventListener('resize',resize)
   matchMedia('(orientation: portrait)').addEventListener('change',()=>{
     session.cancelInput?.()
-    keyboard.reset();pad.reset();touches.clear()
+    keyboard.reset();pad.reset();repeats.reset();resetView()
   })
   resize()
   show('ready')
@@ -289,23 +337,22 @@ function cabinet({game,keys}) {
     previous=now
     if(cast.visible){cast.render(now/1000);return}
     if(state!=='play')return
-    elapsed=game.art==='rhythm'?music.time(elapsed+realDelta):elapsed+realDelta
-    pad.tick(Math.min(.08,realDelta))
+    const rhythm=game.art==='rhythm'
+    const delta=Math.min(.1,realDelta)
+    // Integrate steering and collision in short slices. Score notes once, on the audio clock.
+    const count=slices(delta,!rhythm&&!backup)
+    const dt=delta/count
     session.yaw=view.yaw
-    const dt=Math.min(.08,realDelta)
-    session.update(dt,true,new Set([...keyboard.sample(dt),...touchInput.sample(dt)]),elapsed)
-    music.tick(elapsed,session.intensity,session.ambience)
-    const pivot=session.pivot
-    if(pivot){
-      const offset=camera.position.clone().sub(pivot)
-      const orbit=new T.Spherical().setFromVector3(offset)
-      orbit.theta+=view.yaw
-      orbit.phi=T.MathUtils.clamp(orbit.phi+view.pitch,.09,game.art==='courier'?1.22:1.49)
-      orbit.radius*=view.zoom
-      camera.position.setFromSpherical(orbit).add(pivot)
-      camera.lookAt(pivot)
-      camera.rotateZ(session.bank||0)
+    for(let i=0;i<count;i++){
+      elapsed=rhythm?music.time(elapsed+realDelta):elapsed+dt
+      pad.tick(dt)
+      const keys=keyboard.sample(dt)
+      repeats.tick(dt,k=>keys.has(k))
+      session.update(dt,true,new Set([...keys,...touchInput.sample(dt)]),elapsed)
+      if(state!=='play')return
     }
+    music.tick(elapsed,session.intensity,session.ambience)
+    frameView(camera,session,game.art,view,panorama,delta)
     photos.update(camera)
     draw(scene,camera)
   })

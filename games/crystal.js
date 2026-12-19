@@ -1,8 +1,18 @@
 import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {T,mesh,box,ring,artifact,game,neon,alloy,glow,weld} from './terminal.js'
 import {atmosphere} from './cinema.js'
+import {modeIndex} from '../arcade/pace.js'
+import {wrapIndex} from '../arcade/inputs.js'
 const {sin,cos,PI}=Math
-const slot=n=>(n+8)%8
+const slot=n=>wrapIndex(n,8)
+// A shuffled bag ensures every colour can be played, even on a bad streak.
+export function seeds(rng=Math.random){
+ const bag=[]
+ return ()=>{
+   if(!bag.length)bag.push(0,1,2,3)
+   return bag.splice(Math.floor(rng()*bag.length),1)[0]
+ }
+}
 export function clearCrystal(stacks){
  const remove=new Set()
  for(let i=0;i<8;i++)for(let y=0;y<stacks[i].length;y++){
@@ -13,7 +23,7 @@ export function clearCrystal(stacks){
  }
  return remove
 }
-export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，集滿 24 顆。交替在兩環開花可加時 4 秒，得分加倍。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
+export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下切換內外環，B 與下一顆交換。環向、垂直或斜向三連都能消除，白圈預告落點，紅圈代表已滿。交替在兩環開花可加時 4 秒，得分加倍。','← → 旋轉　↑ ↓ 切環　X 交換　Space 落下',[['left','←'],['right','→'],['up','內環'],['down','外環'],['alt','交換'],['action','落下']],({scene,camera,api})=>{
  atmosphere(scene,'courier','bloom')
  const atrium=new T.Group()
  const frame=alloy(0x7b4421,.69,.31),trim=alloy(0xffc36c),jade=alloy(0x063524,.31,.51)
@@ -76,11 +86,15 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  const halo=artifact(scene,'Dock',0,-.6,0,1.1)
  halo.rotation.x=PI/2
  const preview=[new T.Group(),new T.Group()]
- preview.forEach(g=>{scene.add(g);forms.forEach((geo,i)=>mesh(g,geo,surfaces[i],0,0,0))})
+ preview.forEach((g,i)=>{g.name=i?'Next seed':'Current seed';scene.add(g);forms.forEach((geo,i)=>mesh(g,geo,surfaces[i],0,0,0))})
  const blooming=[]
  let previous,relay
  let stacks,idx,level,current,next,total,time,points,flash,combo,timer
- const pick=()=>Math.floor(Math.random()*4)
+ let pick,difficulty,quota,full
+ const interval=()=>[8,5,4][difficulty]-Math.min(2,Math.floor(total/9)) * [0,.35,.65][difficulty]
+ const guide=ring(scene,new T.MeshBasicMaterial({color:0xffedba}),.49,.036,0,0,0)
+ guide.name='Landing'
+ guide.rotation.x=-PI/2
  function add(l,j,color){
    const obj=mesh(pools[l],forms[color],surfaces[color],0,5,0)
    const wire=new T.LineSegments(cuts[color],edgeMaterial)
@@ -97,15 +111,17 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    if(stacks)for(const c of stacks.flat(2))c.obj.removeFromParent()
    stacks=pools.map(()=>Array.from({length:8},()=>[]))
    previous=-1;relay=false
-   idx=total=points=flash=combo=0;time=95;timer=5;level=1;current=0;next=2
+   difficulty=modeIndex(api.mode);quota=[15,24,36][difficulty]
+   pick=seeds(api.rng)
+   idx=total=points=flash=combo=full=0;time=[120,95,76][difficulty];timer=interval();level=1;current=0;next=2
    for(let l=0;l<2;l++)for(let j=0;j<8;j++){add(l,j,(l+j)%4);add(l,j,(l+j)%4)}
  }
  function drop(){
    const row=stacks[level],j=slot(idx)
-   if(row[j].length>=6){time-=3;timer=5;api.sound?.('empty');return}
+   if(row[j].length>=6){time-=difficulty?3:0;timer=interval();full=1;api.sound?.('empty');return}
    add(level,j,current)
    row[j].at(-1).obj.position.y=6.2
-   current=next;next=pick();timer=5;combo=0;flash=0
+   current=next;next=pick();combo=0;flash=full=0
    for(;;){
      const cleared=clearCrystal(row)
      if(!cleared.size)break
@@ -124,6 +140,7 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
      combo++;total+=cleared.size;points+=combo*cleared.size*(relay?200:100);flash=.8
      api.learn();api.sound?.('flower',0,1+combo*.11,.09*combo)
    }
+   timer=interval()
    api.sound?.('seed')
  }
  function press(a){
@@ -141,11 +158,14 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
  reset()
  function update(dt,active){
    if(active){
-     time-=dt;timer-=dt;flash-=dt
+     time-=dt;timer-=dt;flash-=dt;full-=dt
      if(timer<=0)drop()
-     api.stats('開花 '+total+'/24　'+(level?'外環':'內環')+'　'+Math.ceil(time)+'s')
-     api.cue(flash>0?(relay?'雙環開花　加 4 秒':'晶花 ×'+combo):timer<2?'自動落下 '+Math.ceil(timer):previous>=0?(previous?'內環雙倍':'外環雙倍'):'')
-     if(total>=24||time<=0)api.finish(total>=24?'溫室甦醒':'日照結束',total+' 顆晶體',points,total>=24)
+     const col=stacks[level][slot(idx)]
+     const match=col.length>=2&&col.slice(-2).every(c=>c.color===current)
+     api.suggest?.(match&&col.length<6?'action':'')
+     api.stats('開花 '+total+'/'+quota+'　'+(level?'外環':'內環')+' '+(slot(idx)+1)+'/8　'+Math.max(0,Math.ceil(time))+'s')
+     api.cue(full>0?(difficulty?'滿柱 −3 秒，請換位':'滿柱，請換位'):col.length>=6?'已滿，左右換位':flash>0?(relay?'雙環開花　加 4 秒':'晶花 ×'+combo):timer<2?'自動落下 '+Math.ceil(timer):match?'落下可三連':previous>=0?(previous?'內環雙倍':'外環雙倍'):'對齊兩顆同色晶體')
+     if(total>=quota||time<=0)api.finish(total>=quota?'溫室甦醒':'日照結束',total+' 顆晶體',points,total>=quota)
    }
    for(let k=blooming.length-1;k>=0;k--){
      const b=blooming[k],obj=b.obj
@@ -174,16 +194,19 @@ export const crystal=game('bloom','左右旋轉溫室，A 放入晶種。上下�
    const r=2.15+level*1.83
    const turn=pivot.rotation.y+idx*PI/4
    cursor.position.set(sin(turn)*r,.154,cos(turn)*r)
+   const height=stacks[level][slot(idx)].length
+   guide.position.copy(cursor.position).y=.3+.95*height
+   guide.material.color.setHex(height>=6?0xff5544:0xffedba)
    baseGlow.position.set(cursor.position.x,.036,cursor.position.z)
    notch.position.set(cursor.position.x,.149,cursor.position.z+.91)
    column.position.x=cursor.position.x;column.position.z=cursor.position.z
    preview.forEach((g,i)=>{
-     g.position.set(i?1.76:0,7.42,i?1:r)
+     g.position.set(i?1.76:cursor.position.x,7.42,i?1:cursor.position.z)
      g.children.forEach((obj,k)=>obj.visible=k===(i?next:current))
      g.rotation.y+=dt
    })
    flower.rotation.y+=dt*.82;aura.material.opacity=.33+Math.max(0,flash)*.65
-   camera.position.set(0,11.45,camera.aspect<1?15.9:11.4);camera.lookAt(0,1.9,0)
+   camera.position.set(0,11.8,Math.max(12.2,10.55/camera.aspect));camera.lookAt(0,2.15,0)
  }
  return {portraits:[photoAnchor(flower,.46,2.3)],press,reset,update}
 },true)

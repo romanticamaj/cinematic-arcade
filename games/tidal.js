@@ -1,5 +1,6 @@
 import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
+import {modeIndex} from '../arcade/pace.js'
 import {T,mesh,box,ring,artifact,axis,game,neon,alloy,clamp,weld} from './terminal.js'
 import {wake} from './wake.js'
 import {cloudBank} from './cinema.js'
@@ -7,6 +8,11 @@ import {cloudBank} from './cinema.js'
 const {sin,cos,abs,max,min}=Math, V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
 const smooth=T.MathUtils.smoothstep
 export const length=1800
+// Centre lines in road arc length. The second bend cuts inward; the third climbs again.
+export const splits=[[-10,25],[-5.6,12.5],[-7.2,19.5]]
+export function lineHint(offset){
+ return abs(offset)<2.85?'保持':offset<0?'左修':'右修'
+}
 // Arc length across the road, including its bank. Both tyres and the mesh sample this surface.
 export function surface(d,u){
  const t=((d%600)+600)%600
@@ -151,7 +157,7 @@ function road(scene){
  }
  return root
 }
-export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，右側爬牆穿金環加 350 分並充電。維持速度與右推角度，煞車會滑回內圈。貼車補電，三次分流後抵港。','← → 轉向　Space 渦輪　↓ 煞車　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
+export const tidal=game('sunward','每段選一扇門，依地面箭頭修正路線。第二段往內收，第三段再展開。左側青環加 4 秒，右側爬牆穿金環加 350 分並充電。維持速度與右推角度，煞車會滑回內圈。貼車補電，三次分流後抵港。','← → 轉向　Space 渦輪　↓ 煞車　X 換台',[['action','渦輪'],['down','煞車'],['alt','換台']],({scene,camera,api})=>{
  cloudBank(scene,true)
  scene.add(new T.HemisphereLight(0xffe6cb,0x71506c,1.22))
  if(typeof window!=='undefined'){
@@ -273,14 +279,14 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
  const traffic=Array.from({length:6},(_,i)=>({obj:artifact(scene,'Comet',0,0,0,1.56),lane:[-4,0,4,0,-4,4][i]}))
  const ghost=artifact(scene,'Vector')
  let best=[]
- const save='arcade.sunward.replay.v1'
- try{best=JSON.parse(localStorage.getItem(save))||[]}catch{}
+ let save
  const s={},normal=V(),ahead=V()
  // Both arches follow the road normal, including the near-vertical magnetic lane.
  const gates=[]
  for(let sector=0;sector<3;sector++)for(const high of [false,true]){
-   const d=sector*600+364,u=high?25:-10
+   const d=sector*600+364,u=splits[sector][Number(high)]
    const frame=new T.Group()
+   frame.name=high?'Gold gate':'Time gate'
    scene.add(frame)
    pose(frame,d,u)
    const paint=neon(high?0xffa52d:0x36fff4,2)
@@ -291,17 +297,33 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
      box(frame,paint,4.75*sin(a),4.75*cos(a),0,.29,.59,.18).rotation.z=-a
    }
    weld(frame)
-   gates.push({frame,d,u,high})
+   const guide=new T.Group()
+   for(let j=1;j<=6;j++){
+     const mark=new T.Group()
+     pose(mark,d-j*15,u)
+     for(const s of [-1,1])box(mark,paint,s*.51,.055,0,1.37,.045,.22).rotation.y=-s*.56
+     guide.add(mark)
+   }
+   // Six chevrons lead into the centre of each opening.
+   scene.add(guide)
+   gates.push({frame,d,u,high,guide})
  }
- let cleared,gatePoints
+ let cleared,gatePoints,passed,difficulty,limit
  let radio,clock,battery,bonus,pass,delay,notice,section,acc,tape,finished
  function reset(){
+   difficulty=modeIndex(api.mode);limit=[78,63,53][difficulty]
+   save='arcade.sunward.replay.v2.'+difficulty
+   best=[]
+   try{
+     const stored=JSON.parse(localStorage.getItem(save))
+     if(Array.isArray(stored)&&stored.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))best=stored
+   }catch{}
    Object.assign(s,{speed:23,d:0,u:0,dx:0,lateral:0,yaw:0,boost:0,high:0,brake:0})
    exhaust.reset()
    ghost.visible=false
-   cleared=gatePoints=0
+   passed=cleared=gatePoints=0
    clock=pass=delay=section=bonus=radio=acc=0;battery=70;notice='';finished=false;tape=[]
-   traffic.forEach((o,i)=>{o.at=58+i*47;o.past=false})
+   traffic.forEach((o,i)=>{o.at=58+i*47;o.past=false;o.obj.visible=false})
  }
  reset()
  function press(a){
@@ -322,30 +344,42 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
    if(!active&&!finished)s.d=0
    if(active){
      acc+=dt
-     while(acc>=1/60){
+     while(acc>=1/60&&s.d<length){
+       const oldD=s.d,oldU=s.u
        drive(s,axis(h)*(this.throttle||1),h.has('down'),1/60)
-       clock+=1/60;acc-=1/60
-     }
-     if(tape.length<=Math.floor(clock*10))tape.push([+s.d.toFixed(2),+s.u.toFixed(2)])
-     delay-=dt
-     if(cleared<3&&s.d>=gates[cleared*2].d){
-       const gate=gates[2*cleared+(s.u>0?1:0)]
-       cleared++
-       if(abs(s.u-gate.u)<4.6){
-         if(gate.high){gatePoints+=350;battery=min(100,battery+40);notice='磁軌 +350 分 · 電量 +40'}
-         else{bonus+=4;notice='橋下 +4 秒'}
-         delay=1.2;api.sound?.(gate.high?'gold':'cyan',gate.high?.54:-.54)
+       const fraction=s.d<=length?1:(length-oldD)/(s.d-oldD)
+       clock+=fraction/60;acc-=1/60
+       if(fraction<1){s.u=T.MathUtils.lerp(oldU,s.u,fraction);s.d=length}
+       if(tape.length<=Math.floor(clock*10))tape.push([+s.d.toFixed(2),+s.u.toFixed(2)])
+       if(cleared<3&&s.d>=gates[cleared*2].d){
+         // Interpolate exactly at the plane, not at the end of a slow render frame.
+         const u=T.MathUtils.lerp(oldU,s.u,(gates[cleared*2].d-oldD)/(s.d-oldD))
+         const gate=gates[2*cleared+Number(u>0)]
+         cleared++
+         if(abs(u-gate.u)<4.6){
+           passed++
+           if(gate.high){gatePoints+=350;battery=min(100,battery+40);notice='磁軌 +350 分 · 電量 +40'}
+           else{bonus+=4;notice='橋下 +4 秒'}
+           api.sound?.(gate.high?'gold':'cyan',gate.high?.54:-.54)
+         }else{
+           notice='錯過光環 · '+(u>gate.u?'太靠右':'太靠左')
+           api.sound?.('blocked')
+         }
+         delay=1.25
        }
      }
+     delay-=dt
      if(s.d>(section+1)*600-80){
        section++;api.learn();api.sound?.('section')
        battery=min(100,battery+30)
      }
    }
-   for(const gate of gates)gate.frame.visible=gate.d-s.d<185&&gate.d>s.d-7
+   for(const gate of gates)gate.frame.visible=gate.guide.visible=gate.d-s.d<195&&gate.d>s.d-7
+   let hazard=Infinity
    traffic.forEach((o,i)=>{
      o.at+=active?dt*(12+i):0
      const gap=o.at-s.d
+     if(!o.past&&gap>0&&abs(o.lane-s.u)<2.2)hazard=min(hazard,gap/max(1,s.speed-12-i))
      if(gap< -16){o.at+=282;o.past=false}
      o.obj.visible=gap> -12&&gap<215
      pose(o.obj,o.at,o.lane)
@@ -377,25 +411,32 @@ export const tidal=game('sunward','每段選一扇門。左側青環加 4 秒，
    tail.intensity=1.13+3.8*s.brake
    const flow=exhaust.update(active?dt:0,s,brake,normal)
    const portrait=camera.aspect<1
-   const eye=car.position.clone().addScaledVector(ahead,portrait?-8.74:-7.03).addScaledVector(normal,1.5).addScaledVector(up,1.58)
+   const eye=car.position.clone().addScaledVector(ahead,portrait?-9.1:-7.52).addScaledVector(normal,2.18).addScaledVector(up,1.68)
    if(!active&&!finished)eye.add(portrait?V(0,1,0):V(-4.4,.4,-1))
    camera.position.copy(eye)
    sun.position.copy(car.position).add(V(-19,23,-16));sun.target.position.copy(car.position)
    camera.up.copy(up).lerp(normal,.18).normalize()
    camera.fov=(portrait?77:61)+7*smooth(flow,.17,1);camera.updateProjectionMatrix()
-   camera.lookAt(surface(s.d+10,s.u).add(V(0,portrait ? .15 : -.34,0)))
+   camera.lookAt(surface(s.d+14,s.u).add(V(0,.18,0)))
    if(!active&&portrait)camera.lookAt(car.position.clone().add(V(0,-2.4,-1)))
    if(!active)return
-   const time=63-clock+bonus
-   api.stats(Math.floor(s.d)+' m　'+Math.round(s.speed*3.6)+' km/h　電量 '+battery+'　'+Math.ceil(time)+'s')
-   const t=s.d%600
-   api.cue(delay>0?notice:t>80&&t<205?'左青環 +4 秒　右金環 +350 分':t>220&&t<470?s.u>14?'磁軌　'+s.high.toFixed(1)+'s':s.u< -5?'青環 · 加時':'左加時　右磁軌加分':radio?'FM 02 · MIRAGE':'FM 01 · CITRUS')
-   if(time<=0||s.d>=length){
+   const time=limit-clock+bonus,required=difficulty+1
+   api.stats(Math.floor(s.d)+' m　'+Math.round(s.speed*3.6)+' km/h　電量 '+battery+'　過門 '+passed+'/'+required+'　'+Math.max(0,Math.ceil(time))+'s')
+   const next=gates[cleared*2+Number(s.u>0)],remaining=next?.d-s.d
+   const hint=remaining<150?(next.high?'金環':'青環')+' · '+lineHint(next.u-s.u)+' '+Math.ceil(remaining)+' m':
+     remaining<280?'左青環 +4 秒　右金環 +350 分':cleared===3?'終點前衝刺':radio?'FM 02 · MIRAGE':'FM 01 · CITRUS'
+   api.suggest?.(hazard>=1.5&&battery>=30&&s.boost<=0&&!brake&&(cleared===3||remaining>175)?'action':'')
+   api.cue(delay>0?notice:hazard<1.25?'前方有車，變線':hint,hazard<1.25||delay>0)
+   const eliminated=passed+3-cleared<required
+   if(time<=0||s.d>=length||eliminated){
      finished=true
-     if(s.d>=length&&(!best.length||best.length>tape.length)){
+     const won=s.d>=length&&passed>=required&&time>=0
+     if(won&&(!best.length||best.length>tape.length)){
        best=tape;try{localStorage.setItem(save,JSON.stringify(best))}catch{}
      }
-     api.finish(s.d>=length?'抵達日落港':'錯過末班車','高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次',Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60),s.d>=length)
+     api.finish(won?'抵達日落港':eliminated?'過門數不足':'錯過末班車',
+       '通過 '+passed+' 道門 · '+(eliminated?'沿地面箭頭提早回正':('高線 '+s.high.toFixed(1)+' 秒 · 擦身 '+pass+' 次')),
+       Math.floor(gatePoints+s.d+s.high*90+pass*120+max(0,time)*60*Number(won)),won)
    }
  }
  return {portraits:[photoAnchor(car,.88,1.36)],reset,press,update,get intensity(){return radio},get ambience(){return {speed:s.speed/50,brake:s.brake>.25}}}

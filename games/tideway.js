@@ -1,9 +1,10 @@
 import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
+import {modeIndex} from '../arcade/pace.js'
 import {fit} from './models.js'
 import {T,weld,mesh,glow,box,ring,neon,alloy,mod,artifact,game,stage,overhead} from './terminal.js'
 
-export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避開貨車，踏上木筏，等浮台降低再跳上去。到金環送燈。中途繞去取粉燈，可立即恢復凝時。空白鍵可暫停車流與水流，限時 90 秒。','方向鍵 跳躍　Space 凝時',[['up','↑'],['left','←'],['down','↓'],['right','→'],['action','凝時']],({scene,camera,api})=>{
+export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避開貨車，踏上木筏，等浮台降低再跳上去。到金環送燈。中途繞去取粉燈，可立即恢復凝時。青圈表示下一跳可以落腳，紅叉表示還要等。空白鍵可暫停車流與水流。','方向鍵 跳躍　Space 凝時',[['up','↑'],['left','←'],['down','↓'],['right','→'],['action','凝時']],({scene,camera,api})=>{
  const field=stage(scene,'tideway',12,14),pivot=new T.Vector3()
  const pip=new T.Group()
  pip.name='Pip'
@@ -80,25 +81,45 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
  }
  for(const x of route){
    const gate=ring(scene,lamp,.54,.059,x,.47,-6)
+   gate.name='Lantern gate '+lights.length
    lights.push(gate)
  }
  const charm=mesh(scene,new T.OctahedronGeometry(.31),neon(0xff557e),2,.61,1)
  ring(charm,edge,.4,.034,0,0,0)
  glow(charm,0xff6280,1.5,0,0,0)
- let collected,refill
+ // Project the next hop onto the lane at landing time, including the end of a freeze.
+ const preview=new T.Group()
+ preview.name='Next landing'
+ scene.add(preview)
+ const safe=ring(preview,new T.MeshBasicMaterial({color:0x8ffff2}),.205,.045,0,0,.025)
+ mesh(preview,new T.CircleGeometry(.32,28),new T.MeshBasicMaterial({color:0x081923,transparent:true,opacity:.86}),0,0,0)
+ const stop=new T.Group()
+ preview.add(stop)
+ const dangerInk=new T.MeshBasicMaterial({color:0xff6744})
+ for(const side of [-1,1])box(stop,dangerInk,0,0,.025,.084,.47,.038).rotation.z=side*Math.PI/4
+ let collected,refill,difficulty,quota,reason
  let lift=0,x,n,jump,origin,waiting,cool,ice,life,delivered,clock,time,penalty
- function home(){
-   x=n=jump=lift=0;waiting=null;pip.rotation.set(-.28,0,0);pip.position.set(0,.08,6);origin=pip.position.clone()
+ function home(row=0){
+   n=row;x=jump=lift=0;waiting=null;pip.rotation.set(-.28,0,0);pip.position.set(0,.08,6-row);origin=pip.position.clone()
  }
- function reset(){home();collected=refill=0;charm.visible=true;life=4;delivered=clock=penalty=cool=ice=0;time=90}
+ function reset(){
+   difficulty=modeIndex(api.mode);quota=difficulty===0?1:3
+   home();reason='';collected=refill=0;charm.visible=true;life=[5,4,3][difficulty]
+   delivered=clock=penalty=cool=ice=0;time=[90,90,75][difficulty]
+ }
  reset()
  function press(key){
-   if(key==='action'&&!blocked(api,'freeze',{cool:cool>0})){ice=1.85;cool=7;api.sound?.('freeze')}
+   if(key==='action'&&!blocked(api,'freeze',{cool:cool>0})){ice=[2.6,1.85,1.6][difficulty];cool=[4,7,7][difficulty];api.sound?.('freeze')}
    if(['up','left','right','down'].includes(key))waiting=key
  }
  function follow(){
-   pivot.set(x*.7,.13,Math.max(-5.8,pip.position.z-2.99))
-   camera.position.set(x*.8,3.88,Math.max(-5.8,pip.position.z-2.99)+(camera.aspect<1?7.05:6.1))
+   const finish=T.MathUtils.smoothstep(6-pip.position.z,6.75,11.5)
+   // Follow the arc on screen. The logical destination changes on take-off.
+   const px=pip.position.x
+   const center=T.MathUtils.lerp(px,(px+(route[delivered]??px))/2,finish)
+   const push=Math.max(0,Math.abs(px-center)*2.6/camera.aspect-3.6)
+   pivot.set(center,.13,Math.max(-6,pip.position.z-2.35))
+   camera.position.set(center,5.6+push,pivot.z+6.7+push*.6)
    camera.lookAt(pivot)
  }
  function update(dt,active,h){
@@ -110,7 +131,8 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
    field.tick(dt);time-=dt;ice-=dt;cool-=dt;penalty-=dt
    if(ice<=0&&ice+dt>0)api.sound?.('thaw')
    if(cool<=0&&cool+dt>0)api.sound?.('ready')
-   const delta=ice>0?0:dt*(1+delivered*.14)
+   const speed=[.72,1,1.15][difficulty]+delivered*.14
+   const delta=Math.min(dt,Math.max(0,-ice))*speed
    clock+=delta
    for(const lane of lanes)lane.pieces.forEach((o,i)=>{
      o.position.x=mod(lane.speed*clock+i*5+lane.n*2.1+7.5,15)-7.5
@@ -134,8 +156,8 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      const a=Number(key==='right')-Number(key==='left'),b=Number(key==='up')-Number(key==='down')
      if(Math.abs(x+a)<=5.6&&n+b>=0&&n+b<=12){
        const next=lanes.find(l=>l.river&&l.n===n+b)
-       if(next&&next.pieces[0].position.y>lift+.59){api.feedback?.('等浮台下降');api.sound?.('blocked');return}
-       n+=b;x+=a;jump=.17;pip.rotation.y=a*.67;api.sound?.('hop',x/9,1+n*.035)
+       if(next&&next.pieces[0].position.y>lift+.59)api.feedback?.('等浮台下降')
+       else{n+=b;x+=a;jump=Math.max(0,.17-dt);pip.rotation.y=a*.67;api.sound?.('hop',x/9,1+n*.035)}
      }else api.feedback?.('已到邊界')
    }
    let danger=false
@@ -158,16 +180,34 @@ export const tideway=game('tideway','方向鍵或觸控方向盤逐格跳。避�
      charm.visible=false;collected++;cool=0;refill=1;api.sound?.('collect')
    }
    if(danger){
-     life--;penalty=.49;api.sound?.(lane?.river?'water':'damage');field.pop(x,6-n);home()
+     refill=0
+     const island=lane?.river&&difficulty===0
+     reason=lane?.river?(Math.abs(x)>5.85?'漂出河道，往中央跳':'落水，等木筏到圈下'):'撞車，先看車流再跳'
+     life--;penalty=.49;api.sound?.(lane?.river?'water':'damage');field.pop(x,6-n);home(island?5:0)
    }else if(n===12&&jump<=0&&Math.abs(x-route[delivered])<.68){
      delivered++;charm.visible=true;api.sound?.('lantern');home();cool=0
    }
    follow()
-   api.stats('送達 '+delivered+'/3　命 '+life+'　凝時 '+(cool>0?Math.ceil(cool)+'s':'就緒')+'　'+Math.ceil(time)+'s')
-   api.cue(refill>0?'凝時恢復　加 120 分':penalty>0?'重新出發':ice>0?'潮汐暫停':n===12?'移到金環下方':n>=5&&n<10&&lanes.find(l=>l.n===n+1).pieces[0].position.y>lift+.59?'等浮台下降':n===5&&charm.visible?'取粉燈恢復凝時':'')
-   if(delivered===3||life<=0||time<=0){
-     const score=collected*120+delivered*500+(delivered===3?Math.ceil(time)*10+life*100:0)
-     api.finish(delivered===3?'燈塔點亮':'錯過船班',delivered+' 盞 · '+score+' 分',score,delivered===3)
+   const next=lanes.find(l=>l.n===n+1)
+   const high=next?.river&&next.pieces[0].position.y>lift+.59
+   preview.visible=!!next&&jump<=0&&penalty<=0
+   if(preview.visible){
+     const duration=dt>0?Math.ceil(.17/dt)*dt:.17
+     const ahead=Math.max(0,duration-Math.max(0,ice))*speed
+     const on=next.pieces.some(o=>Math.abs(x-o.position.x-next.speed*ahead)<(next.river?1.72:1.073))
+     safe.visible=!high&&(next.river?on:!on)
+     stop.visible=!safe.visible
+     preview.position.set(x,1.42+Math.max(lift,next.river?next.pieces[0].position.y:0),5-n)
+     preview.quaternion.copy(camera.quaternion)
+   }
+   api.suggest?.(preview.visible&&safe.visible?'up':'')
+   api.stats('送達 '+delivered+'/'+quota+'　命 '+life+'　凝時 '+(cool>0?Math.ceil(cool)+'s':'就緒')+'　'+Math.max(0,Math.ceil(time))+'s')
+   const goal=route[delivered]-x
+   api.cue(penalty>-.5&&reason?reason:refill>0?'凝時恢復　加 120 分':ice>0?'潮汐暫停':n>=11?Math.abs(goal)<.68?'向上送燈':goal>0?'金環在右側':'金環在左側':high?'等浮台下降':n===5&&charm.visible?'取粉燈恢復凝時':n===0?'青圈可跳，紅叉先等':'')
+   if(delivered===quota||life<=0||time<=0){
+     const won=delivered===quota
+     const score=collected*120+delivered*500+(won?Math.ceil(time)*10+life*100:0)
+     api.finish(won?'燈塔點亮':'錯過船班',(won?'':life<=0?reason+' · ':'時間到 · ')+delivered+' 盞 · '+score+' 分',score,won)
    }
  }
  return {portraits:[photoAnchor(pip,.79,1.01)],reset,press,update,pivot,cancelInput(){waiting=null},get intensity(){return n>=6?1:0},get ambience(){return {frozen:ice>0}}}

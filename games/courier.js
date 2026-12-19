@@ -1,6 +1,7 @@
 import {anchor as photoAnchor} from '../arcade/portrait.js'
 import {blocked} from '../arcade/locks.js'
 import {screenHeading} from '../arcade/inputs.js'
+import {modeIndex} from '../arcade/pace.js'
 import {atmosphere, wetFloor, neon, alloy, glow, weld} from './cinema.js'
 import {fit} from './models.js'
 import {T, box, ring, mesh, random} from './stage.js'
@@ -58,6 +59,7 @@ function route(start, end) {
 const parcelCells = [[3,1],[9,1],[5,5],[1,9],[9,9],[11,7],[7,11]].map(([x,z])=>index(x,z))
 const start = index(1,1)
 const exit = index(11,11)
+export const delivery={floor,start,exit,parcelCells,route,coordinates}
 const offset = (size-1)/2
 const world = id => {
   const [x,z] = coordinates(id)
@@ -213,6 +215,7 @@ export const courier = {
       return body
     }
     const courierBody=drone(cyan,0x00ffce)
+    courierBody.name='Courier'
     courierBody.scale.setScalar(1.15)
     const pulseRing=ring(scene,cyan,1,.018,0,.06,0)
     pulseRing.rotation.x=-Math.PI/2
@@ -223,12 +226,32 @@ export const courier = {
       return {cell,object}
     })
     const urgent=ring(scene,cyan,.34,.035,0,0,0)
-    let rush,rushUntil
+    let rush,rushUntil,difficulty,chargeTime
+    // Guidance stops at the next corner in arcade mode. The player still chooses the route.
+    const trail=Array.from({length:4},()=>{
+      const dot=ring(scene,cyan,.14,.031,0,.04,0)
+      dot.rotation.x=-Math.PI/2;dot.name='Route light'
+      return dot
+    })
+    let previousCell,previousGoal
+    function showRoute(){
+      const goal=collected===parcels.length?exit:rush?.cell??parcels.find(p=>p.object.visible)?.cell
+      if(previousCell===player&&previousGoal===goal)return
+      previousCell=player;previousGoal=goal
+      let cell=player
+      trail.forEach((dot,i)=>{
+        dot.visible=i<[4,1,0][difficulty]&&cell!==goal
+        if(dot.visible){
+          cell=route(cell,goal);place(dot,cell)
+          dot.material=goal===exit?amber:cyan
+        }
+      })
+    }
     function dispatch(){
       if(rush)rush.rush=false
       // Every delivery starts a new deadline. Taking a gold core reroutes the job.
       rush=parcels.find(p=>p.object.visible)
-      if(rush){rush.rush=true;rushUntil=elapsed+8;api.sound?.('rush')}
+      if(rush){rush.rush=true;rushUntil=elapsed+[12,8,5][difficulty];api.sound?.('rush')}
     }
     const hunters=[index(11,3),index(3,11)].map(cell=>({spawn:cell,cell,object:drone(red,0xff1836)}))
     let player, wanted, facing, angle, overview, zoom, elapsed, playerWait, hunterWait, cooldown, stunned, lives, invincible, collected, last
@@ -247,9 +270,11 @@ export const courier = {
     function signal(text){notice=text;noticeEnd=elapsed+.85}
     function place(object,cell){const pos=world(cell);object.position.x=pos.x;object.position.z=pos.z}
     function reset(){
+      difficulty=modeIndex(api.mode);chargeTime=[5,7,8][difficulty]
+      previousCell=previousGoal=null
       landingCell=null;flight=0;heading=1;launch=false;air=vaultDelay=chain=deadline=points=noticeEnd=0;notice=''
       player=start;wanted=null;facing=0;angle=0;overview=false;zoom=0
-      elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=3;last=''
+      elapsed=playerWait=hunterWait=cooldown=stunned=invincible=collected=0;lives=[4,3,3][difficulty];last=''
       rush=null;rushUntil=0;urgent.visible=false
       for(const parcel of parcels){parcel.object.visible=true;parcel.rush=false}
       for(const hunter of hunters){hunter.cell=hunter.spawn;place(hunter.object,hunter.cell)}
@@ -263,7 +288,7 @@ export const courier = {
       if(action==='turn'){facing++;api.sound?.('turn')}
       if(action==='map'){overview=!overview;api.sound?.('map')}
       if(action==='pulse'&&!blocked(api,'pulse',{cool:cooldown>0})){
-        cooldown=7;stunned=2.4
+        cooldown=chargeTime;stunned=[3,2.4,1.9][difficulty]
         place(pulseRing,player)
         api.sound?.('pulse')
       }
@@ -275,8 +300,8 @@ export const courier = {
       const aspect=camera.aspect
       const viewAngle=angle+(this.yaw||0)
       const diagonal=Math.abs(Math.sin(viewAngle))+Math.abs(Math.cos(viewAngle))
-      const distance=Math.max(4.25,2.72/aspect)
-      const height=Math.max(15,14.5/aspect)*diagonal
+      const distance=Math.max(5.05,3.48/aspect)
+      const height=Math.max(17.7,15.8/aspect)*diagonal
       pivot.copy(courierBody.position).multiplyScalar(1-zoom)
       pivot.y=.29
       camera.position.set(Math.sin(angle)*distance*(1-zoom*.92),distance*.81+(height-distance*.81)*zoom,Math.cos(angle)*distance*(1-zoom*.92)).add(pivot)
@@ -312,26 +337,28 @@ export const courier = {
       if(input&&playerWait<=0){
         const step=neighbor(player,compass[heading])
         wanted=null
-        playerWait=.13/(this.throttle||1)
+        // A rejected turn must not consume a movement beat.
+        playerWait=0
         if(flight>0&&!floor.has(step)&&step>=0){
           const far=neighbor(step,compass[heading])
-          if(floor.has(far))player=far
+          if(floor.has(far)){player=far;playerWait=.13}
         }
-        if(floor.has(step)){player=step;api.sound?.('foot',0,(stunned>0?1.55:1)*(1+player%2*.15))}
+        if(floor.has(step)){player=step;playerWait=.13;api.sound?.('foot',0,(stunned>0?1.55:1)*(1+player%2*.15))}
       }
       if(hunterWait<=0&&stunned<=0&&!hunters.some(hunter=>hunter.cell===player)){
         // One hunter follows the trail. The second tries to cut off the next corridor.
         let ahead=player
-        for(let i=0;i<3;i++){
+        for(let i=0;i<[1,3,4][difficulty];i++){
           const next=neighbor(ahead,compass[heading])
           if(!floor.has(next))break
           ahead=next
         }
         hunters.forEach((hunter,i)=>{
-          const target=i&&hunter.cell!==ahead&&world(hunter.cell).distanceTo(world(player))>2?ahead:player
+          const target=i&&hunter.cell!==ahead&&world(hunter.cell).distanceTo(world(player))>(difficulty===2?1:2)?ahead:player
           hunter.cell=route(hunter.cell,target)
         })
-        hunterWait=Math.max(.28,.92-elapsed*.006)
+        // Carry fractional time into the next chase step without banking a stun.
+        hunterWait=Math.max(-dt,hunterWait)+Math.max([.55,.28,.245][difficulty],[1.25,.92,.69][difficulty]-elapsed*.006-collected*.035)
       }
       if(stunned>0&&cooldown>0)for(const hunter of hunters){
         if(air>0||flight>0||hunter.cell!==player||hunter.cell===hunter.spawn)continue
@@ -345,6 +372,7 @@ export const courier = {
         api.sound?.('damage')
         if(lives===0){api.finish('通訊中斷', '回收 '+collected+'/7 · '+points+' 分',points,false);return}
         player=start;invincible=3;stunned=1.5;cooldown=playerWait=air=flight=0
+        signal('遭攔截，核心保留')
         wanted=landingCell=null;launch=false;heading=1;vaultDelay=0
         pulseRing.visible=false
         place(courierBody,player);courierBody.position.y=.79
@@ -403,14 +431,25 @@ export const courier = {
         if(Math.hypot(dx,dz)>.01)hunter.object.rotation.y=Math.atan2(dx,dz)
         hunter.object.rotation.z=stunned>0?Math.sin(elapsed*12)*.45:0
       }
-      pulseRing.visible=stunned>1.9&&cooldown>6.5
-      pulseRing.scale.setScalar(1+(7-cooldown)*6)
+      pulseRing.visible=stunned>0&&cooldown>chargeTime-.5
+      pulseRing.scale.setScalar(1+(chargeTime-cooldown)*6)
+      showRoute()
       gate.scale.setScalar(collected===parcels.length ? 1.25+.13*Math.sin(elapsed*9) : .85)
       drawMap(player,parcels,hunters,angle+(this.yaw||0),!overview,stunned>0)
       const status='核心 '+collected+'/7　命 '+lives+'　脈衝 '+(cooldown>0?Math.ceil(cooldown)+'s':'就緒')
       const hud=status+'　越牆 '+(vaultDelay>0?Math.ceil(vaultDelay)+'s':'就緒')+'　'+points+' 分'
       if(hud!==last){api.stats(hud);last=hud}
-      api.cue(elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':rush?'青環急件 '+Math.ceil(rushUntil-elapsed)+'s · +300':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':'')
+      // Beginners can respond one corridor step earlier, even on a slow frame.
+      const danger=stunned<=0&&invincible<=0&&flight<=0&&air<=0&&hunters.some(h=>{
+        const steps=Math.abs(h.cell%size-player%size)+Math.abs(Math.floor(h.cell/size)-Math.floor(player/size))
+        if(steps<=1)return true
+        return !difficulty&&steps===2&&compass.some(dir=>{
+          const through=neighbor(player,dir)
+          return floor.has(through)&&[1,size].includes(Math.abs(through-h.cell))
+        })
+      })
+      api.suggest?.(danger&&cooldown<=0?'pulse':'')
+      api.cue(danger&&cooldown<=0?'追兵靠近，發動脈衝':elapsed<noticeEnd?notice:collected===parcels.length?'前往琥珀色出口':rush?'青環急件 '+Math.ceil(rushUntil-elapsed)+'s · +300':chain?'連收 ×'+chain+' · '+Math.ceil(deadline-elapsed)+'s':!collected?'收集金色核心':'',danger&&cooldown<=0)
     }
     return {portraits:[photoAnchor(courierBody,.24,1.04),photoAnchor(hunters[0].object,.21,1.12,'追擊者')],reset,press,update,pivot,cancelInput(){wanted=null;launch=false}}
   }

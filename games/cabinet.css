@@ -40,8 +40,8 @@ body[data-art] #menu{
  justify-items:start;padding-inline:6vw
 }
 .card{box-sizing:border-box;width:min(480px,100%);border-radius:3px;background:linear-gradient(120deg,#080f19ee,#080f197d)}
-#field{cursor:grab}
-#field:active{cursor:grabbing}
+#field.orbitable{cursor:grab}
+#field.orbitable:active{cursor:grabbing}
 @media(max-width:650px){
  body[data-art] #menu{align-items:end;padding-bottom:max(5vh,env(safe-area-inset-bottom))}
 }

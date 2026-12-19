@@ -40,8 +40,8 @@ body[data-art] #menu{
  justify-items:start;padding-inline:6vw
 }
 .card{box-sizing:border-box;width:min(480px,100%);border-radius:3px;background:linear-gradient(120deg,#080f19ee,#080f197d)}
-#field{cursor:grab}
-#field:active{cursor:grabbing}
+#field.orbitable{cursor:grab}
+#field.orbitable:active{cursor:grabbing}
 @media(max-width:650px){
  body[data-art] #menu{align-items:end;padding-bottom:max(5vh,env(safe-area-inset-bottom))}
 }
@@ -434,7 +434,7 @@ body #menu.print:not([hidden]){
 #menu.print summary:after{content:'+';font-size:21px}
 #menu.print details[open] summary:after{content:'−'}
 #menu.print details p{font-size:15px;margin:8px 0}
-#menu.print details nav{display:flex;gap:28px;text-decoration:underline;text-underline-offset:5px}
+#menu.print details nav{display:flex;flex-wrap:wrap;gap:0 20px;text-decoration:underline;text-underline-offset:5px}
 #menu.print #next{align-self:flex-end;margin:0 0 max(16px,env(safe-area-inset-bottom));font-weight:600}
 #menu.print a:hover,#menu.print #showCast:hover{text-decoration:underline;text-underline-offset:6px}
 @media(max-aspect-ratio:1/1){
@@ -529,5 +529,66 @@ body:has(.flight-back) header button{font:600 12px system-ui!important;letter-sp
 @media(orientation:landscape) and (any-pointer:coarse),(orientation:landscape) and (max-width:740px){
  body .lesson:not([hidden]),body[data-art] .lesson:not([hidden]){
   bottom:auto;top:60px;right:max(12px,env(safe-area-inset-right))
+ }
+}
+
+/* Keep the rules on the exhibition label, outside the play surface. */
+#menu.print .pace{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:15px;text-shadow:none}
+#menu.print[data-phase=pause] .pace{display:none}
+#menu.print #endRun{display:none}
+#menu.print[data-phase=pause] .actions{flex-wrap:wrap;gap:4px 18px}
+#menu.print[data-phase=pause] #endRun{
+ display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:86px;
+ border:1px solid #fff4dc80;border-radius:32px;color:var(--cream);background:#0b192980;
+ font:600 15px system-ui;padding:0 12px;cursor:pointer;touch-action:manipulation
+}
+#menu.print[data-phase=pause] #endRun[data-confirm]{border-color:#ffbd99;color:#ffcfaa;background:#401e1f}
+#menu.print .pace button{
+ display:inline-flex;align-items:center;justify-content:center;width:auto;height:44px;aspect-ratio:auto;
+ position:static;min-width:68px;text-shadow:none;padding:0 14px;margin:0;border:1px solid #f9e2b755;
+ border-radius:6px;background:#0c2331cf;color:#f9edcf;backdrop-filter:blur(10px);
+ box-shadow:none;transform:none;touch-action:manipulation;font:600 14px/1.2 system-ui
+}
+#menu.print .pace button[aria-pressed=true]{background:#f7d492;color:#1b2831;border-color:#ffe7b1}
+#menu.print #paceNote{flex-basis:100%;font-size:14px;line-height:1.5;color:#fff4dc;margin-top:3px;text-shadow:0 1px 4px #071420}
+#menu.print .pace+.actions{margin-top:17px}
+body[data-art] header a{min-width:0;white-space:nowrap;overflow:hidden}
+body[data-art] header div{flex:none}
+@media(max-width:520px){
+ body[data-art] header a{font-size:17px}
+ body[data-art] header div{gap:4px}
+ body[data-art] header button{padding:5px 9px;min-width:44px;min-height:44px;font-size:12px}
+ #menu.print .pace+.actions{margin-top:12px}
+}
+@media(max-height:735px) and (orientation:portrait){
+ #menu.print:has(.pace):after{background:linear-gradient(#0714239c,transparent 12%,#102030b8 28%,#102030 58%)}
+ #menu.print .labelText:has(.pace){padding-top:12svh}
+ #menu.print .pace{margin-top:9px}
+ #menu.print:has(.pace) #title{font-size:min(11vw,7svh)}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #menu.print .pace{margin-top:6px}
+ #menu.print #paceNote{font-size:12px;margin-top:0}
+ #menu.print .pace+.actions{margin-top:8px}
+ #menu.print:has(.pace) #title{font-size:min(5.3vw,10svh)}
+ #menu.print .labelText:has(.pace){width:63vw}
+ body[data-art] header button{padding:4px 7px;min-width:44px;font-size:12px}
+ body[data-art] header div{gap:3px}
+ body[data-art] #stats{left:46%;max-width:43vw}
+}
+@media(max-width:660px) and (orientation:landscape){
+ body[data-art] #stats{top:13px;left:45%;max-width:51vw;font-size:11px;padding:5px 1px}
+ body[data-art] #stats span{padding:0 4px}
+ body[data-art] header a{max-width:16vw;font-size:12px;text-overflow:ellipsis}
+ body[data-art] #cue:not(:empty){top:58px}
+}
+@media(orientation:landscape) and (max-height:580px){
+ body:is([data-art=echo],[data-art=bloom],[data-art=prism]) #cue:not(:empty){
+   top:auto;bottom:max(4px,env(safe-area-inset-bottom));max-width:48vw
+ }
+}
+@media(orientation:portrait) and (max-height:740px){
+ body:is([data-art=echo],[data-art=bloom],[data-art=prism]) #cue:not(:empty){
+   top:auto;bottom:calc(var(--deck,0px) + 6px)
  }
 }

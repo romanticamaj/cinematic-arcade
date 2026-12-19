@@ -1,9 +1,11 @@
 // Direction and action pointers are independent, so one thumb can steer while the other fires.
+import {stepRepeat} from '../arcade/repeat.js'
 export function handheld(root,game,session,pointers,playing,input){
  const cross=game.step||game.art==='courier'
  const rhythm=game.art==='rhythm'
  const thrust=game.art==='drift'
  const primary=document.createElement('div'),actions=document.createElement('div')
+ primary.toggleAttribute('data-vertical',thrust)
  primary.className=rhythm?'cluster rhythm':cross?'cross':'stick'
  actions.className='cluster actions'
  root.replaceChildren(primary)
@@ -51,7 +53,8 @@ export function handheld(root,game,session,pointers,playing,input){
    }
    for(const type of releases)button.addEventListener(type,e=>set(e.pointerId,undefined,type==='pointerup'))
  })
- let owner=null,repeat=0,knob
+ let owner=null,knob
+ const repeat=stepRepeat(game,key=>session.press(key))
  if(!rhythm){
    primary.setAttribute('role','group')
    primary.setAttribute('aria-label',cross?'十字方向鍵':thrust?'左右轉向，上推升高，下拉俯衝':'左右類比搖桿')
@@ -76,10 +79,13 @@ export function handheld(root,game,session,pointers,playing,input){
        const scale=rect.width*.29/Math.max(.65,Math.hypot(x,vertical))
        knob.style.transform='translate('+x*scale+'px,'+vertical*scale+'px)'
        // A second axis lets the other thumb hold mining during a powered turn.
-       if(thrust)set('thrust',y<-.2?'up':y>.2?'down':undefined)
+       if(thrust){
+         session.liftStrength=Math.min(1,Math.max(0,(Math.abs(y)-.14)/.5))
+         set('thrust',y<-.2?'up':y>.2?'down':undefined)
+       }
      }
      const key=strength<.15?undefined:horizontal?(x>0?'right':'left'):(y>0?'down':'up')
-     if(key!==pointers.get(owner))repeat=.29
+     if(key!==pointers.get(owner))repeat.start(key)
      session.throttle=cross||!key?1:.26+.74*Math.min(1,(strength-.15)/.55)
      set(owner,key)
    }
@@ -99,21 +105,15 @@ export function handheld(root,game,session,pointers,playing,input){
  }
  function release(released=false){
    if(thrust)set('thrust',undefined,released)
-   session.throttle=1
+   session.throttle=session.liftStrength=1
+   repeat.reset()
    owner=null
    if(knob)knob.style.transform=''
  }
  return {
    reset(){release();input.reset();pointers.clear();for(const key of buttons.keys())highlight(key)},
    tick(dt){
-     const key=pointers.get(owner)
-     if(!key||!game.step)return
-     if(game.art==='bloom'&&key!=='left'&&key!=='right')return
-     repeat-=dt
-     if(repeat<=0){
-       session.press(key)
-       repeat=game.art==='bloom'?.105:.22
-     }
+     repeat.tick(dt,key=>pointers.get(owner)===key)
    }
  }
 }
