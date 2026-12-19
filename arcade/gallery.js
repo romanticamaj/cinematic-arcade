@@ -28,7 +28,11 @@ show.forEach(([id,features,line],i)=>{
  <${tag} id="label-${id}">${e.title}</${tag}>
  <div class="name"><b>${e.name}</b><span>${features}</span></div>
  <p>${line}</p>
+ <div class="entry">
  <a class="play" href="${e.href}" aria-label="開始玩${e.name}"><svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path fill="currentColor" d="M1 1L13 8 1 15Z"/></svg>開始玩</a>
+ <a class="origin" href="archive.html#${id}-history" aria-label="對照 ${e.year} 年 ${e.reference} 街機畫面與${e.name}">
+ <img src="origins/${id}.png" alt=""><span><small>${e.year}　街機原型 →</small><b lang="en">${e.reference}</b></span></a>
+ </div>
  </div>
  <div class="folio"><a href="#${next}"><span>${i===9?'↑':'↓'}</span>${i===9?'回到第一幅':'下一幅'}</a><div>${num(i+1)}<i style="--progress:${10*(i+1)}%"></i>10</div></div>`
  main.append(panel)

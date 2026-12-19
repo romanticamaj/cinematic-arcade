@@ -3,6 +3,7 @@ import './glass.js'
 import {hangar} from './hangar.js'
 import {archive,recovered} from './archive.js'
 import {preview} from './audio.js'
+import {comparison} from './origins.js'
 const $=id=>document.getElementById(id)
 
 let active=0,display=()=>{},audio,cancel,playing,timeout
@@ -66,7 +67,8 @@ const tabs=archive.map((e,i)=>{
  detail.id=e.id+'-history'
  detail.style.setProperty('--ink',e.color)
  detail.innerHTML='<summary><strong>'+e.year+'</strong><span>'+e.headline+'<small>'+e.reference+'</small></span></summary>'+
- '<div class="lesson"><div><img loading="lazy" src="'+e.id+'.jpg" alt="'+e.title+' 遊戲實景"><aside>挑戰　'+e.goal+'<p></p><a href="'+e.href+'">進入 '+e.title+' →</a></aside></div>'+
+ comparison(e)+
+ '<div class="lesson"><div><aside>挑戰　'+e.goal+'<p></p><a href="'+e.href+'">進入 '+e.title+' →</a></aside></div>'+
  '<div><b>遊戲設計</b><p>'+e.design+'</p><b>聲音設計</b><p>'+e.sound+'</p><button>試聽</button>　<a target="_blank" rel="noopener" href="'+e.source+'">Wikipedia 史料</a></div></div>'
  detail.querySelector('button').onclick=ev=>play(ev.currentTarget,[e.id])
  const section=document.createElement('button')

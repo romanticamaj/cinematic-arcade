@@ -14,7 +14,9 @@ with sync_playwright() as pw:
   for i in range(10):
    el=page.locator('section').nth(i)
    el.evaluate("e=>e.scrollIntoView({behavior:'instant'})")
-   el.locator('img').evaluate("e=>e.decode()")
+   el.locator('img.art').evaluate("e=>e.decode()")
+   el.locator('.origin img').evaluate("e=>e.decode()")
+   assert el.locator('.origin').get_attribute('href')=='archive.html#'+el.get_attribute('id')+'-history'
    if '127.0.0.1' in base and i in [0,2,4,8]:
     page.screenshot(path=f'print-{w}-{i}.png')
    box=el.locator('.play').bounding_box()

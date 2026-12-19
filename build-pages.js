@@ -3,6 +3,8 @@ import { buildSync } from 'esbuild'
 import {flightPage} from './build.js'
 import {archive} from './arcade/archive.js'
 
+mkdirSync('docs/origins',{recursive:true})
+for(const {id} of archive)copyFileSync('arcade/origins/'+id+'.png','docs/origins/'+id+'.png')
 mkdirSync('docs/gouache',{recursive:true})
 for(const {id} of archive)copyFileSync('arcade/gouache/'+id+'.webp','docs/gouache/'+id+'.webp')
 copyFileSync('games/silks.glb','docs/silks.glb')
