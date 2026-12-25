@@ -109,7 +109,7 @@ export function inkPad(root){
    if(frame)cancelAnimationFrame(frame)
    redraw()
  }).observe(root)
- new MutationObserver(invalidate).observe(root,{subtree:true,attributes:true,attributeFilter:['style','data-held','data-guide','aria-pressed','hidden','data-active']})
+ new MutationObserver(invalidate).observe(root,{subtree:true,attributes:true,attributeFilter:['style','data-held','data-guide','aria-pressed','hidden','data-active','data-hand','data-size']})
  window.addEventListener('resize',invalidate)
  invalidate()
 }

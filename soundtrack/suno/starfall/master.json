@@ -1,0 +1,22 @@
+{
+ "title": "CA_starfall Stellar Storm",
+ "clip_id": "40fda2d1-5646-4ce2-9cb1-6a5d90f549a3",
+ "created_at": "2026-12-25T00:19:46.469Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 210,
+ "style": "98 BPM, C minor, late 1970s symphonic space epic, analog brass synthesizer theme, french horns, timpani and big tom drums, rolling sequencer arpeggio, low strings ostinato, heroic, vast, urgent, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[drums and sequencer arpeggio from the first bar, bold brass theme]\n\n[Groove]\n[low strings ostinato, toms push forward]\n\n[Break]\n[sequencer and timpani only, danger approaching]\n\n[Main Theme]\n[brass theme returns with full horns]\n\n[Groove]\n[full battle groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 98.0,
+  "tempo_to": 98,
+  "source_start_s": 98.079,
+  "source_end_s": 176.446,
+  "bars": 32,
+  "gain_db": -1.3
+ }
+}

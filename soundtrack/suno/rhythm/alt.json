@@ -1,0 +1,22 @@
+{
+ "title": "CA_rhythm Offbeat Above the Clouds A",
+ "clip_id": "4c41e00f-1aae-43ab-95ce-0bd859c289a8",
+ "created_at": "2026-12-25T00:22:04.943Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 96.4,
+ "style": "112 BPM, C minor, 2002 dance arcade anthem, punchy four on the floor kick on every beat, offbeat bass, bright gated synth chords, crisp claps, sparkling piano hook, soaring above clouds, euphoric, quantized, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[kick on every beat from the very first beat, main hook]\n\n[Groove]\n[arpeggio climbs, offbeat bass]\n\n[Break]\n[kick and piano only]\n\n[Main Theme]\n[main hook returns, wide synths]\n\n[Groove]\n[full groove, steady, kick on every beat]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 30,
+ "style_influence": 80,
+ "edit": {
+  "tempo_from": 113.51,
+  "tempo_to": 112,
+  "source_start_s": 50.88,
+  "source_end_s": 84.712,
+  "bars": 16,
+  "gain_db": 1.5
+ }
+}

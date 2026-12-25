@@ -38,6 +38,8 @@ dt,h2{color:#82ffff}dd{margin:0}h2{margin:0}
  main{top:13%}h1{font-size:11vw}main p{font-size:2.6vw}
 }
 
+#menu.print #endless:not([hidden]){display:inline-flex;align-items:center;width:auto;aspect-ratio:auto;min-height:44px;padding:0 20px;border-radius:50px;border:1px solid #ffebbd99;background:#0c2236cc;color:#ffebbd;font:600 15px system-ui;letter-spacing:.06em;touch-action:manipulation}
+#menu.print #endless:hover{background:#17405c}
 #touch-controls,.touch-help{display:none}
 
 @media(any-pointer:coarse),(max-width:740px){

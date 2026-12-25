@@ -30,17 +30,32 @@ test('the courier can collect a core after rotating the camera',()=>{
   assert.match(game.stats,/7s/)
 })
 
-test('redline can be won by parrying and countering for two rounds',()=>{
+test('redline can be won by answering every strike across the three-fight ladder',()=>{
   const game=setup(orbit)
   let last=''
-  for(let i=0;i<5000&&!game.result;i++){
+  for(let i=0;i<8000&&!game.result;i++){
     if(game.cue==='現在格擋'&&last!==game.cue)game.press('parry')
+    if(game.cue==='現在閃身'&&last!==game.cue)game.press('dodge')
     if(game.cue.includes('出拳'))game.press('hit')
     last=game.cue
     game.tick()
   }
   assert.ok(game.result)
-  assert.match(game.result[1],/^2 : 0/)
+  assert.match(game.result[1],/^3 戰全勝/)
+  assert.equal(game.result[3],true)
+  assert.equal(game.result[4].damage,0)
+})
+test('redline parrying alone cannot get past the heavy and grab fighters',()=>{
+  const game=setup(orbit)
+  let last=''
+  for(let i=0;i<8000&&!game.result;i++){
+    if(game.cue==='現在格擋'&&last!==game.cue)game.press('parry')
+    if(game.cue.includes('按住出拳'))game.press('hit')
+    last=game.cue
+    game.tick()
+  }
+  assert.equal(game.result[3],false)
+  assert.match(game.result[1],/^止步第 [12] 戰/)
 })
 
 test('cloudline registers on-beat input and completes its full track',()=>{
@@ -50,8 +65,9 @@ test('cloudline registers on-beat input and completes its full track',()=>{
   game.tick(.01)
   assert.match(game.stats,/100/)
   assert.match(game.cue,/PERFECT/)
-  for(let i=0;i<2000&&!game.result;i++)game.tick()
-  assert.match(game.result[1],/1\/70/)
+  for(let i=0;i<4000&&!game.result;i++)game.tick()
+  assert.match(game.result[1],/1\/144/)
+  assert.equal(game.result[4].sections,4)
 })
 
 test('vault crosses the first wall and has a cooldown',()=>{

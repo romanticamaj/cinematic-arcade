@@ -13,8 +13,10 @@ server=Server(('127.0.0.1',0),partial(Quiet,directory='docs'))
 Thread(target=server.serve_forever,daemon=True).start()
 base=os.getenv('ARCADE_URL','http://127.0.0.1:%s/'%server.server_port)
 album=json.loads(Path('soundtrack/album.json').read_text(encoding='utf8'))
+loops=json.loads(Path('soundtrack/loops.json').read_text(encoding='utf8'))
+seconds=lambda key:loops[key][1]*240/loops[key][0]
 aliases={'orbit':'redline-orbit','rhythm':'cloudline','courier':'night-shift'}
-probe="""window.songs=[];window.shots=[];window.meters=[]
+probe="""window.songs=[];window.shots=[];window.meters=[];window.__cueLog=[]
 const start=AudioBufferSourceNode.prototype.start,connect=AudioNode.prototype.connect
 AudioNode.prototype.connect=function(dest,...rest){
  if(dest instanceof AudioDestinationNode){
@@ -25,8 +27,8 @@ AudioNode.prototype.connect=function(dest,...rest){
 }
 AudioBufferSourceNode.prototype.start=function(t=0,offset=0,...args){
  const now=this.context.currentTime
- if(this.buffer.numberOfChannels===2) songs.push({duration:this.buffer.duration,loop:this.loop,offset,t,now})
- else if(this.buffer.duration<2) shots.push({t,now})
+ if(this.buffer.duration>20) songs.push({duration:this.buffer.duration,loop:this.loop,offset,t,now})
+ else if(!this.loop) shots.push({t,now})  // every voice of every effect: takes, layers, the widening copy and the sub
  return start.call(this,t,offset,...args)
 }
 window.rms=()=>Math.max(0,...meters.map(a=>{

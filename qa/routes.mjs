@@ -1,8 +1,11 @@
 import {run} from './arcade.mjs'
-import {splits,surface} from '../games/tidal.js'
-import {chart} from '../games/cloudline.js'
-import {delivery} from '../games/courier.js'
+import {cruise} from './route-sunward.mjs'
+import {ferry} from './route-tideway.mjs'
+import {charts} from '../games/cloudline.js'
+import {pilot as nightShiftRoute} from './route-night-shift.mjs'
 import {Pilot,incoming} from '../public/pilot.js'
+import {bloomRoute} from './route-bloom.mjs'
+import {driftRoute} from './route-drift.mjs'
 
 // Strategies issue the same actions as the player, never write to the world.
 // They establish feasibility. They are not a substitute for human difficulty ratings.
@@ -10,84 +13,46 @@ export const routes={
  echo(g){
    const pad=g.scene.getObjectByName('Baton'),aim=g.scene.getObjectByName('Intercept')
    g.press('action')
-   while(!g.result&&g.time<40){
+   while(!g.result&&g.time<160){
+     if(g.cue.includes('發球'))g.press('action')
      const d=Math.atan2(aim.position.x,-aim.position.y)-pad.rotation.z
      const turn=Math.atan2(Math.sin(d),Math.cos(d))
      g.tick(aim.visible&&Math.abs(turn)>.2?[turn>0?'right':'left']:[])
    }
  },
  prism(g){
-   for(let face=0;face<8&&!g.result;face++){
-     if(face){g.press('right');g.wait(.26)}
-     if(g.cue.includes('尋找')||g.cue.includes('清空')){g.press('alt');g.wait(.25)}
-     g.press('action');g.wait(.32)
-     if(g.cue.includes('再次')){g.press('action');g.wait(.32)}
-     g.wait(.6)
+   // Read the cue for each panel; follow the gold weak spot once the heart drops.
+   const seat=g.scene.getObjectByName('Baton'),weak=g.scene.getObjectByName('Weak point')
+   const face=o=>Math.round(Math.atan2(o.position.x,o.position.z)*4/Math.PI)
+   const taken=()=>g.count('core')+g.count('pierce')
+   let flipped=false
+   g.wait(.05)
+   while(!g.result&&g.time<160){
+     const cue=g.cue
+     if(/擊破|貫穿核心|貫穿破綻|鉚釘|再次|破綻就位/.test(cue)){
+       const before=taken()
+       g.press('action');g.wait(.3)
+       if(taken()>before&&!weak.visible){g.press('right');g.wait(.26);flipped=false}
+     }else if(/追上/.test(cue)){
+       const turn=((face(weak)-face(seat))%8+12)%8-4
+       g.press(turn>0||turn===-4?'right':'left');g.wait(.26)
+     }else if(/另一層/.test(cue)){g.press('alt');g.wait(.25)}
+     else if(/尋找|清空|微光/.test(cue)){
+       if(flipped){g.press('right');g.wait(.26)}
+       else{g.press('alt');g.wait(.25)}
+       flipped=!flipped
+     }else g.wait(.05)
    }
  },
- drift(g){
-   const p=g.scene.getObjectByName('Winch').position,ore=g.scene.children.filter(o=>o.name==='Ore')
-   while(!g.result&&g.time<78){
-     const next=ore.find(o=>o.position.z<=p.z)
-     const keys=[]
-     if(next){
-       const dx=next.position.x-p.x,dy=next.position.y-p.y
-       if(Math.abs(dx)>.4)keys.push(dx>0?'right':'left')
-       if(Math.abs(dy)>.4)keys.push(dy>0?'up':'down')
-     }
-     g.wait(.1,keys)
-   }
- },
- sunward(g){
-   const p=g.scene.getObjectByName('Vector').position
-   let nextBoost=1
-   while(!g.result&&g.time<80){
-     if(g.time>=nextBoost){g.press('action');nextBoost+=6}
-     const d=Math.max(0,-p.z),sector=Math.min(2,Math.floor(d/600))
-     const error=surface(d,splits[sector][1]).x-p.x
-     g.wait(.1,Math.abs(error)<.62?[]:[error>0?'right':'left'])
-   }
- },
- bloom(g){
-   const seed=g.scene.getObjectByName('Current seed')
-   const taken=new Set()
-   let slot=0
-   g.wait(.3)
-   for(let i=0;i<26&&!g.result;i++){
-     const color=seed.children.findIndex(c=>c.visible)
-     const choices=[]
-     for(const layer of [0,1])for(let j=0;j<8;j++){
-       if((layer+j)%4!==color||taken.has(layer*8+j))continue
-       const turn=(j-slot+12)%8-4
-       choices.push({turn,layer,j})
-     }
-     const best=choices.sort((a,b)=>Math.abs(a.turn)-Math.abs(b.turn))[0]
-     if(!best)break
-     taken.add(best.layer*8+best.j);slot=best.j
-     g.press(best.layer?'down':'up')
-     for(let i=0;i<Math.abs(best.turn);i++){g.press(best.turn>0?'right':'left');g.wait(.21)}
-     g.wait(.28);g.press('action');g.wait(.55)
-   }
- },
- 'night-shift'(g){
-   const {route,start,exit,parcelCells}=delivery
-   let player=start,life
-   const step={1:'right','-1':'left',13:'down','-13':'up'}
-   for(const goal of [...parcelCells,exit]){
-     for(let n=0;n<70&&goal!==player&&!g.result;n++){
-       const to=route(player,goal)
-       if(!step[to-player])throw Error('disconnected maze')
-       if(g.cue.includes('追兵靠近')||(!life&&g.mode!=='expert'))g.press('pulse')
-       g.press(step[to-player]);g.wait(.18)
-       const remaining=Number(g.stats.match(/命 (\d)/)[1])
-       player=life&&life!==remaining?start:to
-       life=remaining
-     }
-   }
- },
+ drift(g){driftRoute(g)},
+ // The reference line: every gold gate, the wall after it, clean lane changes and turbo on a full battery.
+ sunward(g){cruise(g)},
+ bloom(g){bloomRoute(g)},
+ 'night-shift'(g){nightShiftRoute(g)},
  'redline-orbit'(g){
+   // Answer each strike as its ring closes: block, sidestep, or jab to stuff a grab. Then hold the combo.
    let prev=''
-   while(!g.result&&g.time<150){
+   while(!g.result&&g.time<165){
      if(g.cue!==prev){
        if(g.cue==='現在格擋')g.press('parry')
        if(g.cue==='現在閃身')g.press('dodge')
@@ -98,53 +63,63 @@ export const routes={
    }
  },
  cloudline(g){
-   for(const note of chart){
-     const beat=(note.time-3)*112/60
-     if(g.mode==='practice'&&Math.abs(beat-Math.round(beat))>.1)continue
-     while(g.time<note.time-1e-6)g.tick()
+   // Play the chart for this difficulty: gold rings, chords together, holds and slide heads to their ends.
+   const notes=charts[g.mode],down=new Map()
+   const keys=()=>{
+     for(const [key,until] of down)if(g.time>=until)down.delete(key)
+     return [...down.keys()]
+   }
+   for(const note of notes){
+     while(g.time<note.time-1e-6)g.tick(keys())
      const action='lane'+note.lane
      g.press(action)
-     g.wait(Math.round(beat)%8===3?.42:.09,[action])
+     down.set(action,note.time+(note.hold?note.hold*60/112+.03:.09))
    }
-   g.wait(2)
+   while(!g.result&&g.time<notes.at(-1).time+3)g.tick(keys())
  },
+ // The reference crossing: wait on safe ground for a clear column, freeze, hop through. Pearls are left alone.
  tideway(g){
-   const pip=g.scene.getObjectByName('Pip')
-   const lanes=g.scene.children.filter(o=>['traffic','raft'].includes(o.name))
-   const hop=k=>{g.press(k);g.wait(.2)}
-   let nextMove=2
-   g.tick()
-   while(!g.result&&g.time<95){
-     const {x,z}=pip.position,n=Math.round(6-z)
-     if(n>=11){
-       const delta=[-3,3,0][Number(g.stats.match(/送達 (\d)/)[1])]-x
-       hop(Math.abs(delta)<.55?'up':delta>0?'right':'left')
-     }else if(n===0||n===5){
-       const align=n===0?lanes.filter(o=>o.name==='traffic').every(o=>Math.abs(x-o.position.x)>1.12):
-         [6,7,8,9,10].every(k=>lanes.some(o=>o.position.z===6-k&&Math.abs(x-o.position.x)<1.68&&(k!==6||o.position.y<=.59)))
-       if(align&&g.stats.includes('凝時 就緒')){
-         g.press('action')
-         for(let i=0;i<(n===0?5:6);i++)hop('up')
-       }else if(g.time+1e-7>=nextMove){
-         hop(x>=3?'left':'right')
-         while(nextMove<=g.time+1e-7)nextMove+=2.2
-       }else g.tick()
-     }else g.tick()
-   }
+   ferry({scene:g.scene,press:g.press,wait:g.wait,get stats(){return g.stats},over:()=>!!g.result,time:()=>g.time})
  }
 }
 
+// Starfall keeps its own simulation at a fixed 120 Hz step, as the shell does.
+// The autopilot circles a station point so aimed fire falls behind, tracks and fires.
+// Its decisions (roll now, break lock to hunt a saucer) are taken at the display rate.
+// With hold, the analog steering is also frozen between display frames.
+export function sortie(mode,fps=60,{limit=320,stop=p=>p.hold,hunt=true,hold=false,also,event=()=>{}}={}){
+ const p=new Pilot(event,mode)
+ let next=0,roll=false,chase=false,input={}
+ const steer=()=>{
+   const a=p.time*.55
+   const want=p.pos.clone().set(Math.cos(a)-p.pos.x/260,Math.sin(a)-(p.pos.y-190)/260,-p.pos.z/120)
+     .applyQuaternion(p.q.clone().invert())
+   const keys={track:true,fire:true,side:want.x,lift:want.y,thrust:-want.z}
+   // A mystery saucer is optional: steer by hand until the lock picks it up.
+   if(chase&&p.saucer&&p.focus()!==p.saucer){
+     const at=p.saucer.p.clone().sub(p.pos).applyQuaternion(p.q.clone().invert()).normalize()
+     Object.assign(keys,{track:false,yaw:Math.max(-1,Math.min(1,at.x*6)),pitch:Math.max(-1,Math.min(1,at.y*6))})
+   }
+   return Object.assign(keys,also?.(p))
+ }
+ while(p.time<limit&&!p.over&&!stop(p)){
+   const sample=p.time>=next
+   if(sample){
+     next+=1/fps
+     roll=incoming(p)<.22&&p.dash<=0
+     chase=hunt&&!!p.saucer
+   }
+   if(sample||!hold)input=steer()
+   input.flip=roll;roll=false
+   p.step(1/120,input)
+ }
+ return p
+}
 export function clearRoute(id,mode,fps,seed){
  if(id==='starfall'){
-   const p=new Pilot(()=>{},mode)
-   const goal=4
-   const step=1/120
-   let next=0,roll=false
-   while(p.time<130&&!p.over&&p.wave<goal){
-     if(p.time>=next){next+=1/fps;roll=incoming(p)<.22&&p.dash<=0}
-     p.step(step,{track:true,fire:true,flip:roll});roll=false
-   }
-   return {time:p.time,result:[p.pattern,p.wave+' 波',p.score,p.wave===goal]}
+   // The reference line leaves saucers alone. Hunting, gates and grazing are covered in qa/depth-starfall.test.js.
+   const p=sortie(mode,fps,{hunt:false})
+   return {time:p.time,facts:p.facts(),result:[p.pattern,p.wave+' 波',p.score,p.won&&p.hold]}
  }
  const g=run(id,mode,fps,1.6,seed)
  routes[id](g)

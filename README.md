@@ -16,7 +16,7 @@
 十款主遊戲都能選擇 **練習、街機、挑戰**。街機保留原有最佳分數。練習時，觸控鍵的青色雙框會提示出手時機。暫停後可以繼續，也可以按「結束本局」並確認，回到難度選單。五款初版保留原規則。
 
 - 想試視角，在遊戲中按 C 或點「廣角」切換視野並回正。Starfall 用 V 或「視角」切換座艙與追尾。
-- 想試手感，從各作的「玩法與手記」進入[試玩手冊](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward)。每款有十項專屬測試和六項共用測試，可分開記錄觸控與鍵盤結果，並匯出 JSON。
+- 想試手感，從各作的「玩法與手記」進入[試玩手冊](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward)。每款有十項專屬測試和九項共用測試，可分開記錄觸控與鍵盤結果，並匯出 JSON。
 - [驗證方式與實測發現](qa/README.md) · [90 組路線的過關時間](qa/RESULTS.md) · [按鍵與狀態模型](formal/README.md)
 
 ## 照片入戲
@@ -108,6 +108,33 @@
 |---|---|---|
 | ![波形球場](arcade/echo.jpg) | ![日落公路](arcade/sunward.jpg) | ![赤環擂台](arcade/redline-orbit.jpg) |
 
+## 每款都是一趟完整的流程
+
+十款遊戲都分幕推進，新機制一次加入一種，最後以首領或終幕收尾。三種難度的幕數、敵人組合與規則各不相同，練習用來學機制，街機是標準長度，挑戰另有專屬內容。
+
+| 作品 | 流程 | 挑戰難度專屬 |
+|---|---|---|
+| Echo Rally | 直球、曲球、分裂球、反相球，最後剝開守門的光圈 | 從曲球開局，反相球會翻面，光圈 20 片 |
+| Prism Vault | 外環、鏡環、哨環、暗環，打穿後面對塔主核心 | 32 秒起跳，暗環只照三面，核心 10 血 |
+| Starfall Meridian | 六波編隊與兩艘旗艦，途中有神秘飛碟、俯衝機、分裂群、護盾發電機與隕石帶，通關後可續戰 | 首波就被包抄，多一場總攻擊 |
+| Drift Foundry | 走廊、衝壓機、旋臂、爐心投遞，最後在熔流追上前逃出鑄場 | 四區加上飄移熔渣，要送進 14 枚 |
+| Night Shift | 收發層到總管層，途中有閘門、超載核心、四種性格的追兵與停電層 | 四層 27 枚核心，含停電層 |
+| Tideway | 每一趟河道都不同：貨車、浮台、朽木、潮汐沙洲，最後頂著暴風返航 | 五趟含夜潮與暴風，只有 3 命 |
+| Sunward | 晴天、雨天到夜路，每道門要選青環加秒或金環加分，全程有對手車 | 五段含夜幕對向車，要穿過 3 道門 |
+| Mineral Bloom | 萌芽、盛夏、枯季各有冰晶、稜鏡、爆晶與灰晶，終幕要把花苞柱全部開滿 | 六個花期，會落灰結冰 |
+| Redline Orbit | 輕量 WISP、重裝 ANVIL、熔爐 KILN 依序上場，各有抓技與假動作 | 四戰，最後是熔核形態 |
+| Cloudline | 主歌、副歌、間奏、終章依序加入長按、雙押與滑軌，連續完美會點燃 FEVER | 五段曲含疾速安可，要命中 210 拍 |
+
+## 獎章、挑戰書與今日展品
+
+每款遊戲在三種難度各有銅、銀、金三枚獎章，另有五項成就。選單會顯示下一枚獎章需要的分數。紀錄只會往上升，輸掉一局不會收回已拿到的獎章。[獎章室](https://romanticamaj.github.io/cinematic-arcade/trophies.html)彙整十款的進度和頭銜。
+
+- **分享戰績**：結算後可以產生一張 1080×1350 的戰績卡，畫面取自這一局的最後一幀，獎章和邊框用向量繪製。支援系統分享的裝置會把圖片連同文字一起送出，其他裝置可以下載圖片或複製連結。
+- **挑戰書**：分享連結帶著分數、難度和署名。朋友打開後會看到挑戰書，難度已選好，結算時說明超過、平手或還差幾分。分數隨連結傳遞，沒有伺服器驗證，請當作朋友之間的約定。
+- **今日展品**：每天有一款指定遊戲和難度，同一天所有人相同。首頁目錄與獎章室都有入口，連續遊玩的天數記在本機。
+
+紀錄存在瀏覽器的本機儲存空間，沒有帳號，也不會上傳。
+
 ## 手機掌機模式
 
 直向時，遊戲畫面上方顯示狀態，下方留給雙手。橫向時，控制器貼近左右兩側。中途旋轉可繼續同一局，轉向時會放開按住的鍵，避免持續移動。
@@ -115,14 +142,15 @@
 - 左手滑過十字鍵換方向。潮汐渡口長按連跳，礦石溫室要對齊內外兩環的晶體。
 - 球拍、駕駛與格鬥使用類比搖桿。失重鑄場可以左手控制飛行方向，右手勾住吊環或煞車。
 - 右手的 A、B 鍵下方標明各遊戲的動作。雲海終章保留三個獨立音軌鍵，支援同時按壓。
+- 「玩法與手記」裡的**操作設定**可以把按鍵換到左手、調整按鍵大小、開關震動與浮動搖桿。手指落在搖桿旁邊時，搖桿會移到手指下方。按鍵外緣一指寬內的觸碰會算在最近的按鍵上。遊玩時會請求螢幕保持喚醒。震動需要瀏覽器支援，iPhone 的 Safari 目前沒有。
 
 ## 從一聲短音到整首歌
 
-[進入原聲室](https://romanticamaj.github.io/cinematic-arcade/music.html) · [配樂與逐事件音效清單](soundtrack/README.md) · [地端合成程式](soundtrack/render.py)
+[進入原聲室](https://romanticamaj.github.io/cinematic-arcade/music.html) · [配樂與逐事件音效清單](soundtrack/README.md) · [音訊名單與授權](soundtrack/CREDITS-AUDIO.md)
 
 序章借用[布魯克海文的 1958 年示波器實驗](https://www.bnl.gov/about/history/firstvideo.php)解釋螢幕上的球。畫展目錄的原聲室可以聽完整曲目，也可展開章節對照遊戲設計與[音樂史](https://en.wikipedia.org/wiki/Video_game_music)。[短片](docs/history.mp4)以示意動畫開場，接著是十款遊戲初版的實機錄製與繁中字幕，每章十秒。
 
-在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個電台之間切換。到了雲海終章，音樂本身成為判定時鐘。11 首立體聲配樂以 Python 在本機合成，98 個事件音效透過 Web Audio 播放。初版與新版共享主題曲，未使用原作錄音、旋律或 ROM。
+在波形球場，牆和球拍用不同的短音回答你。子午線防衛的低音隨隊列縮小加快。日落公路可以在兩個電台之間切換。到了雲海終章，音樂本身成為判定時鐘。配樂沿著畫展的年代編寫，從 1972 年的類比合成器到 2002 年的濾波 house：11 首主題加上頭目曲與畫廊主題，以 Suno 生成後剪成對拍的無縫循環；98 個事件音效是 Freesound 的 CC0 錄音，透過 Web Audio 播放。來源與授權見 [音訊名單](soundtrack/CREDITS-AUDIO.md)。初版與新版共享主題曲，未使用原作錄音、旋律或 ROM。
 
 ## 駕駛艙操作 · Starfall Meridian
 
@@ -181,6 +209,8 @@ python -m http.server 8000 --bind 127.0.0.1 --directory docs
 開啟 [本機入口](http://127.0.0.1:8000/)。畫展首頁在 [gallery.html](arcade/gallery.html)、[gallery.js](arcade/gallery.js) 與 [gallery.css](arcade/gallery.css)，機庫入口在 [arcade/index.html](arcade/index.html)，Starfall 原始碼在 [public/](public/)，其他九款在 [games/](games/)。新增作品後更新時間軸目錄，執行 `npm run build:pages`，與 `docs/` 一起提交。GitHub Pages 的發布來源是 `main` 分支的 `/docs`。
 
 ### 測試與影片製作
+
+`npm test` 會跑 398 項單元與模擬測試，包含每款的通關路線、新增內容、平衡底線、獎章與挑戰書。瀏覽器端另有 `python check-gameplay.py`（十款、六種視窗的鍵盤與觸控）和 `python check-social.py`（獎章、分享卡、挑戰書、握持設定、三指和弦、獎章室與今日展品）。`python check-performance.py` 用實體顯示卡量測各款的掉幀與開場停頓。完整分工見[試玩手冊說明](qa/README.md)。 `python check-audio.py` 在十款遊戲裡確認新配樂的循環長度、音量、靜音與暫停，並確認每款的實錄音效全數載入；`python check-music.py` 檢查原聲室的十三首曲目與 98 個事件音。
 
 安裝 Python Playwright 和 Chromium，並在本機將 docs 服務埠改成 8056。先用 `python check-exhibition.py` 檢查畫展版面和遊戲連結。執行 `python check-terminal.py` 驗證入口、試聽、短片與十款遊戲，再用 `python check-cabinets.py http://127.0.0.1:8056/` 檢查角色圖鑑和操作。執行 `python check-handheld.py` 可驗證雙指操作、畫面比例與旋轉後的按鍵狀態。執行 `python check-hangar.py` 檢查十個展台、五款初版與磁軌進出。Node 測試另涵蓋重製版的通關路徑。
 

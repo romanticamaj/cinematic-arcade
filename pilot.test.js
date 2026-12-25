@@ -48,7 +48,8 @@ test('tracking and firing clear first wave and restore cover',()=>{
   const p=new Pilot()
   p.blocks.pop()
   for(let i=0;i<120*50&&p.wave===1;i++)p.step(1/120,{track:true,fire:true})
-  assert.equal(p.wave,2);assert.equal(p.score,4900)
+  // 4900 for the hulls, plus 340 from the chains kept between seven hits taken standing still.
+  assert.equal(p.wave,2);assert.equal(p.kills,28);assert.equal(p.hits,7);assert.equal(p.score,4900+340)
   assert.equal(p.blocks.length,new Pilot().blocks.length)
 })
 test('fatal damage stops the simulation',()=>{

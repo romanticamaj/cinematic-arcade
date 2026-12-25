@@ -1,0 +1,22 @@
+{
+ "title": "CA_prism Refraction Chamber",
+ "clip_id": "aeb019e0-9949-4e69-bcaf-c607199591c4",
+ "created_at": "2026-12-25T00:19:29.566Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 184.96,
+ "style": "122 BPM, F sharp minor, mid 1970s pulsing minimalism, interlocking marimba, vibraphone and hammered dulcimer patterns, driving motorik drums, warm electric bass ostinato, glassy bell accents, hypnotic, precise, bright mystery, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[motorik beat and interlocking mallets from the first bar]\n\n[Groove]\n[hammered dulcimer pattern shifts by one step]\n\n[Break]\n[bass and marimba only, tension]\n\n[Main Theme]\n[all mallet layers lock together, bell accents]\n\n[Groove]\n[full motorik groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 123.38,
+  "tempo_to": 122,
+  "source_start_s": 70.136,
+  "source_end_s": 132.386,
+  "bars": 32,
+  "gain_db": 1.2
+ }
+}

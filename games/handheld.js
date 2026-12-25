@@ -1,6 +1,8 @@
 // Direction and action pointers are independent, so one thumb can steer while the other fires.
 import {stepRepeat} from '../arcade/repeat.js'
-export function handheld(root,game,session,pointers,playing,input){
+import {nearest,anchor} from '../arcade/grip.js'
+// feel is optional: {prefs(),buzz(kind)} from the handheld settings sheet.
+export function handheld(root,game,session,pointers,playing,input,feel){
  const cross=game.step||game.art==='courier'
  const rhythm=game.art==='rhythm'
  const thrust=game.art==='drift'
@@ -39,21 +41,23 @@ export function handheld(root,game,session,pointers,playing,input){
    if(key)pointers.set(id,key)
    else pointers.delete(id)
    highlight(old);highlight(key)
-   if(key)session.press(key)
+   if(key){session.press(key);feel?.buzz('tap')}
  }
  const releases=['pointerup','pointercancel','lostpointercapture']
  keys.forEach(([key,label,accessible],i)=>{
-   const button=keycap(rhythm?primary:actions,key,label,accessible)
+   // A touch lane shows only its side; the keyboard letter stays in the accessible name for keyboard users.
+   const button=rhythm?keycap(primary,key,label.split(' · ')[0],accessible||label):keycap(actions,key,label,accessible)
    if(!rhythm)button.dataset.letter=letters[i]
    button.onpointerdown=e=>{
      if(!playing()||e.button!==0)return
      e.preventDefault()
+     e.stopPropagation()
      button.setPointerCapture(e.pointerId)
      set(e.pointerId,key)
    }
    for(const type of releases)button.addEventListener(type,e=>set(e.pointerId,undefined,type==='pointerup'))
  })
- let owner=null,knob
+ let owner=null,knob,reach
  const repeat=stepRepeat(game,key=>session.press(key))
  if(!rhythm){
    primary.setAttribute('role','group')
@@ -96,6 +100,26 @@ export function handheld(root,game,session,pointers,playing,input){
      primary.setPointerCapture(owner)
      move(e)
    }
+   if(knob){
+     // A thumb that lands beside the ring brings the ring to it. Landing on the
+     // ring keeps the absolute throw, so a tap on its edge still steers at once.
+     reach=document.createElement('div')
+     reach.className='reach'
+     reach.setAttribute('aria-hidden','true')
+     root.prepend(reach)
+     reach.onpointerdown=e=>{
+       if(!playing()||owner!==null||e.button!==0||feel?.prefs().reach===false)return
+       e.preventDefault()
+       e.stopPropagation()
+       const rect=primary.getBoundingClientRect(),r=rect.width/2
+       const spot=anchor(e.clientX,e.clientY,r,reach.getBoundingClientRect())
+       primary.style.translate=(spot.x-rect.left-r)+'px '+(spot.y-rect.top-r)+'px'
+       primary.toggleAttribute('data-floating',true)
+       owner=e.pointerId
+       primary.setPointerCapture(owner)
+       move(e)
+     }
+   }
    primary.onpointermove=move
    for(const type of releases)primary.addEventListener(type,e=>{
      if(owner!==e.pointerId)return
@@ -108,8 +132,25 @@ export function handheld(root,game,session,pointers,playing,input){
    session.throttle=session.liftStrength=1
    repeat.reset()
    owner=null
-   if(knob)knob.style.transform=''
+   if(knob){
+     knob.style.transform=''
+     primary.style.translate=''
+     primary.removeAttribute('data-floating')
+   }
  }
+ // A finger that lands just outside a key still presses the closest one.
+ function rescue(e){
+   if(!playing()||e.button!==0||e.pointerType==='mouse'||root.hidden)return
+   if(e.target.closest?.('button,a,input,summary,dialog,header,.stick,.cross,.reach'))return
+   const items=[...buttons].filter(([key,b])=>b.parentNode===actions||rhythm).map(([key,button])=>({key,button,rect:button.getBoundingClientRect()})).filter(i=>i.rect.width)
+   const hit=nearest(e.clientX,e.clientY,items,16)
+   if(!hit)return
+   e.preventDefault()
+   e.stopPropagation()
+   hit.button.setPointerCapture(e.pointerId)
+   set(e.pointerId,hit.key)
+ }
+ addEventListener('pointerdown',rescue,{capture:true})
  return {
    reset(){release();input.reset();pointers.clear();for(const key of buttons.keys())highlight(key)},
    tick(dt){

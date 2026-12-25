@@ -6,6 +6,7 @@ import {drift} from './games/drift.js'
 import {sunward} from './games/sunward.js'
 import {bloom,blooms} from './games/bloom.js'
 import {tideway} from './games/tideway.js'
+import {ferry} from './qa/route-tideway.mjs'
 import {archive} from './arcade/archive.js'
 
 function run(game){
@@ -60,35 +61,25 @@ test('Drift: aim with inertia, collect ore and reach extraction',()=>{
  assert.ok(g.learned)
  assert.equal(g.result?.[0],'鑄場重啟',g.stats)
 })
-test('Tideway: time stops, carry and correct landings deliver all three lanterns',()=>{
+test('Tideway: time stops, carry and correct landings deliver every lantern of the four crossings',()=>{
  const g=run(tideway)
- const pip=g.scene.getObjectByName('Pip')
- let n=0
- const advance=frames=>{for(let j=0;j<frames;j++)g.tick()}
- advance(1)
- for(let i=0;i<5400&&!g.result;i++){
-   const row=Math.round(6-pip.position.z)
-   if(row===0)n=Number(g.stats.match(/送達 (\d)/)[1])
-   if(row>=11){
-     const delta=[-3,3,0][n]-pip.position.x
-     g.press(Math.abs(delta)<.55?'up':delta>0?'right':'left')
-     advance(12);i+=11;continue
-   }
-   const road=row<5
-   if(row===0||row===5){
-     const lanes=g.scene.children.filter(o=>o.name===(road?'traffic':'raft'))
-     const at=x=>road?lanes.every(o=>Math.abs(x-o.position.x)>1.12):
-       [6,7,8,9,10].every(k=>lanes.some(o=>o.position.z===6-k&&Math.abs(x-o.position.x)<1.68))
-     if(g.stats.includes('就緒')&&at(pip.position.x)){
-       g.press('action')
-       for(let k=0;k<(road?5:6);k++){g.press('up');advance(12);i+=12}
-     }else if(i%120===0){
-       g.press(pip.position.x>=3?'left':'right');advance(12);i+=11
-     }else g.tick()
-   }else g.tick()
- }
+ let time=0
+ const seen=[],doors=g.scene.children.filter(o=>o.name.startsWith('Lantern gate'))
+ // The shared crossing route, on this file's own cabinet: it reads the scene and presses keys.
+ ferry({scene:g.scene,press:g.press,get stats(){return g.stats},over:()=>!!g.result,time:()=>time,
+  wait(seconds){
+    for(let k=Math.round(seconds*60);k>0&&!g.result;k--){g.tick();time+=1/60}
+    const door=doors.findIndex(o=>o.visible)
+    if(door>=0&&seen.at(-1)!==door)seen.push(door)
+  }})
  assert.ok(g.learned,g.stats)
  assert.equal(g.result?.[0],'燈塔點亮',g.stats)
+ assert.match(g.stats,/^送達 4\/4　命 4　/)
+ // Four different doors, the centre one last, and no life lost on the way.
+ assert.deepEqual(seen,[0,1,3,2])
+ assert.equal(g.result[3],true)
+ assert.equal(g.result[4].deaths,0)
+ assert.ok(g.result[4].freezes>=8,'every stretch of road and river was crossed on a freeze')
 })
 test('Sunward: change radio, navigate traffic and cross both forks',()=>{
  const g=run(sunward)

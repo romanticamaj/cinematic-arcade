@@ -1,5 +1,7 @@
 import {score} from './audio.js'
 import {archive,recovered} from './archive.js'
+import {daily,dayKey,streak,pageFor} from './challenge.js'
+import {titles,modeIndex} from './pace.js'
 
 const show=[
  ['sunward','磁軌競速　／　雙頻電台','夕陽落海前，選擇沿青環追回四秒，或駛上彎道高牆，穿過金環補電。'],
@@ -9,7 +11,7 @@ const show=[
  ['tideway','跳躍渡河　／　時間凍結','陪水獺提燈渡河，等浮台下降再跳。繞路拿粉燈，就能再凍結一次時間。'],
  ['echo','環形球場　／　前壓截球','追著金色彗星，對準收縮的墨圈。前壓截球能補回一次慢放。'],
  ['prism','雙層塔樓　／　精準拆解','繞塔打碎護片。交替取出兩層的核心，下一發就能貫穿。'],
- ['bloom','雙環旋轉　／　連鎖消除','在玻璃溫室裡轉動晶石，讓三顆同色晶體開花。交替在內外環開花，能多留四秒春光。'],
+ ['bloom','雙環旋轉　／　連鎖消除','在玻璃溫室裡轉動晶石，讓三顆同色晶體開花。交替在內外環開花，能多留幾秒春光。'],
  ['redline-orbit','近身對決　／　格擋反擊','看準直拳格擋，抓住對手露出的破綻。繼續連打，還是消耗能量修復？'],
  ['cloudline','三軌節奏　／　雲端滑行','滑過雲海。雙環同時抵達時，選青環保住連擊，或挑戰金環的完美一拍。']
 ]
@@ -42,6 +44,22 @@ show.forEach(([id,features,line],i)=>{
  a.addEventListener('click',()=>menu.close())
  menu.querySelector('nav').append(a)
 })
+// One featured work a day. The same date gives every visitor the same game and difficulty.
+{
+ const pick=daily(show.map(([id])=>id)),e=archive.find(item=>item.id===pick.game)
+ let log=null
+ try{log=JSON.parse(localStorage.getItem('arcade.daily'))}catch{}
+ const run=streak(Array.isArray(log?.days)?log.days:[],dayKey())
+ const href=pageFor(pick.game)+(pick.game==='starfall'?'?':'&')+'daily=1'
+ const short=document.querySelector('#daily'),row=document.querySelector('#dailyRow')
+ short.href=row.href=href
+ short.textContent='今日展品　'+e.name
+ row.innerHTML='<small>今日展品</small><b></b><em></em>'
+ row.querySelector('b').textContent=e.name+'　'+titles[modeIndex(pick.mode)]+'模式'
+ row.querySelector('em').textContent=run?'連續 '+run+' 天':'今天還沒玩'
+ short.hidden=row.hidden=false
+ short.setAttribute('aria-label','今日展品：'+e.name+'，'+titles[modeIndex(pick.mode)]+'模式')
+}
 const sound=score('gallery')
 document.querySelector('#open').onclick=()=>{
  sound.ui('open')

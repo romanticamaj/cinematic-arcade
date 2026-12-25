@@ -186,7 +186,7 @@ test('Cloudline · a 130 ms offset is good on arcade and a miss on expert',()=>{
 test('Cloudline · an empty run cannot receive a completion or rank',()=>{
  for(const mode of modes){
    const g=run('cloudline',mode)
-   g.wait(39)
+   g.wait(95)
    assert.equal(g.result[3],false)
    assert.match(g.result[0],/還差/)
    assert.equal(g.result[2],0)
@@ -219,7 +219,7 @@ test('Starfall · the third formation has seven armored ships and charged shots 
    p.charge=power
    p.shots.push({friend:true,p:p.enemies[0].p.clone(),v:new T.Vector3(),life:1})
    p.step(1/120,{})
-   assert.equal(p.enemies.length,power?27:28)
+   assert.equal(p.enemies.length,power?20:21)
  }
 })
 test('Starfall · cockpit and chase crosshairs agree on a tracked target, steady camera avoids roll',()=>{

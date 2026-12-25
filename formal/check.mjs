@@ -1,6 +1,8 @@
 import {transition,wrapIndex,screenHeading,phaseAfter} from '../arcade/inputs.js'
 import {chooseMode,exitAction,modes,recordFor} from '../arcade/pace.js'
 import {bindings} from '../games/bindings.js'
+import {tierFor,merge,blank} from '../arcade/merit.js'
+import {duel} from '../arcade/challenge.js'
 import {resolve} from 'node:path'
 import {mkdirSync,writeFileSync,copyFileSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
@@ -40,7 +42,7 @@ const old=process.argv.includes('--legacy')
 const cwd=resolve('playproof/tlc',old?'legacy':'current')
 mkdirSync(cwd,{recursive:true})
 writeFileSync(resolve(cwd,'buttons.json'),JSON.stringify(manifest,null,2))
-for(const f of ['Controls.tla','Controls.cfg','Navigation.tla','Navigation.cfg'])copyFileSync('formal/'+f,resolve(cwd,f))
+for(const f of ['Controls.tla','Controls.cfg','Navigation.tla','Navigation.cfg','Social.tla','Social.cfg'])copyFileSync('formal/'+f,resolve(cwd,f))
 const record=(keys,value)=>'['+keys.map(k=>k+' |-> '+value(k)).join(', ')+']'
 const seq=xs=>'<<'+xs.join(', ')+'>>'
 const q=JSON.stringify
@@ -78,6 +80,7 @@ const axisTable=Array.from({length:16},(_,mask)=>{
  return seq([yaw,pitch])
 })
 const phases=['ready','play','pause','over']
+const need=[1,2,4]
 const table=[
  '---- MODULE Runtime ----','EXTENDS Integers',
  'Buttons == {'+contexts.join(',\n')+'}',
@@ -91,13 +94,24 @@ const table=[
  'NextIndex == '+seq(Array.from({length:10},(_,i)=>wrapIndex(i+1,10))),
  'Angles == '+seq(angles.map(a=>seq([0,1,2,3].map(i=>screenHeading(i,a*Math.PI/8))))),
  'Quadrants == '+seq(angles.map(a=>Math.floor((a+2)/4)+4)),
+ // Medal and challenge rules as the shipped functions compute them, on a small score grid.
+ 'Need == '+seq(need),
+ 'Tier == '+seq([0,1,2,3,4].map(score=>tierFor(need,score))),
+ 'Kept == '+seq([-1,0,1,2].map(old=>seq([-1,0,1,2].map(tier=>{
+   const start=blank();if(old>=0)start.medals.arcade=old
+   return merge(start,{won:tier>=0,score:0,mode:'arcade'},{tier,feats:[]}).next.medals.arcade??-1
+ })))),
+ 'Duel == '+seq([0,1,2,3,4].map(target=>seq([0,1,2,3,4].map(score=>{
+   const d=duel({score:target},score)
+   return q(d.beaten?'beaten':d.tied?'tied':'short')
+ })))),
  '===='
 ]
 writeFileSync(resolve(cwd,'Runtime.tla'),table.join('\n')+'\n')
 console.log(cases.length,'bindings across',Object.keys(manifest).length,'games and editions')
 if(process.argv.includes('--manifest'))process.exit(0)
 const jar=resolve(process.env.TLA_JAR||'playproof/tlc/tla2tools.jar')
-for(const model of old?['Controls']:['Controls','Navigation']){
+for(const model of old?['Controls']:['Controls','Navigation','Social']){
 const result=spawnSync(process.env.JAVA||'java',['-Xmx1g','-XX:+UseParallelGC','-cp',jar,'tlc2.TLC','-workers','3','-metadir',resolve(cwd,'states-'+model),'-config',model+'.cfg',model+'.tla'],{cwd,stdio:'inherit'})
 if(result.error)throw result.error
 if(result.status!==0)process.exit(result.status??1)

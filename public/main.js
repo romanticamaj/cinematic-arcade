@@ -1,5 +1,6 @@
 import {coach,paceMenu,recordFor,titles,modeIndex} from '../arcade/pace.js'
 import {portrait} from '../arcade/portrait.js'
+import {prewarm} from '../arcade/warm.js'
 import {flight,flightAxes,tracking} from '../arcade/flight-input.js'
 import {locks} from '../arcade/locks.js'
 import {Inputs,phaseAfter} from '../arcade/inputs.js'
@@ -9,7 +10,12 @@ import {journey} from '../arcade/archive.js'
 import {score} from '../arcade/audio.js'
 const lesson=journey('starfall'),music=score('starfall')
 import {instruments} from './instruments.js'
-import {Pilot,incoming} from './pilot.js'
+import {Pilot,incoming,bossNames,powerNames} from './pilot.js'
+import * as rules from './pilot.js'
+import {laurels} from '../arcade/laurels.js'
+import {capture} from '../arcade/share.js'
+import {archive} from '../arcade/archive.js'
+import {pulseFor,awake} from '../arcade/grip.js'
 import {World} from './world.js'
 import {TouchFlight} from './touch-flight.js'
 const $=s=>document.querySelector(s)
@@ -25,6 +31,9 @@ const choice=paceMenu('starfall',()=>music.ui('select'),()=>{
 })
 let mode='arcade'
 const suggest=coach(touch.controls,()=>mode)
+// Medals, challenge links, the share card and handheld settings, shared with the cabinets.
+const honors=laurels({id:'starfall',game:{medals:rules.medals,feats:rules.feats},entry:archive.find(e=>e.id==='starfall'),controls:touch.controls,focus:.7,
+  sound:()=>music.ui('select'),snapshot:()=>{try{world.render(game,clock,0,bank,portraits);return capture($('#game'))}catch{return null}}})
 function loadBest(){
   best=0
   try{best=Number(localStorage.getItem(recordFor('meridianBest',mode)))||0}catch{}
@@ -41,37 +50,64 @@ const portraits=portrait(world.scene,[
    point.copy(target.p)
  }}
 ])
-function effect(type,p){
-  if(type!=='end')music.cue(type,p?Math.tanh((p.x-game.pos.x)/105):0)
-  if(type==='kill'||type==='chip')world.burst(p,type==='kill'?68:14)
-  if(type==='end')menu('over')
+// Campaign events borrow existing Foley prints. Every name here exists in soundtrack/cues.json.
+const sounds={fire:'fire',kill:'kill',crash:'rock',chip:'chip',dash:'dash',gate:'gate',hit:'damage',shield:'guard',guard:'protect',
+  graze:'pass',pickup:'collect',drop:'drop',saucer:'radio',split:'shell',break:'pierce',rock:'rock',clear:'wave',
+  perfect:'perfect',boss:'heavy',phase:'critical',burst:'burst',bossdown:'burst',intercept:'counter',dive:'rush',fade:'fade'}
+let banner='',bannerUntil=0
+function effect(type,p,extra){
+  if(sounds[type])music.cue(sounds[type],p?Math.tanh((p.x-game.pos.x)/105):0)
+  world.cue(type,p,extra,game)
+  const line={boss:'警報　'+bossNames[extra]+'接近',phase:'第 '+extra+' 階段　弱點轉移',bossdown:bossNames[extra]+'擊沉',
+    saucer:'神秘母艦出現',pickup:'取得　'+powerNames[extra],perfect:'完美波次',break:'護盾瓦解',
+    intercept:'迎擊　雙倍',guard:'護盾抵銷',split:'敵艦分裂'}[type]
+  if(line){banner=line;bannerUntil=game.time+(type==='boss'?2.6:1.8)}
+  const pulse=type==='hit'?'hurt':type==='kill'||type==='pickup'||type==='bossdown'?'hit':pulseFor(type)
+  if(pulse&&state==='play')honors.buzz(pulse)
+  if(type==='kill'||type==='chip'||type==='crash')world.burst(p,type==='chip'?14:68)
+  if(type==='end'||type==='win')menu('over')
+}
+// After the final flagship the run is settled as a win. This button resumes the same run without an end.
+const endless=document.createElement('button')
+endless.id='endless';endless.type='button';endless.textContent='繼續無盡模式';endless.hidden=true
+$('#start').after(endless)
+endless.onclick=()=>{
+  if(!game.hold)return
+  honors.leave()
+  game.proceed();state='pause';start()
 }
 function menu(next){
   choice.disarm();suggest()
   const wasLocked=touch.locked
   const restoreLock=next==='pause'||next==='play'&&state==='pause'
-  flightKeys.reset();keys.clear();drag=null;flip=false;state=next
+  flightKeys.reset();keys.clear();drag=null;flip=false
+  if(state==='over'&&next!=='over')honors.leave()
+  const ended=next==='over'&&state!=='over'
+  state=next
+  awake(next==='play')
   touch.show(next==='play')
   if(restoreLock){touch.locked=wasLocked;touch.updateLock()}
   $('main').hidden=next==='play'
   $('main').dataset.phase=next
   $('#notes').open=false
   $('main').scrollTop=0
-  $('#description').textContent=next==='ready'?'鎖定敵艦持續射擊，或開啟鎖定再按住衝刺穿過光環，換取六秒雙倍得分。':titles[modeIndex(mode)]+' 第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)
+  $('#description').textContent=next==='ready'?'鎖定敵艦持續射擊，或開啟鎖定再按住衝刺穿過光環，換取六秒雙倍得分。六波艦隊之後是兩艘頭目。':titles[modeIndex(mode)]+' 第 '+game.wave+' 波　 ·　 得分 '+game.score+'　 ·　 最佳 '+Math.max(best,game.score)+'　 ·　 連殺 '+game.maxStreak+'　 ·　 擦彈 '+game.grazes
   $('#pause').disabled=next==='ready'||next==='over'
   $('#pause').ariaLabel=next==='pause'?'Resume':'Pause'
   $('#pause').textContent=next==='pause'?'繼續':'暫停'
   if(next==='play')return
   lesson.hide()
   if(next==='pause')music.pause()
-  if(next==='over')music.finish(false)
-  $('h1').textContent={pause:'遊戲暫停',over:'航程結束',ready:'Starfall Meridian'}[next]
+  if(next==='over')music.finish(game.won)
+  endless.hidden=!(next==='over'&&game.hold)
+  $('h1').textContent={pause:'遊戲暫停',over:game.won?'子午線守住了':'航程結束',ready:'Starfall Meridian'}[next]
   $('#start').textContent=({pause:'繼續遊戲',over:'再玩一次',ready:'開始遊戲'}[next])
+  if(ended)honors.finish({won:!!game.won,score:game.score,mode},game.facts?.()||{})
 }
 function start(){
   if(state!=='pause'){
     mode=choice.active();loadBest()
-    inputHintUntil=0;lesson.reset();game=new Pilot(effect,mode);world.debris=[];bank=acc=0
+    inputHintUntil=bannerUntil=0;lesson.reset();game=new Pilot(effect,mode);for(const a of world.debris)a.life=0;bank=acc=0
   }
   prev=performance.now()
   music.start(game.time,state==='pause')
@@ -108,6 +144,9 @@ onkeydown=e=>{
   if(portraits.open)return
   if(e.altKey||e.ctrlKey||e.metaKey)return
   const k=e.code
+  // A share or settings sheet owns the keyboard, including Space and Enter in the name field.
+  const sheet=document.querySelector('dialog[open]')
+  if(sheet&&sheet!==$('dialog'))return
   if($('dialog').open){if(k==='KeyH')$('dialog').close();return}
   if((k==='Enter'||k==='Space')&&document.activeElement.matches('button,summary,a'))return
   if(k.startsWith('Arrow')||k==='Space')e.preventDefault()
@@ -170,8 +209,21 @@ function hud(){
   const line=(x,y,a,b,c=cyan,d=1.5,opacity=1)=>g.line(x,y,a,b,c,d,opacity)
   if(state==='pause'||state==='over')g.rect(0,0,w,h,'#06121e',.69)
   const target=game.route||game.focus()
-  if(state==='play'){
-    if(game.streak>0)text('連擊 '+game.streak+'   /   '+(game.streak%3===0?(mode==='expert'?'回充':'修復'):game.window.toFixed(1)+'s'),mid,h*.21,amber)
+  const scene=game.intro>0&&!world.steady.matches
+  if($('#seat').hidden!==(world.chase||scene))$('#seat').hidden=world.chase||scene
+  if(state==='play'&&game.boss&&!game.boss.dead){
+    // Flagship hull bar: amber while the weak point is exposed, steel while it is shut.
+    const b=game.boss,bw=Math.min(w*.56,420),bx=mid-bw/2,by=h*.135,left=b.core?b.core.hp/b.max:0
+    g.rect(bx-3,by-3,bw+6,12,'#0a2031',.85)
+    g.rect(bx,by,bw*left,6,b.open?'#ffb347':'#8fa4c8')
+    for(const k of b.marks)g.rect(bx+bw*k-1,by-3,2,12,'#06121e')
+    text(b.name+'　'+b.phase+' / '+b.phases+'　'+(b.open?'弱點外露':game.enemies.some(e=>e.kind==='pod')?'先毀砲塔':'裝甲閉合'),mid,by-6,b.open?amber:cyan)
+  }
+  if(state==='play'&&scene&&bannerUntil>game.time)text(banner,mid,h*.29,amber)
+  if(state==='play'&&!scene){
+    if(game.streak>0)text('連擊 '+game.streak+'　×'+game.mult().toFixed(2)+'   /   '+(game.streak%3===0?(mode==='expert'?'回充':'修復'):game.window.toFixed(1)+'s'),mid,h*.21,amber)
+    const kit=[game.spread>0&&'散射 '+game.spread.toFixed(0),game.rapid>0&&'速射 '+game.rapid.toFixed(0),game.guard>0&&'護盾',game.grazes>0&&'擦彈 '+game.grazes].filter(Boolean).join('　')
+    if(kit)text(kit,mid,h*.25,'#9dff8a')
     if(target){
       const v=target.p.clone().project(cam)
       const x=mid+v.x*mid,y=cy-v.y*cy
@@ -203,7 +255,7 @@ function hud(){
     const warning=danger<Infinity&&game.immune<danger
     suggest(warning&&danger<.52&&game.dash<=0?'roll':game.time<4&&!touch.locked&&!touch.steering&&!key('lock')?'lock':'')
     const evade=game.dash>0?'敵火接近，移動閃避':danger<.52?'現在翻滾':'敵火接近'
-    const hint=warning?evade:edge?'返回航道':game.delay>0?'清空艦隊':game.hit>0?'受損':inputHintUntil>game.time?inputHint:game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':game.travel<10?game.pattern:tracking(keys,touch.steering||drag,touch.locked)?'追蹤':game.boost?'衝刺':key('drift')?'漂移':''
+    const hint=warning?evade:edge?'返回航道':bannerUntil>game.time?banner:game.delay>0?'清空艦隊':game.hit>0?'受損':inputHintUntil>game.time?inputHint:game.route?'穿環導航':game.charge>0?'雙倍得分　'+game.charge.toFixed(1)+' 秒':game.travel<10?game.pattern:tracking(keys,touch.steering||drag,touch.locked)?'追蹤':game.boost?'衝刺':key('drift')?'漂移':''
     if(hint)text(hint,mid,h*.29,warning?'#ff9671':amber)
   }
   const compact=w<700&&w>h
@@ -239,11 +291,11 @@ function frame(now){
     while(acc>=1/120){
       game.step(1/120,input);flip=input.flip=false;acc-=1/120
     }
-    if((game.wave>1||game.enemies.length<=26)&&lesson.unlock())music.cue('unlock')
+    if(game.kills>=2&&lesson.unlock())music.cue('unlock')
     bank+=((input.side*.55+input.yaw)-bank)*(1-Math.exp(-dt*5))
-    if(state==='play')music.tick(game.time,1-game.enemies.length/28,{
+    if(state==='play')music.tick(game.time,game.boss?1:Math.max(0,1-game.enemies.length/game.total),{
       speed:game.vel.length()/340,track:input.track,boost:game.boost,
-      route:game.route,clear:game.delay>0,brake:input.brake
+      route:game.route,clear:game.delay>0,brake:input.brake,boss:!!game.boss
     })
   }
   const delta=state==='pause'?0:dt
@@ -252,6 +304,9 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 resize();menu('ready');$('#start').disabled=false;requestAnimationFrame(frame)
+// Flagships, generators and pickups stay hidden until their wave. Compile their shaders during the menu
+// so neither the launch nor a boss entrance stalls a frame.
+for(let k=0;k<16;k++)setTimeout(()=>{if(state==='ready')try{prewarm(world.r,world.scene,world.cam,()=>world.render(game,clock,0,bank,portraits))}catch{}},k<4?k*600:k*1500)
 
 
 

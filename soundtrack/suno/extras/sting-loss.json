@@ -1,0 +1,14 @@
+{
+ "title": "CA_extra Lights Down Loss Sting",
+ "clip_id": "f7b52a35-f48b-4bd0-9015-f48ee2cd9e70",
+ "created_at": "2026-12-25T00:23:47.207Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 4.68,
+ "style": "short 8 second game over jingle, D minor, falling vibraphone phrase, felt piano, soft low strings, one last glass bell, bittersweet, gentle, ready to try again, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Falling Phrase]\n[vibraphone descends, felt piano, last soft minor chord]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75
+}

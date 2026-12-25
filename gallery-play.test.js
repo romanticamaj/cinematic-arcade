@@ -42,22 +42,22 @@ test('Prism: two alternating cores let the next shot penetrate the shell',()=>{
  assert.match(g.hud,/3\/8/)
 })
 
-test('Bloom: cross-ring clears grant four extra seconds',()=>{
+test('Bloom: cross-ring clears grant two extra seconds and start a streak',()=>{
  const g=play(crystal)
  g.press('up');g.press('action');g.step()
- assert.match(g.hud,/3\/24.*95s/)
+ assert.match(g.hud,/萌芽 3\/24.*95s$/)
  g.press('down');g.press('right');g.press('action');g.step()
- assert.match(g.hud,/6\/24.*99s/)
- assert.match(g.hint,/雙環開花/)
+ assert.match(g.hud,/萌芽 6\/24.*97s　連開 2$/)
+ assert.match(g.hint,/雙環開花　加 2 秒/)
 })
 
-test('Drift: taking the opposite route repairs damage but awards no ore',()=>{
+test('Drift: taking the opposite route repairs damage but carries and delivers no ore',()=>{
  const g=play(foundry),ship=g.scene.getObjectByName('Winch')
  g.step(230)
  assert.match(g.hud,/船體 4/)
  ship.position.set(-2,-4,-41)
  g.step()
- assert.match(g.hud,/礦芯 0\/5.*船體 5/)
+ assert.match(g.hud,/^礦芯 0\/8　船體 5　載運 0　走廊 1\/4$/)
  assert.equal(g.hint,'船體修復')
 })
 

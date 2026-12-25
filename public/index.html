@@ -4,7 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Starfall · Meridian</title><link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
-<canvas id="game" aria-label="Starfall. Clear the orbital formation. Press H for flight controls."></canvas>
+<canvas id="game" aria-label="Starfall. Clear six waves and two flagships. Press H for flight controls."></canvas>
 <div id="seat"></div><canvas id="glass"></canvas><header>
  <a class="flight-back" href="./#starfall" aria-label="回到畫展">← Starfall</a>
  <section class="flight-stats">
@@ -25,7 +25,7 @@
   <p id="description"></p>
   <div class="actions"><button id="start" disabled>載入中</button></div>
   <details id="notes"><summary>玩法與手記</summary>
-   <p id="guide">方向鍵瞄準，空白鍵射擊，T 鎖定，V 換視角。手機用左手搖桿瞄準，右手按住射擊。青色雙框提示可以按的鍵。開啟鎖定再按住衝刺，自動穿環。放開衝刺就能追擊敵艦。敵火接近時按 B 或翻滾閃避，第三波用穿環後的強化砲擊破重甲。</p>
+   <p id="guide">方向鍵瞄準，空白鍵射擊，T 鎖定，V 換視角。手機用左手搖桿瞄準，右手按住射擊。青色雙框提示可以按的鍵。開啟鎖定再按住衝刺，自動穿環。放開衝刺就能追擊敵艦。敵火接近時按 B 或翻滾閃避。一場戰役有六波以上的艦隊與兩艘頭目：俯衝隊要迎擊，護盾發生器要先打，分裂艦會裂成碎片，隕石會擋彈。頭目的弱點外露時才會受傷。連殺不中斷可提高倍率，讓敵彈擦身而過算擦彈加分，抬頭擊落神秘母艦可得強化道具。擊沉最終頭目後可結算，或繼續無盡模式。</p>
    <p id="task">擊退兩艘敵艦，解鎖手記。</p>
    <nav><a id="read" href="archive.html#starfall-history">設計與音樂史</a></nav>
   </details>
@@ -54,6 +54,7 @@
 <dialog>
  <h2>飛行操作</h2>
  <p>按住 T 和 Shift 導航穿環，修復 15 點船體，獲得 1.5 秒護盾。接著放開 Shift，趁 6 秒內擊落敵艦可得雙倍分數。</p>
+ <p>連殺每 4 架提高 0.25 倍，最高 2.5 倍，受傷歸零。敵彈在 30 公尺內擦過，或翻滾時穿過敵彈，都算擦彈。神秘母艦飛過時手動抬頭瞄準，擊落後掉落散射砲、速射砲、護盾或修復。頭目要先毀砲塔，等弱點外露再集中火力。</p>
  <p class="touch-help">左手瞄準，右手按住射擊。開啟鎖定後，放開搖桿，按住衝刺即可穿環。</p>
  <dl>
  <dt>W / S · A / D</dt><dd>前進或後退、橫移</dd>

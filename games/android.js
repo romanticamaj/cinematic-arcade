@@ -121,8 +121,9 @@ export function android(scene,red){
       fist.rotateZ(side*(.12+lead*.62))
     })
   }
-  root.userData.pose=(stride,punch,guard,walk,pitch=0,roll=0,t=stride)=>{
-    torso.position.y=.89+Math.sin(t*4)*.013-.031*walk-.027*guard
+  // `rise` lifts or sinks the hips over planted feet: positive straightens the legs, negative deepens the crouch.
+  root.userData.pose=(stride,punch,guard,walk,pitch=0,roll=0,t=stride,rise=0)=>{
+    torso.position.y=.89+Math.sin(t*4)*.013-.031*walk-.027*guard+rise
     torso.rotation.set(.07+punch*.137+pitch,-punch*.42,roll+(red ? .025 : .04)*Math.sin(t*3))
     torso.updateMatrix()
     for(const move of limbs)move(stride,walk,punch,guard*(1-punch))

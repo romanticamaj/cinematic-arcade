@@ -6,13 +6,13 @@ import {phaseAfter} from '../arcade/inputs.js'
 import {checksFor,cases} from './cases.js'
 import {run} from './arcade.mjs'
 
-test('playtest handbook · every title has 10 specific and 6 shared tests for each device',()=>{
+test('playtest handbook · every title has 10 specific and 9 shared tests for each device',()=>{
  assert.deepEqual(Object.keys(cases).sort(),archive.map(e=>e.id).sort())
  for(const device of ['keys','touch'])for(const {id} of archive){
    const rows=checksFor(device,id)
    assert.equal(cases[id].length,10)
-   assert.equal(rows.length,16)
-   assert.equal(new Set(rows.map(row=>row[0])).size,16,id)
+   assert.equal(rows.length,19)
+   assert.equal(new Set(rows.map(row=>row[0])).size,19,id)
    assert.ok(rows.every(row=>row.length===3&&row.every(text=>text.trim().length>0)))
    assert.ok(!/\p{Extended_Pictographic}/u.test(rows.flat().join('')))
  }

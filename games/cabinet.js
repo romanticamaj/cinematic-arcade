@@ -13,6 +13,7 @@ import '../arcade/glass.js'
 import {gallery} from './gallery.js'
 import {lens} from './lens.js'
 import {T} from './stage.js'
+import {prewarm} from '../arcade/warm.js'
 import {courier} from './courier.js'
 import {orbit} from './redline.js'
 import {rhythm} from './cloudline.js'
@@ -25,6 +26,9 @@ import {tideway} from './tideway.js'
 import {tidal as sunward} from './tidal.js'
 import {crystal as bloom} from './crystal.js'
 import {bindings} from './bindings.js'
+import {laurels} from '../arcade/laurels.js'
+import {capture} from '../arcade/share.js'
+import {pulseFor,awake} from '../arcade/grip.js'
 
 const config = new Map([
  ...[echo,prism,drift,tideway,sunward,bloom].map(game=>[game.art,{game,keys:bindings.directions}]),
@@ -114,6 +118,10 @@ function cabinet({game,keys}) {
     api.stats('')
     launch.focus({preventScroll:true})
   })
+  const honors=backup?null:laurels({id,game,entry:chapter,controls,focus:.7,sound:()=>music.ui('select'),snapshot:()=>{
+    // Paint the closing frame now. The loop stops drawing once the run is over.
+    try{draw(scene,camera);return capture(renderer.domElement)}catch{return null}
+  }})
   let mode='arcade'
   const recordBase=(backup?'arcade.best.':'arcade.orbit.best.')+game.art
   const api={
@@ -143,7 +151,7 @@ function cabinet({game,keys}) {
       if(priority)hintUntil=0
       changed('cue',elapsed<hintUntil?hint:text)
     },
-    finish(title,description,score,won){
+    finish(title,description,score,won,facts){
       music.finish(won)
       if(Number.isFinite(score)){
         const recordKey=recordFor(recordBase,mode)
@@ -156,11 +164,15 @@ function cabinet({game,keys}) {
         description+=' · '+(backup?'':titles[modeIndex(mode)])+(improved?'新紀錄':'最佳')+' '+record
       }
       show(phaseAfter(state,'finish'))
+      if(Number.isFinite(score))honors?.finish({won:!!won,score,mode},facts)
       changed('title',title)
       changed('description',description)
     },
     sound(name,pan,pitch,delay){
-      if(state==='play')music.cue(name,pan,pitch,delay)
+      if(state!=='play')return
+      music.cue(name,pan,pitch,delay)
+      const pulse=pulseFor(name)
+      if(pulse)honors?.buzz(pulse)
     }
   }
   const session=game.create({scene,camera,api})
@@ -233,7 +245,9 @@ function cabinet({game,keys}) {
 
   function show(next){
     choice?.disarm();api.suggest()
+    if(state==='over'&&next!=='over')honors?.leave()
     state=next
+    awake(next==='play')
     menu.dataset.phase=next
     $('notes').open=false
     menu.scrollTop=0
@@ -285,7 +299,7 @@ function cabinet({game,keys}) {
   const available=new Set(game.buttons.map(([key])=>key))
   if(game.art!=='rhythm'){available.add('left');available.add('right')}
   if(game.art==='drift'){available.add('up');available.add('down')}
-  const pad=handheld(controls,game,session,pointers,()=>state==='play',touchInput)
+  const pad=handheld(controls,game,session,pointers,()=>state==='play',touchInput,honors&&{prefs:()=>honors.sheet.prefs,buzz:kind=>honors.buzz(kind)})
   addEventListener('keydown',event=>{
     if(photos.open)return
     if(cast.visible){
@@ -295,6 +309,8 @@ function cabinet({game,keys}) {
       return
     }
     if(event.altKey||event.ctrlKey||event.metaKey)return
+    // A settings or share sheet owns the keyboard. Escape closes it without resuming play.
+    if(document.querySelector('dialog[open]'))return
     if(event.code==='Escape'||event.code==='KeyP'){
       if(!event.repeat)togglePause()
       return
@@ -332,6 +348,15 @@ function cabinet({game,keys}) {
   })
   resize()
   show('ready')
+  // Compile every shader while the player reads the menu, so the first frame of play does not stall.
+  // Models and painted backdrops arrive later, so the warm-up repeats while the menu is still up.
+  // A repeat with nothing new to compile costs one hidden frame.
+  let warmups=0
+  const warm=()=>{
+    if(state==='ready'&&!backup&&!cast.visible)try{prewarm(renderer,scene,camera,()=>draw(scene,camera));draw(scene,camera)}catch{}
+    if(++warmups<16)setTimeout(warm,warmups<4?600:1500)
+  }
+  warm()
   renderer.setAnimationLoop(now=>{
     const realDelta=Math.max(0,(now-previous)/1000)
     previous=now

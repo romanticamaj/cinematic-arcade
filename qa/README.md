@@ -18,21 +18,27 @@
 | [Echo Rally](https://romanticamaj.github.io/cinematic-arcade/playtest.html#echo) | 練習與街機接七球，挑戰接九球。慢放限回程，前壓可加倍並補充慢放 | 目標跨過正上方時沿短弧移動。故意漏接後只扣一次耐久 |
 | [Prism Vault](https://romanticamaj.github.io/cinematic-arcade/playtest.html#prism) | 取回八顆核心，限時 90、60、32 秒。挑戰變更亮點排列 | 轉面換層途中按一次發球，對準後只射一次。換目標或暫停就取消 |
 | [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/playtest.html#starfall) | 無盡波次，前三波依序為橫列、包抄、重甲。強化彈可以貫穿重甲 | 手動瞄準暫時接管鎖定，平移仍可追蹤。切座艙和追尾後檢查準星。比較直擊與擦身的警告 |
-| [Drift Foundry](https://romanticamaj.github.io/cinematic-arcade/playtest.html#drift) | 採集 3、5、7 枚礦芯。航線交替高低，有傷時可改走修復環 | 在吊環前鬆開磁索再接下一索。一直按著無法一路採滿。斜推時能同時升降與轉向 |
-| [Night Shift](https://romanticamaj.github.io/cinematic-arcade/playtest.html#night-shift) | 收七枚核心再到出口。指引光點最多 4、1、0 個，挑戰的追兵提早攔路 | 撞牆立刻反轉。轉鏡途中依畫面方向走。練習可提前一格收到脈衝提示 |
-| [Tideway](https://romanticamaj.github.io/cinematic-arcade/playtest.html#tideway) | 練習送一盞，落水可從中島復活。其餘送三盞，逐程加速 | 青圈和紅叉預測起跳後的落點。窄螢幕最後幾步同時看得到角色和目的地 |
-| [Sunward](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward) | 在 78、63、53 秒的基本時限內抵港，至少穿過 1、2、3 道門。青環加時，金環補電及加分 | 第一道走高線，第二道回正，第三道重新爬牆。全程押住同一方向無法過街機 |
-| [Mineral Bloom](https://romanticamaj.github.io/cinematic-arcade/playtest.html#bloom) | 消除 15、24、36 顆。四色輪流洗牌，換環連續開花加四秒 | 左右各轉五圈後落子，跨首尾消除。紅圈滿柱時不能繼續塞入晶種 |
-| [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/playtest.html#redline-orbit) | 練習一勝，其他兩勝。直拳格擋、重擊閃身。破綻期間可連拳或消耗能量回血 | 不防守反覆刺拳會被封住。按提示延遲 400、300、200 毫秒才反應，分別驗證三種難度 |
-| [Cloudline](https://romanticamaj.github.io/cinematic-arcade/playtest.html#cloudline) | 需命中 32/64、49/70、60/70 拍，按鍵準度至少 45%、60%、75%。準度按命中次數除以判定期內所有出手次數計算 | 測零輸入、差一拍、剛好達標、三鍵齊按、長尾提前放開與雙環擇一。練習沒有半拍 |
+| [Drift Foundry](https://romanticamaj.github.io/cinematic-arcade/playtest.html#drift) | 兩、三、四個鑄場區段加崩塌逃脫，把 4、8、14 枚礦芯送進精煉爐。街機起有衝壓貨櫃、旋臂和飄移熔渣，撞擊會掉一枚載運中的礦芯 | 載滿再投遞、貼邊擦身與甩索採礦的加分。錯過爐口後下一座爐補投。逃脫段煞車會被熔流追上。一直按著磁索無法一路採滿 |
+| [Night Shift](https://romanticamaj.github.io/cinematic-arcade/playtest.html#night-shift) | 逐層收齊核心再搭升降門，共 2、3、4 層。二樓起有閘門與超載核心，街機與挑戰的頂樓有總管和封鎖倒數，挑戰第三層停電 | 撞牆立刻反轉。轉鏡途中依畫面方向走。脈衝對總管無效，超載才拆得掉裝甲。密件房只能越牆進出 |
+| [Tideway](https://romanticamaj.github.io/cinematic-arcade/playtest.html#tideway) | 練習三趟五命，落水從到過的岸地復活。街機四趟四命，最後一趟暴風。挑戰五趟三命，多夜潮一趟。每趟河道不同，逐趟加速 | 青圈和紅燈預測起跳後的落點。朽木會沉，沙洲退潮才露出，陣風推一格。不停步連跳與珍珠加分。窄螢幕最後幾步同時看得到角色和目的地 |
+| [Sunward](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward) | 練習三段、街機四段含雨幕、挑戰五段含雨幕與夜幕。每個檢查點加時，至少穿過 1、2、3 道門。挑戰必須比對手先進港。青環加時，金環補電及加分 | 每段岔路選青環或金環，正中多加分。擦身和超車累積連段，撞車歸零。全程押住同一方向或不轉向都無法抵港 |
+| [Mineral Bloom](https://romanticamaj.github.io/cinematic-arcade/playtest.html#bloom) | 四、五、六個花期，終幕要讓 2、4、6 個金色花苞柱開花。冰封晶開兩次，白稜鏡通用，爆晶清九格，灰晶靠旁邊開花帶走。換環開花加秒，連續開花累積倍率 | 換幕時按鍵無效且秒數不動。落空後連開歸零。空柱一顆引發三段連鎖。左右各轉五圈後落子，紅圈滿柱不能再塞 |
+| [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/playtest.html#redline-orbit) | 天梯 2、3、4 戰：疾針、鐵砧、頭目 KILN，挑戰另有熔核形態。直拳格擋、重擊閃身、擒抱用刺拳打斷，連續技要全部守下才有破綻。完美反制累積連鎖倍率，兩格能量可超載破甲或各自回血 | 不防守反覆刺拳會被封住，只會格擋過不了鐵砧。按提示延遲 400、300、200 毫秒才反應，分別驗證三種難度。最後一瞬防守比一看到提示就按高出三倍分數 |
+| [Cloudline](https://romanticamaj.github.io/cinematic-arcade/playtest.html#cloudline) | 三張譜：練習 3 段 97 拍、街機 4 段 144 拍、挑戰 5 段 246 拍，需命中 52、100、210 拍，按鍵準度至少 45%、60%、75%。準度按命中次數除以判定期內所有出手次數計算。段落依序加入雙押、滑軌、反拍與疾速安可，連續完美點亮星冠並累積 FEVER | 測零輸入、差一拍、剛好達標、三鍵齊按、長尾與滑軌提前放開、雙押只按一邊與雙環擇一。練習沒有半拍與滑軌 |
 
 ## 測試分工
 
 - [routes.test.js](routes.test.js) 用正式遊戲邏輯和 [routes.mjs](routes.mjs) 跑 10 款 × 3 種難度 × 3 種模擬更新率。腳本只能發出遊戲動作。相同策略的三次完成時間差須在 0.5 秒內，最低分須達最高分的 95%。這是本專案用來發現物理或計時漂移的回歸門檻。
 - [view.test.js](view.test.js) 逐幀把 Three.js 角色或焦點投影到螢幕。九款挑戰路線以 0.52 與 2.16 寬高比、標準與廣角測試。Starfall 另驗證三波瞄準與兩種視角。這些檢查涵蓋指定錨點，衣服、四肢及所有可能手勢仍需目視。
 - [feel.test.js](feel.test.js) 與 [reaction.test.js](reaction.test.js) 覆蓋未取樣短按、反打、連按、撞牆、接索、預約射擊、滿柱、無敵時間、節拍邊界、延遲反應與不操作的結果。Tideway 用 60 個出發時機比對預判與落地。
+- `depth-*.test.js` 共十份，每款一份，逐項驗證新增內容：各幕與首領的進場條件、三種難度在結構上的差異、風險換分數的機制、每項成就至少有一條可達成的路線，以及 30、60、120 Hz 下結果一致。
+- [merit.test.js](../merit.test.js)、[challenge.test.js](../challenge.test.js)、[grip.test.js](../grip.test.js) 驗證獎章與成就判定、紀錄只增不減、挑戰書編碼與竄改檢查、署名過濾、今日展品的日期換算，以及握持設定、震動樣式和近失誤修正。
+- [balance.test.js](balance.test.js) 是平衡底線：九款機台在三種難度下，亂按按鍵的六組隨機輸入都不能通關，放著不動一定落敗且沒有獎章，參考路線則至少拿到銅牌。Starfall 站著不動會落敗，只按住射擊不移動拿不到獎章。
 - [guide.test.js](guide.test.js) 驗證提示不代操作、選擇難度的時機、試玩項目完整性與裝置差異。
 - [check-gameplay.py](../check-gameplay.py) 用 Chromium 測試建置完成的 WebGL 頁面，包含實際鍵盤及觸控輸入、畫面狀態、視角切換、暫停與重選難度。畫面尺寸為 1440×900、844×390、568×320、320×568、360×640、390×844。
+- [check-social.py](../check-social.py) 在 Chromium 驗證結算獎章、分享卡（1080×1350 PNG 與實際像素）、署名過濾、複製連結、下載、系統分享、挑戰書往返與無效代碼、握持設定（左手、大按鍵、震動、近失誤、浮動搖桿、重新載入後保留）、獎章室總數與今日展品流程。視窗為 1280×800、390×844、844×390、320×568。
+- [check-audio.py](../check-audio.py) 進入十款遊戲，量測配樂的循環長度（對照 [loops.json](../soundtrack/loops.json)）、輸出音量、靜音與暫停，並確認該款與共用的實錄音效每個檔案都成功載入。[check-music.py](../check-music.py) 走完原聲室的十三首曲目與 98 個事件音。兩者只能證明聲音有播放、長度正確，不能判斷好不好聽。
+- [check-performance.py](../check-performance.py) 用這台機器的實體顯示卡開啟可見視窗，記錄按下開始後六秒的每一幀，檢查掉幀比例與開場停頓。雙顯卡機器預設用整合式顯示卡。其餘瀏覽器檢查使用軟體繪圖，量不到這些數字。
 - [check-playtest.py](../check-playtest.py) 驗證十款入口、五個視窗尺寸、選項、篩選、重新載入、兩種操作方式的獨立紀錄與 JSON 匯出。
 
 ## 重跑方式
@@ -48,10 +54,11 @@ python -m pip install playwright
 python -m playwright install chromium
 python check-playtest.py
 python check-gameplay.py
+python check-social.py sunward drift starfall night-shift tideway echo prism bloom redline-orbit cloudline
 ```
 
 指定作品可以執行 `python check-gameplay.py tideway starfall`。環境變數 `ARCADE_URL` 可改驗已部署的網站，網址尾端需加斜線。`SHOTS=1` 保留各裝置截圖，位置為 `playproof/` 下的本機資料夾。TLA+ 和逐鍵驗證的工具設定見[操作驗證](../formal/README.md)。
 
 ## 如何看結果
 
-模擬可以重現是否存在通關路線，也能抓到機制失效、時間漂移和輸入被吞。腳本能讀取精確位置或節拍，無法推估玩家勝率。Chromium 使用軟體 WebGL 和可控的動畫時鐘，沒有測量實體手機的幀率、延遲、溫度或握持舒適度。手冊初始狀態全部為「未測」，由試玩者自行記錄。
+模擬可以重現是否存在通關路線，也能抓到機制失效、時間漂移和輸入被吞。腳本能讀取精確位置或節拍，無法推估玩家勝率。Chromium 使用軟體 WebGL 和可控的動畫時鐘，沒有測量實體手機的幀率、延遲、溫度或握持舒適度。check-performance.py 的數字來自桌機顯示卡以手機解析度繪製，可以排除明顯的效能問題，不能代表任何一款手機。配樂的循環接點以波形量測：十一首在接點的取樣跳變都小於曲中正常的相鄰取樣差，沒有人實際聽過全部曲目。手冊初始狀態全部為「未測」，由試玩者自行記錄。

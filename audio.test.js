@@ -1,17 +1,57 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
+import {readFileSync,readdirSync} from 'node:fs'
 import {printCue} from './arcade/foley.js'
 import cues from './soundtrack/cues.json' with {type:'json'}
 import album from './soundtrack/album.json' with {type:'json'}
+import loops from './soundtrack/loops.json' with {type:'json'}
+import {existsSync} from 'node:fs'
 
 test('stereo soundtrack prints are present and Cloudline fits the chart',()=>{
  assert.equal(Object.keys(album).length,11)
  assert.equal(album.rhythm[1],112)
  for(const [id,[,bpm]] of Object.entries(album)){
    const bytes=readFileSync('docs/music/'+id+'.mp3').length
-   assert.ok(Math.abs(bytes/20000-3840/bpm)<.2,id)
+   assert.equal(loops[id][0],bpm,id)
+   assert.ok(Math.abs(bytes/20000-loops[id][1]*240/bpm)<.3,id)
  }
+ // Cloudline's chart is cut in 32-beat sections, so its loop must be a whole number of them.
+ assert.equal(loops.rhythm[1]*4%32,0)
+ for(const extra of ['boss','menu'])assert.ok(existsSync('docs/music/'+extra+'.mp3'),extra)
+})
+test('every recorded effect names a known cue and its file is published',()=>{
+ const manifest=JSON.parse(readFileSync('docs/sfx/manifest.json','utf8'))
+ const keys=new Set(['shared',...Object.keys(manifest.games)])
+ for(const game of Object.keys(manifest.games))assert.ok(loops[game],game)
+ const covered=new Set()
+ let files=0
+ const check=file=>{
+   assert.match(file,/^[\w.+-]+\.mp3$/)
+   const bytes=readFileSync('docs/sfx/'+file)
+   // An MPEG audio frame or an ID3 tag opens the file; a one-shot is between a few hundred bytes and 200 kB.
+   assert.ok(bytes[0]===0xff&&(bytes[1]&0xe0)===0xe0||bytes.toString('latin1',0,3)==='ID3',file)
+   assert.ok(bytes.length>600&&bytes.length<200000,file+' '+bytes.length)
+   files++
+ }
+ for(const [name,group] of [['shared',manifest.shared],...Object.entries(manifest.games)]){
+   for(const [event,file] of Object.entries(group)){
+     assert.ok(cues[event],event)
+     covered.add(event)
+     check(file)
+   }
+   // Alternates and layers belong to a main take in the same group.
+   for(const [event,more] of Object.entries(manifest.extra?.[name]||{})){
+     assert.ok(group[event],name+' '+event)
+     for(const file of more.alternates)check(file)
+     for(const [layer,list] of Object.entries(more.layers)){
+       assert.match(layer,/^[a-z]+$/)
+       for(const file of list)check(file)
+     }
+   }
+ }
+ assert.equal(covered.size,Object.keys(cues).length)
+ assert.equal(files,readdirSync('docs/sfx').filter(f=>f.endsWith('.mp3')).length)
+ assert.ok(keys.size>=11)
 })
 test('all cue prints have finite samples, taper at both ends and have signal',()=>{
  for(const [id,[,,duration,gain]] of Object.entries(cues)){

@@ -1,0 +1,22 @@
+{
+ "title": "CA_drift North of the Foundry",
+ "clip_id": "9e83fc20-f940-41c8-8e1a-e25c7f622750",
+ "created_at": "2026-12-25T00:20:04.765Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 262.48,
+ "style": "76 BPM, B minor, late 1970s industrial dub, deep round dub bass, bowed metal drones, distant anvil hits, spring reverb snare, tape delay, low cello, zero gravity, heavy, lonely, cinematic, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[dub bass and sparse drums from the first bar, bowed metal]\n\n[Groove]\n[anvil hits in tape delay, cello line]\n\n[Break]\n[bass drops out, bowed metal and echo]\n\n[Main Theme]\n[deep bass returns, cello melody]\n\n[Groove]\n[full dub groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 75.49,
+  "tempo_to": 76,
+  "source_start_s": 89.245,
+  "source_end_s": 190.988,
+  "bars": 32,
+  "gain_db": 0.1
+ }
+}

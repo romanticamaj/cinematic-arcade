@@ -1,0 +1,22 @@
+{
+ "title": "CA_extra The Keeper Awakens",
+ "clip_id": "833cc9bb-69cf-42ad-b63a-cf1f3838aed5",
+ "created_at": "2026-12-25T00:23:13.281Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 160.36,
+ "style": "126 BPM, D minor, hybrid orchestral boss battle, driving taiko and breakbeat, low brass ostinato, snarling analog bass, racing string spiccato, struck glass and metal accents, dramatic, relentless, grand, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[drums and low brass ostinato from the first bar]\n\n[Groove]\n[spiccato strings race]\n\n[Break]\n[taiko and bass only, the boss shifts form]\n\n[Main Theme]\n[brass theme over full strings]\n\n[Groove]\n[full battle groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle, metal growl",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 128.38,
+  "tempo_to": 126,
+  "source_start_s": 22.453,
+  "source_end_s": 82.27,
+  "bars": 32,
+  "gain_db": 2.0
+ }
+}

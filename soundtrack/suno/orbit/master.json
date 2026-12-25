@@ -1,0 +1,22 @@
+{
+ "title": "CA_orbit Steel and Pulse",
+ "clip_id": "af587d57-798b-479e-a0ab-939bad7393ae",
+ "created_at": "2026-12-25T00:21:47.640Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 162.4,
+ "style": "142 BPM, D minor, early 1990s big beat breakbeat, thunderous taiko drums, distorted analog bass riff, scrap metal percussion, short orchestral hits, gritty electric guitar stabs, arena fight, fierce, muscular, tense, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[breakbeat, taiko and distorted bass riff from the first bar]\n\n[Groove]\n[scrap metal percussion, guitar stabs]\n\n[Break]\n[taiko alone, circling the opponent]\n\n[Main Theme]\n[bass riff returns with orchestral hits]\n\n[Groove]\n[full fight groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle, metal growl",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 144.01,
+  "tempo_to": 142,
+  "source_start_s": 68.741,
+  "source_end_s": 122.075,
+  "bars": 32,
+  "gain_db": 0.8
+ }
+}

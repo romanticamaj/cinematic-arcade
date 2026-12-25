@@ -31,8 +31,8 @@ with sync_playwright() as pw:
         p.select_option('#game', game)
         href = 'starfall.html' if game == 'starfall' else 'cabinet.html?game=' + game
         p.wait_for_function("slug=>document.querySelector('#launch').getAttribute('href')===slug", arg=href)
-        assert p.locator('#list article').count() == 16
-        assert p.locator('#list [data-mark=todo][aria-pressed=true]').count() == 16
+        assert p.locator('#list article').count() == 19
+        assert p.locator('#list [data-mark=todo][aria-pressed=true]').count() == 19
         for width, height in [(320,568),(390,844),(844,390),(960,540),(1440,900)]:
             p.set_viewport_size(dict(width=width,height=height))
             assert p.evaluate('document.documentElement.scrollWidth <= innerWidth'), (game,width)
@@ -72,4 +72,4 @@ with sync_playwright() as pw:
     assert p.locator('progress').get_attribute('value') == '1'
     assert not errors, errors
     browser.close()
-    print('10 games, 160 checks per control type, 5 viewports, filters, notes, local save and export OK')
+    print('10 games, 190 checks per control type, 5 viewports, filters, notes, local save and export OK')

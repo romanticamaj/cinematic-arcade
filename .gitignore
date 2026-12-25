@@ -7,3 +7,5 @@ __pycache__/
 /public/tower.png
 /film/work/
 /playproof/
+/soundtrack/suno/**/*.wav
+/soundtrack/sfx/*.wav

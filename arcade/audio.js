@@ -1,5 +1,8 @@
-import album from '../soundtrack/album.json' with {type:'json'}
 import {effects} from './foley.js'
+import loops from '../soundtrack/loops.json' with {type:'json'}
+
+// Each recorded loop is a whole number of bars at its listed tempo.
+export const loopSeconds=key=>loops[key][1]*240/loops[key][0]
 
 const ids={'night-shift':'courier','redline-orbit':'orbit',cloudline:'rhythm'}
 const clamp=n=>Math.min(1,Math.max(0,n||0))
@@ -8,6 +11,32 @@ function bus(ac,out,volume=1){
  const g=ac.createGain()
  g.gain.value=volume;g.connect(out)
  return g
+}
+// Recorded one-shots are optional. The manifest lists, per cue name, a file for every game ("shared")
+// and overrides for one game; a missing manifest or file leaves the synthesized cue in place.
+export async function record(ac,fx,id){
+ try{
+   const response=await fetch('sfx/manifest.json')
+   if(!response.ok)return
+   const list=await response.json()
+   // The listening room asks for every game's effects at once; cue names are unique across games.
+   const get=(file,name,layer)=>{
+     if(typeof file!=='string'||!/^[\w.+-]+$/.test(file))return
+     fetch('sfx/'+encodeURIComponent(file)).then(r=>r.ok?r.arrayBuffer():null).then(data=>data&&ac.decodeAudioData(data))
+       .then(buffer=>buffer&&fx.sample(name,buffer,layer)).catch(()=>{})
+   }
+   // A game's own recording of an event replaces the shared one together with its alternates and layers.
+   // The listening room asks for every game's effects at once; there the last game to name an event wins.
+   const groups=id?['shared',id]:['shared',...Object.keys(list.games||{})]
+   const origin={}
+   for(const group of groups)for(const name of Object.keys((group==='shared'?list.shared:list.games?.[group])||{}))origin[name]=group
+   for(const [name,group] of Object.entries(origin)){
+     get((group==='shared'?list.shared:list.games[group])[name],name)
+     const more=list.extra?.[group]?.[name]
+     for(const file of more?.alternates||[])get(file,name)
+     for(const [layer,files] of Object.entries(more?.layers||{}))for(const file of files)get(file,name,layer)
+   }
+ }catch{}
 }
 async function load(ac,key,signal){
  const uri=key==='starfall'&&globalThis.__starfallMusic||'music/'+key+'.mp3'
@@ -21,14 +50,21 @@ function stop(ac,track,fade=.08){
  track.src.stop(ac.currentTime+fade)
 }
 function startTrack(ac,out,key,buffer,seconds,preview=false){
- const duration=3840/album[key][1],loop=key!=='rhythm'||preview
- if(!loop&&seconds>=duration)return null
+ // Cloudline charts span several passes of the 64-beat loop. The run ends the music.
+ const duration=loopSeconds(key)
+ // Some decoders keep the silence an MP3 encoder puts before the first sample. The loop starts on a
+ // sounding downbeat, so the first audible sample marks where beat one really is.
+ let lead=0
+ const data=buffer.getChannelData(0),limit=Math.min(data.length,buffer.sampleRate>>3)
+ while(lead<limit&&Math.abs(data[lead])<.0004)lead++
+ if(lead===limit)lead=0
+ const head=Math.min(lead/buffer.sampleRate,Math.max(0,buffer.duration-duration))
  const src=ac.createBufferSource(),fade=bus(ac,out,0)
- src.buffer=buffer;src.loop=loop;src.loopEnd=Math.min(duration,buffer.duration)
+ src.buffer=buffer;src.loop=true;src.loopStart=head;src.loopEnd=Math.min(head+duration,buffer.duration)
  const at=ac.currentTime+Math.max(0,-seconds)
  fade.gain.setTargetAtTime(1,at,preview?.08:.025)
  src.connect(fade)
- src.start(at,Math.max(0,seconds)%duration)
+ src.start(at,head+Math.max(0,seconds)%duration)
  return {src,fade}
 }
 
@@ -37,7 +73,7 @@ export function preview(id,ac,out){
  const level=bus(ac,out,.76)
  let track
  load(ac,key,request.signal).then(buffer=>{
-   if(!request.signal.aborted)track=startTrack(ac,level,key,buffer,960/album[key][1],true)
+   if(!request.signal.aborted)track=startTrack(ac,level,key,buffer,960/loops[key][0],true)
  }).catch(err=>{if(!request.signal.aborted)console.warn('Preview unavailable',err)})
  return ()=>{request.abort();stop(ac,track)}
 }
@@ -57,14 +93,18 @@ export function score(id){
      const limiter=ac.createDynamicsCompressor()
      limiter.threshold.value=-9;limiter.knee.value=8;limiter.ratio.value=10
      limiter.attack.value=.004;limiter.release.value=.14;limiter.connect(master)
-     fx=effects(ac,limiter)
+     fx=effects(ac,limiter,id)
+     record(ac,fx,id)
      filter=ac.createBiquadFilter();filter.frequency.value=17000;filter.connect(limiter)
      duck=bus(ac,filter,rhythm?.78:.57)
      room=bus(ac,limiter,0)
      engine=ac.createOscillator();engine.type='triangle';engine.connect(room);engine.start()
-     const noise=ac.createBuffer(1,ac.sampleRate*3,ac.sampleRate)
-     const data=noise.getChannelData(0)
-     for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+     // Wind and road noise differ between the ears, so the bed surrounds the listener instead of sitting in the middle.
+     const noise=ac.createBuffer(2,ac.sampleRate*3,ac.sampleRate)
+     for(let c=0;c<2;c++){
+       const data=noise.getChannelData(c)
+       for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+     }
      const wind=ac.createBufferSource()
      wind.loop=true;wind.buffer=noise;bed=ac.createBiquadFilter();bed.type='bandpass'
      bed.Q.value=.61;wind.connect(bed).connect(room);wind.start()
@@ -131,6 +171,12 @@ export function score(id){
    if(id==='sunward'){
      if(!!level!==!!previous.radio)choose(level?'coast':'sunward')
      previous.radio=!!level
+   }
+   // The flagship fights bring their own theme. Offline copies carry only the main theme and keep it.
+   if(id==='starfall'){
+     const boss=!!params.boss
+     if(boss!==!!previous.theme)choose(boss?'boss':'starfall')
+     previous.theme=boss
    }
    edge('brake',params.brake,'brake')
    edge('strain',id==='drift'&&level>.74,'strain')

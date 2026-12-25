@@ -1,0 +1,22 @@
+{
+ "title": "CA_courier Fox Shadow Night Shift",
+ "clip_id": "d7056428-61ae-4d98-a962-9aa3ad3a2126",
+ "created_at": "2026-12-25T00:20:22.118Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 146.4,
+ "style": "138 BPM, F minor, 1980 rooftop chase jazz funk, sly bass clarinet melody, clavinet, nimble upright bass, crisp brushed breakbeat, plucked zither accents, rainy neon night, stealthy, playful, quick on its feet, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[breakbeat and walking bass from the first bar, sly bass clarinet riff]\n\n[Groove]\n[clavinet offbeats, plucked zither answers]\n\n[Break]\n[upright bass and brushes tiptoe alone]\n\n[Main Theme]\n[bass clarinet riff returns, doubled]\n\n[Groove]\n[full chase groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 139.0,
+  "tempo_to": 138,
+  "source_start_s": 48.938,
+  "source_end_s": 104.189,
+  "bars": 32,
+  "gain_db": 1.6
+ }
+}

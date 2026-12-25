@@ -1,0 +1,22 @@
+{
+ "title": "CA_extra Gallery at Dusk",
+ "clip_id": "273f7423-1113-44c2-bccd-963acb7dff62",
+ "created_at": "2026-12-25T00:22:56.354Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 181.32,
+ "style": "90 BPM, D major, warm chamber electronica, felt piano, vibraphone, glass bells, soft analog synthesizer, brushed drums, upright bass, light strings, painted museum at golden hour, inviting, wonder, unhurried, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[felt piano theme with brushed drums from the first bar]\n\n[Groove]\n[vibraphone answers, upright bass]\n\n[Break]\n[glass bells and analog synth only]\n\n[Main Theme]\n[theme returns with light strings]\n\n[Groove]\n[full gentle groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 91.0,
+  "tempo_to": 90,
+  "source_start_s": 31.803,
+  "source_end_s": 116.194,
+  "bars": 32,
+  "gain_db": 0.8
+ }
+}

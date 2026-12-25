@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {run} from './arcade.mjs'
 import {tracking} from '../arcade/flight-input.js'
 import {Pilot} from '../public/pilot.js'
-import {chart} from '../games/cloudline.js'
+import {charts} from '../games/cloudline.js'
 import {modes,rhythmRules} from '../arcade/pace.js'
 
 // Only react after the on-screen instruction. Never read the opponent's timers.
@@ -29,7 +29,7 @@ function chaseBall(mode,fps,delay){
  g.press('action')
  let target=g.scene.getObjectByName('Intercept'),telegraph=false,ready=0
  const pad=g.scene.getObjectByName('Baton')
- while(!g.result&&g.time<42){
+ while(!g.result&&g.time<120){
    if(target.visible&&!telegraph)ready=g.time+delay
    telegraph=target.visible
    if(g.cue.includes('漏接'))g.press('action')
@@ -65,14 +65,14 @@ for(const [i,mode] of modes.entries()){
    for(const n of [hits-1,hits,Infinity]){
      const g=run('cloudline',mode)
      let done=0
-     for(const note of chart){
-       const beat=(note.time-3)*112/60
-       if(mode==='practice'&&Math.abs(beat-Math.round(beat))>.1)continue
+     for(const [at,note] of charts[mode].entries()){
        if(done>=n)break
        g.wait(note.time-g.time)
        if(n===Infinity)for(const lane of [0,1,2])g.press('lane'+lane)
        else g.press('lane'+note.lane)
-       g.wait(.2,['lane'+note.lane])
+       // Chords share one instant, so never hold past the next note.
+       const next=charts[mode][at+1]?.time??Infinity
+       g.wait(Math.max(0,Math.min(.2,next-g.time)),['lane'+note.lane])
        done++
      }
      g.wait(40)

@@ -1,0 +1,14 @@
+{
+ "title": "CA_extra Brass Frame Victory Sting",
+ "clip_id": "610d19b3-f4e0-4b6a-a590-d9af4bc2cb93",
+ "created_at": "2026-12-25T00:23:30.217Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 4,
+ "style": "short 8 second victory jingle, D major, bright brass, vibraphone, glass bells, timpani roll into one triumphant final chord, arcade result screen, warm, celebratory, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Fanfare]\n[rising brass phrase, glass bells, one final major chord]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75
+}

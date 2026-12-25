@@ -1,0 +1,22 @@
+{
+ "title": "CA_sunward Sunset Engine",
+ "clip_id": "c33b10d7-9729-4464-9e32-d50b11a4875c",
+ "created_at": "2026-12-25T00:20:56.150Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 192.16,
+ "style": "116 BPM, E minor, mid 1980s sunset highway synthwave, soaring analog lead melody, four on the floor kick, gated reverb snare, pulsing octave bass, palm muted electric guitar, shimmering pads, golden, wide open, fast, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[kick and octave bass from the first bar, soaring lead]\n\n[Groove]\n[palm muted guitar chugs, pads widen]\n\n[Break]\n[bass and pads only, coast opens up]\n\n[Main Theme]\n[lead melody returns with harmony line]\n\n[Groove]\n[full driving groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 118.8,
+  "tempo_to": 116,
+  "source_start_s": 97.984,
+  "source_end_s": 162.637,
+  "bars": 32,
+  "gain_db": 1.7
+ }
+}

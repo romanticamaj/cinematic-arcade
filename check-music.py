@@ -1,5 +1,7 @@
 """End-to-end audio routing probe on built Pages. Never changes device volume."""
-from soundtrack.probe import sync_playwright,probe,base,album,server
+import json as _json
+manifest=_json.load(open("docs/sfx/manifest.json",encoding="utf8"))
+from soundtrack.probe import sync_playwright,probe,base,album,server,seconds
 from pathlib import Path
 import os
 with sync_playwright() as pw:
@@ -11,7 +13,7 @@ with sync_playwright() as pw:
  page.on('pageerror',lambda e:errors.append(str(e)))
  page.goto(base+'music.html',timeout=60000)
  page.locator('.track').first.wait_for()
- assert page.locator('.track').count()==11
+ assert page.locator('.track').count()==13
  page.wait_for_function('cover.naturalWidth>0')
  for width,height in [(1210,855),(375,812),(844,390)]:
   page.set_viewport_size(dict(width=width,height=height))
@@ -21,7 +23,7 @@ with sync_playwright() as pw:
   page.locator('.track').nth(i).click()
   page.wait_for_function('document.querySelector("audio").currentTime>0.06 && !document.querySelector("audio").paused')
   duration=page.locator('audio').evaluate('a=>a.duration')
-  assert abs(duration-3840/track[1])<.1,(key,duration)
+  assert abs(duration-seconds(key))<.1,(key,duration)
   assert page.locator('#group').input_value()!=''
   print(key,round(duration,2),flush=True)
  page.locator('audio').evaluate('a=>a.pause()')
@@ -30,9 +32,10 @@ with sync_playwright() as pw:
   for button in page.locator('.cue').all():
    button.evaluate('e=>e.click()')
    page.wait_for_timeout(40)
- assert page.evaluate('shots.length')==98,(page.evaluate('shots.length'),errors)
+ own=sum(len([e for e in events if e in manifest['shared']]) for events in manifest['games'].values())
+ assert page.evaluate('__cueLog.length')==98+own,(page.evaluate('__cueLog.length'),98+own,errors)
  assert not errors,errors
- print('98 cues',flush=True)
+ print(98+own,'cues',flush=True)
  page.goto(base+'archive.html')
  page.wait_for_function("document.body.dataset.terminal==='ready'")
  page.evaluate("""()=>{for(const e of document.querySelectorAll('[role=tab]')){e.click();document.getElementById('listen').click()}}""")

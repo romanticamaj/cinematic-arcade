@@ -1,0 +1,22 @@
+{
+ "title": "CA_tideway Floating Lantern Crossing",
+ "clip_id": "c24f51c3-7570-4da2-aa1a-71f1202a681f",
+ "created_at": "2026-12-25T00:20:39.103Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 138.8,
+ "style": "108 BPM, D major, early 1980s acoustic world folk, marimba and kalimba melody, wooden flute, small accordion, hand drums and shaker, plucked upright bass, lantern lit river dusk, warm, gentle, hopeful, bouncing, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[hand drums and marimba melody from the first bar]\n\n[Groove]\n[wooden flute answers, shaker]\n\n[Break]\n[kalimba and upright bass only, quiet water]\n\n[Main Theme]\n[marimba and accordion together]\n\n[Groove]\n[full hand drum groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 107.89,
+  "tempo_to": 108,
+  "source_start_s": 46.984,
+  "source_end_s": 118.17,
+  "bars": 32,
+  "gain_db": 0.8
+ }
+}

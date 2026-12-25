@@ -83,7 +83,7 @@ test('long frames subdivide steering and collision while rhythm keeps a single c
 for(const [id,names] of Object.entries(anchors))test(id+' · retain the subject through an expert run in both views',()=>{
  for(const aspect of [.52,2.16])for(const wide of [false,true]){
    const g=run(id,'expert',30,aspect)
-   const include=id==='tideway'?['Lantern gate 0','Lantern gate 1','Lantern gate 2']:id==='echo'?['Intercept']:[]
+   const include=id==='tideway'?['Lantern gate 0','Lantern gate 1','Lantern gate 2','Lantern gate 3','Lantern gate 4']:id==='echo'?['Intercept']:[]
    const objects=[...names,...include].map(name=>g.scene.getObjectByName(name))
    const seen=new Set()
    const tick=g.tick,view={yaw:0,pitch:0,zoom:1}

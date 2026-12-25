@@ -1,18 +1,18 @@
 // Only new runs read the selector. A suspended run always keeps its own rules.
 export const modes=['practice','arcade','expert']
 export const titles=['練習','街機','挑戰']
-export const rhythmRules=[{hits:32,accuracy:45},{hits:49,accuracy:60},{hits:60,accuracy:75}]
+export const rhythmRules=[{hits:52,accuracy:45},{hits:100,accuracy:60},{hits:210,accuracy:75}]
 const plans={
- echo:['5 次耐久，慢球練習','接滿 7 球，前壓得雙倍','接滿 9 球，後半改變球路'],
- prism:['90 秒，錯擊不扣秒','60 秒，交替換層可貫穿','32 秒，亮點錯位排列'],
- drift:['船速較慢，採 3 枚礦芯','採 5 枚，放開再接下一索','採 7 枚，切換高低航線'],
- sunward:['穿 1 道門再抵港','穿 2 道門再抵港','3 道全中，限時 53 秒'],
- bloom:['慢速落子，消除 15 顆','消除 24 顆，雙環接力加時','消除 36 顆，落子逐段加速'],
- 'night-shift':['追兵減速，脈衝冷卻縮短','收齊 7 枚核心再到出口','急件限時縮短，追兵提早夾擊'],
- tideway:['送 1 盞燈，中島可重生','送 3 盞，逐趟加快水流','急流送 3 盞，只有 3 命'],
- 'redline-orbit':['防守時間加長，先勝一局','直拳格擋，重擊閃身，搶兩勝','變化拳序，縮短反擊時間'],
- cloudline:rhythmRules.map(({hits,accuracy},i)=>['只打正拍','雙環擇一','判定更嚴'][i]+'，命中 '+hits+' 拍且準度達 '+accuracy+'%'),
- starfall:['敵火減速，追蹤範圍加大','穿環補血，翻滾甩開敵火','敵艦齊射，翻滾時機更短']
+ echo:['三幕：直球、曲球，再剝 10 片光圈，5 次耐久','四幕：加入分裂球，前壓對 18 片光圈一次剝兩片','四幕：曲球開局，反相球翻面，光圈 20 片'],
+ prism:['外環、鏡環與 4 血核心，錯擊不扣秒','四環：鉚釘外殼、哨環守衛，核心 8 血會長封殼','32 秒起跳：守衛提早巡邏，暗環只照三面，核心 10 血'],
+ drift:['兩區加逃脫，送進 4 枚礦芯','三區含衝壓與旋臂，送進 8 枚再逃出','四區加飄移熔渣，送進 14 枚，熔流更快'],
+ sunward:['三段公路穿 1 道門，對手只在終點前現身','四段含雨幕陣風，穿 2 道門','五段含雨幕與夜幕對向車，穿 3 道門並搶在對手前進港'],
+ bloom:['四個花期，慢速落子，開兩個花苞','五個花期含爆晶與灰晶，開四個花苞','六個花期會落灰結冰，六苞各開兩次'],
+ 'night-shift':['兩層 10 枚核心，倒數只算獎金','三層 19 枚核心，頂樓總管與封鎖倒數','四層 27 枚核心，四架追兵與停電層'],
+ tideway:['三趟含朽木與潮汐，5 命，岸地可重生','四趟，最後一趟暴風，4 命','五趟含夜潮與暴風，朽木沉得快，只有 3 命'],
+ 'redline-orbit':['兩戰天梯，防守時間加長','三戰天梯，頭目半血暴走','四戰含熔核形態，假動作更多'],
+ cloudline:rhythmRules.map(({hits,accuracy},i)=>['三段曲只打正拍','四段曲加入滑軌與半拍','五段曲含疾速安可'][i]+'，命中 '+hits+' 拍且準度達 '+accuracy+'%'),
+ starfall:['小編隊六波，頭目弱點常開','六波兩頭目，弱點會開合','首波即包抄，多一場總攻擊']
 }
 export const modeIndex=mode=>modes.includes(mode)?modes.indexOf(mode):1
 export const recordFor=(key,mode)=>mode==='arcade'?key:key+'.'+mode

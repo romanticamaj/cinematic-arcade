@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102030">
+<meta name="description" content="Cinematic Arcade 獎章室。十款遊戲、三種難度的獎章與成就，都存在這台裝置的瀏覽器裡。">
+<title>獎章室 | Cinematic Arcade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="trophies.css">
+</head>
+<body>
+<header><a href="./">←　回到畫展</a><span>Cinematic Arcade</span></header>
+<main>
+ <p class="plate">COLLECTION　───　獎章室</p>
+ <h1 id="rank">初次入館</h1>
+ <p id="summary" aria-live="polite"></p>
+ <div class="bar" role="img" aria-label="收藏進度"><i id="progress"></i></div>
+ <p id="nextRank"></p>
+ <div class="row">
+  <a id="today" class="pill solid"></a>
+  <button id="brag" class="pill" type="button">分享收藏進度</button>
+ </div>
+ <p id="bragStatus" aria-live="polite"></p>
+ <section id="shelf" aria-label="十款遊戲的獎章與成就"></section>
+ <p class="fine">紀錄只存在這台裝置的瀏覽器。清除網站資料會一併清空。</p>
+</main>
+<script type="module" src="trophies.js"></script>
+</body></html>

@@ -1,7 +1,9 @@
 // A touch browser may blur the window while the game is still on screen.
 // Only actual page lifecycle events should interrupt a touch session.
 export function handlePlayFocus(controls, pause, releaseKeys) {
-  let touchSession = navigator.maxTouchPoints > 0 || matchMedia('(any-pointer: coarse)').matches
+  // A laptop with a touch screen still starts as a desktop session: only a coarse primary pointer,
+  // or a real touch, marks the session as handheld. Otherwise Alt+Tab would leave the game running.
+  let touchSession = matchMedia('(pointer: coarse)').matches
   window.addEventListener('pointerdown', event => {
     if (event.pointerType === 'touch') touchSession = true
   }, {capture:true, passive:true})

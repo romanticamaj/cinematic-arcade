@@ -41,7 +41,7 @@ test('complete three tidal sectors on the high line',()=>{
    f.tick(Math.abs(error)<.45?[]:error>0?['right']:['left'])
  }
  assert.ok(f.learned)
- assert.match(f.stats,/過門 3\/2/)
+ assert.match(f.stats,/^門 3\/2　/)
  assert.equal(f.result?.[0],'抵達日落港',f.stats)
 })
 test('foundry: height changes collection, cable pulls without removing tangential motion',()=>{
@@ -51,9 +51,9 @@ test('foundry: height changes collection, cable pulls without removing tangentia
  sling(v(0,0,0),vel,v(12,0,0),.1)
  assert.ok(vel.x>0&&vel.y===1)
 })
-test('foundry: pilot alternate gaps and extract five cores',()=>{
+test('foundry: pilot alternate gaps, feed the smelters past quota and escape the collapse',()=>{
  const f=fixture(foundry),p=f.scene.getObjectByName('Winch').position
- for(let i=0;i<4400&&!f.result;i++){
+ for(let i=0;i<5400&&!f.result;i++){
    const target=f.scene.children.find(o=>o.name==='Ore'&&o.position.z>=p.z-44&&o.position.z<=p.z)?.position
    if(!target){f.tick();continue}
    const x=target.x-p.x,y=target.y-p.y,h=[]
@@ -62,6 +62,7 @@ test('foundry: pilot alternate gaps and extract five cores',()=>{
    f.tick(h)
  }
  assert.equal(f.result?.[0],'鑄場重啟',f.stats)
+ assert.ok(f.result[4].delivered>=8&&f.result[4].acts===4,f.stats)
  assert.ok(f.learned)
 })
 test('vault: break alternating targets on two elevations',()=>{
@@ -71,20 +72,24 @@ test('vault: break alternating targets on two elevations',()=>{
    if(j){f.press('alt');wait(19,['right']);wait(28)}
    f.press('action');wait(18);f.press('action');wait(18)
  }
- assert.equal(f.result?.[0],'金庫開啟',f.stats)
+ assert.match(f.stats,/鏡環 0\/8/,f.stats)
+ assert.match(f.cue,/第 二 環/)
+ assert.equal(f.result,undefined)
  assert.ok(f.learned)
 })
-test('echo: intercept seven angled returns and collect an edge hit',()=>{
+test('echo: intercept every act of angled returns, break the Aperture and collect an edge hit',()=>{
  const f=fixture(tunnel)
  const bat=f.scene.getObjectByName('Baton')
- const target=f.scene.children.find(o=>o.geometry?.parameters.radius===.62)
+ const target=f.scene.children.find(o=>o.geometry?.parameters?.radius===.62)
  f.press('action')
- for(let i=0;i<1900&&!f.result;i++){
+ for(let i=0;i<4800&&!f.result;i++){
    const d=Math.atan2(target.position.x,-target.position.y)-bat.rotation.z
    const a=Math.atan2(Math.sin(d),Math.cos(d))
    f.tick(target.visible&&Math.abs(a)>.38?[a>0?'right':'left']:[])
  }
  assert.equal(f.result?.[0],'訊號送達',f.stats)
+ assert.match(f.stats,/光圈 1[67]\/18/)
+ assert.equal(f.result[4].damage,0)
  assert.ok(f.learned)
 })
 test('crystal: triplets wrap around the tower seam and work at different heights',()=>{

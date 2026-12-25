@@ -4,16 +4,16 @@
 
 | 作品 | 練習 | 街機 | 挑戰 |
 | --- | ---: | ---: | ---: |
-| [Echo Rally](https://romanticamaj.github.io/cinematic-arcade/playtest.html#echo) | 19.0 / 18.9 / 18.8 | 14.2 / 14.0 / 13.9 | 15.6 / 15.5 / 15.3 |
-| [Prism Vault](https://romanticamaj.github.io/cinematic-arcade/playtest.html#prism) | 10.7 / 10.7 / 10.7 | 10.7 / 10.7 / 10.7 | 10.8 / 10.8 / 10.8 |
-| [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/playtest.html#starfall) | 61.5 / 61.5 / 61.5 | 65.9 / 65.9 / 65.9 | 69.4 / 69.4 / 69.4 |
-| [Drift Foundry](https://romanticamaj.github.io/cinematic-arcade/playtest.html#drift) | 15.8 / 15.8 / 15.8 | 21.5 / 21.5 / 21.5 | 23.3 / 23.3 / 23.3 |
-| [Night Shift](https://romanticamaj.github.io/cinematic-arcade/playtest.html#night-shift) | 13.5 / 13.5 / 13.5 | 13.5 / 13.5 / 13.5 | 13.5 / 13.5 / 13.5 |
-| [Tideway](https://romanticamaj.github.io/cinematic-arcade/playtest.html#tideway) | 18.2 / 18.2 / 18.2 | 30.0 / 30.0 / 30.0 | 26.8 / 26.7 / 26.7 |
-| [Sunward](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward) | 43.8 / 43.8 / 43.8 | 43.8 / 43.8 / 43.8 | 43.8 / 43.8 / 43.8 |
-| [Mineral Bloom](https://romanticamaj.github.io/cinematic-arcade/playtest.html#bloom) | 5.0 / 5.0 / 5.0 | 8.5 / 8.5 / 8.5 | 12.9 / 12.9 / 12.9 |
-| [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/playtest.html#redline-orbit) | 4.7 / 4.7 / 5.0 | 11.2 / 11.1 / 11.0 | 15.2 / 15.1 / 15.0 |
-| [Cloudline](https://romanticamaj.github.io/cinematic-arcade/playtest.html#cloudline) | 37.9 / 37.8 / 37.8 | 37.8 / 37.8 / 37.8 | 37.8 / 37.8 / 37.8 |
+| [Echo Rally](https://romanticamaj.github.io/cinematic-arcade/playtest.html#echo) | 51.4 / 51.4 / 51.4 | 74.5 / 74.5 / 74.5 | 69.2 / 69.2 / 69.2 |
+| [Prism Vault](https://romanticamaj.github.io/cinematic-arcade/playtest.html#prism) | 19.8 / 19.8 / 19.7 | 37.1 / 37.1 / 37.1 | 66.2 / 66.2 / 66.2 |
+| [Starfall Meridian](https://romanticamaj.github.io/cinematic-arcade/playtest.html#starfall) | 109.0 / 109.0 / 109.0 | 140.7 / 140.7 / 140.7 | 152.9 / 152.9 / 152.9 |
+| [Drift Foundry](https://romanticamaj.github.io/cinematic-arcade/playtest.html#drift) | 54.5 / 54.5 / 54.5 | 78.1 / 78.1 / 78.1 | 93.4 / 93.4 / 93.5 |
+| [Night Shift](https://romanticamaj.github.io/cinematic-arcade/playtest.html#night-shift) | 22.6 / 22.6 / 22.6 | 39.2 / 39.2 / 39.2 | 62.5 / 62.5 / 62.4 |
+| [Tideway](https://romanticamaj.github.io/cinematic-arcade/playtest.html#tideway) | 30.3 / 30.2 / 30.2 | 67.1 / 67.0 / 67.0 | 76.5 / 76.4 / 76.4 |
+| [Sunward](https://romanticamaj.github.io/cinematic-arcade/playtest.html#sunward) | 42.6 / 42.6 / 42.6 | 55.5 / 55.5 / 55.5 | 68.9 / 68.9 / 68.9 |
+| [Mineral Bloom](https://romanticamaj.github.io/cinematic-arcade/playtest.html#bloom) | 36.1 / 36.1 / 36.1 | 49.6 / 49.6 / 49.5 | 75.7 / 75.7 / 75.7 |
+| [Redline Orbit](https://romanticamaj.github.io/cinematic-arcade/playtest.html#redline-orbit) | 41.8 / 41.8 / 41.8 | 76.7 / 76.7 / 76.7 | 100.0 / 100.0 / 100.0 |
+| [Cloudline](https://romanticamaj.github.io/cinematic-arcade/playtest.html#cloudline) | 55.0 / 55.0 / 55.0 | 72.1 / 72.1 / 72.1 | 89.3 / 89.3 / 89.3 |
 
 Starfall Meridian 是無盡模式，完成前三波並進入第四波即達標。它使用固定 120 Hz 物理步長，三個更新率控制讀取威脅及翻滾決策的頻率。其餘九款執行至勝利結算。每場都從重設狀態起跑，Bloom 固定使用亂數種子 1972。
 

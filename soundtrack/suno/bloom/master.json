@@ -1,0 +1,22 @@
+{
+ "title": "CA_bloom Glass Seeds",
+ "clip_id": "802935d4-dc2e-4bcc-bbf9-cefbe4ccec0e",
+ "created_at": "2026-12-25T00:21:30.007Z",
+ "model": "v6.1",
+ "model_name": "chirp-junco",
+ "duration": 184.96,
+ "style": "88 BPM, C major, 1990 new age downtempo, felt piano and celesta melody, harp arpeggios, pizzicato strings, soft swung breakbeat, warm fretless bass, glass bells, greenhouse after rain, tender, curious, blooming, steady metronomic tempo, instrumental",
+ "structure_prompt": "[Main Theme]\n[soft breakbeat and felt piano melody from the first bar]\n\n[Groove]\n[harp arpeggios, pizzicato strings]\n\n[Break]\n[celesta and glass bells only]\n\n[Main Theme]\n[melody returns with warm strings]\n\n[Groove]\n[full gentle groove, steady]\n\n[Outro]\n[final chord on the downbeat]\n\n[End]",
+ "exclude": "vocals, singing, choir, vocal chops, rap, spoken word, rubato, tempo change, long fade in, vinyl crackle",
+ "instrumental": true,
+ "weirdness": 35,
+ "style_influence": 75,
+ "edit": {
+  "tempo_from": 88.6,
+  "tempo_to": 88,
+  "source_start_s": 43.541,
+  "source_end_s": 130.227,
+  "bars": 32,
+  "gain_db": 1.0
+ }
+}

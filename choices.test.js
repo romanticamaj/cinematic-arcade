@@ -40,10 +40,10 @@ test('redline spends a counter charge to restore health',()=>{
     g.step()
     if(g.cue==='現在閃身')g.press('dodge')
   }
-  assert.match(g.stats,/你 77%.*能量 1/)
+  assert.match(g.stats,/你 88%.*能量 1/)
   g.press('parry')
   g.step()
-  assert.match(g.stats,/你 95%.*能量 0/)
+  assert.match(g.stats,/你 100%.*能量 0/)
 })
 
 test('sunward awards a separate bonus for each route',()=>{

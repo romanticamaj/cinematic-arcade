@@ -57,7 +57,7 @@ body:has(#menu:not([hidden])) #radar{display:none}
  #cue{top:27%}
 }
 @media(max-width:540px){
- #radar{left:6vw;top:130px}
+ #radar{left:6vw;top:166px}
  body[data-art=courier] #cue{top:15%;padding-left:10vw}
  #stats{box-sizing:border-box}
 }
